@@ -1,0 +1,7 @@
+node_modules/
+dist/
+test/scratch/
+factory/gates/.tmp/
+playwright-report/
+test-results/
+*.log
