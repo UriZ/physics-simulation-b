@@ -69,6 +69,9 @@ picks the route and the gate set.
   design       core-architect ──► contracts/ + ADRs ──► [G:contracts] ──► orchestrator fans out
                    ▲ (contract change requests come back here)
                    │
+  core-unit    physics-dev ──┬──► [G:core-unit] ──► gatekeeper ──► done
+   (a module not  │        (modules not yet reachable from src/core/index.ts)
+    yet exported) │
   core-impl    physics-dev ──┬──► [G:core] ──► gatekeeper ──► done
                              │       ▲
   oracle       invariant-engineer ───┘  (written in PARALLEL with physics-dev, against the
@@ -103,7 +106,8 @@ They are the fast path and they run before any model looks at the work.
 | `boundaries` | git diff ⊆ `allowed` and ∩ `forbidden` = ∅ | every stage with a task |
 | `constraints` | SPEC §1: banned runtime deps; `src/core/` imports nothing outside itself; no DOM/`window`/`rAF`/canvas in core; no `Math.random`/`Date.now`/`performance.now` in core; default gravity is −9.81 on Y | core-impl, oracle, stability, scenes, all |
 | `api` | `src/core/index.ts` exports exactly the §2 surface, with the §2 signatures, and the module imports clean in bare Node | core-impl, all |
-| `build` | `tsc --noEmit`, `vite build`, `vitest run` | every code stage |
+| `unit` | `tsc --noEmit` + `vitest run`, but **not** `vite build` | core-unit |
+| `build` | `tsc --noEmit`, `vite build`, `vitest run` | every stage with a buildable app |
 | `invariants` | the physics oracle suite: determinism bit-identity, round-trip equality, energy bounds, penetration bounds, settle, roll-vs-slide | oracle, stability, all |
 | `scenes` | all eight `scenes/NN-name.json` exist with the required stems, parse, load into a world, and step 600 times without throwing or producing NaN | scenes, all |
 | `browser` | `window.__sim` shape, all 20 required `data-testid`s present, zero `console.error` across a scripted session | app-impl, browser-qa, all |

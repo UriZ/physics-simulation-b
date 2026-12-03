@@ -14,6 +14,8 @@ import { parseTask } from './lib/util.mjs'
 
 const STAGES = {
   design: ['contracts'],
+  // 'core-unit' is for modules not yet reachable from src/core/index.ts (no api/vite-build yet).
+  'core-unit': ['boundaries', 'constraints', 'unit'],
   'core-impl': ['boundaries', 'constraints', 'api', 'build'],
   oracle: ['boundaries', 'constraints', 'invariants', 'build'],
   stability: ['boundaries', 'constraints', 'api', 'invariants', 'build'],
@@ -31,6 +33,7 @@ const LOADERS = {
   constraints: () => import('./constraints.mjs'),
   api: () => import('./api.mjs'),
   build: () => import('./build.mjs'),
+  unit: () => import('./unit.mjs'),
   invariants: () => import('./invariants.mjs'),
   scenes: () => import('./scenes.mjs'),
   testids: () => import('./testids.mjs'),

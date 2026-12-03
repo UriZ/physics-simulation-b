@@ -37,3 +37,20 @@ a non-existent `src/core/index.ts` make `npm test` fail to collect, which turns 
 gate red for every concurrently running task. Recorded here rather than silently reordered: the
 oracle starts after slice 1 and runs in parallel from there, so the role keeps its "written beside,
 not after" property for nine of the ten contracts but not for the first two.
+
+## 2026-12-04 — new `core-unit` stage and `unit` gate
+**Prompted by**: creating T002, the first implementation task.
+
+`core-impl` runs `api` and `build`. Neither can pass for slice 1: `api` needs
+`src/core/index.ts`, which `world.md` owns and which is the *last* module implemented, and
+`build` runs `vite build`, which bundles through `index.html` and so needs `src/app/main.ts`
+from `ui-dev`. Sending the first physics-dev at a stage whose gates are structurally red would
+have taught it that red gates are normal — the exact habit `PREAMBLE.md` rule 5 is trying to
+prevent.
+
+Added `core-unit` = `boundaries + constraints + unit`, where `unit` is typecheck plus vitest
+without the vite bundle. Modules graduate to `core-impl` once the public surface exists.
+
+This is a flaw in my original stage design, not a discovery about the work: I wrote the stage
+table assuming every task would be a whole vertical feature, when the dependency DAG the
+architect produced is necessarily built bottom-up.

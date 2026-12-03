@@ -19,7 +19,7 @@ const title = flag('title')
 const stage = flag('stage')
 const owner = flag('owner')
 const allowed = list('allowed')
-const STAGES = ['design', 'core-impl', 'oracle', 'stability', 'app-impl', 'browser-qa', 'scenes', 'report']
+const STAGES = ['design', 'core-unit', 'core-impl', 'oracle', 'stability', 'app-impl', 'browser-qa', 'scenes', 'report']
 
 if (!title || !stage || !owner || allowed.length === 0) {
   console.error('usage: newtask.mjs --title T --stage S --owner O --allowed "glob,glob" [--forbidden g] [--contracts c] [--depends T001] [--budget 3]')
