@@ -50,15 +50,22 @@ interface-heavy work).
 `factory/state/BOARD.md` is the index — task, stage, owner, status, attempt. The orchestrator
 keeps it current; it is derived data and may be regenerated with `node factory/bin/board.mjs`.
 
-## 2. Shared truth lives in three places, and nowhere else
+## 2. Shared truth lives in four places, and nowhere else
 
 | Where | What | Written by | Read by |
 |---|---|---|---|
 | `factory/contracts/*.md` | module seams: exported signatures, invariants, units, conventions | core-architect | every implementer |
 | `factory/decisions/ADR-*.md` | decisions with their reasoning, so nobody relitigates | orchestrator, core-architect | everyone |
 | `factory/state/DEFECTS.md` | open defects with repro commands and severity | invariant-engineer, browser-qa, gatekeeper | orchestrator, implementers |
+| `factory/state/TRAPS.md` | cross-cutting traps promoted out of completed handoffs | orchestrator (from handoffs) | every implementer, before starting |
 
-If a fact is not in a task file, a contract, an ADR or DEFECTS.md, the factory does not know it.
+If a fact is not in a task file, a contract, an ADR, DEFECTS.md or TRAPS.md, the factory does not
+know it.
+
+`TRAPS.md` was added mid-build. A handoff's `## Traps` section is read by the orchestrator and
+then dies in a task file nobody else opens, so the same four warnings were about to be
+copy-pasted into four parallel briefs. When information has to go into more than one prompt, it
+belongs in shared state instead — a prompt is not a state store.
 
 ## 3. Pipeline
 

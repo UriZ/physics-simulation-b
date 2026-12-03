@@ -90,3 +90,19 @@ parse of a prose Exports block to work, and would have produced false positives 
 contract that mentions a neighbour's type in a comment. Not implemented; recorded as a known
 gap. The cheaper mitigation already applied: the DAG sink now owns the whole §2 type block, so
 the situation cannot recur for this project.
+
+## 2026-12-04 — `factory/state/TRAPS.md` added to shared state
+**Prompted by**: about to brief four parallel implementers with the same eight copy-pasted
+warnings from T001's and T002's `## Traps` sections.
+
+A handoff's traps were read by me and then died in a task file no other agent opens. The protocol
+said shared truth lives in contracts, ADRs and defects — traps fit none of those: they are not
+interface decisions, not rationale, and not defects, they are "this specific thing will mislead
+you". So they had nowhere to live except my prompts, and a prompt is not a state store: it is
+invisible to the next agent, it cannot be updated, and PROTOCOL §1 explicitly says an agent must
+not depend on the prompt that invoked it.
+
+`TRAPS.md` is now the fourth shared-truth location, `PREAMBLE.md` gained a hard rule requiring
+every specialist to read it, and `## Traps` in a handoff is now the documented mechanism for
+growing it. This is the clearest case so far of the factory-feedback loop finding a structural
+gap rather than a bug.
