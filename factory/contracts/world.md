@@ -114,10 +114,25 @@ export interface WorldInternal extends World {
 
 ## Ownership
 
+- `src/core/types.ts`
 - `src/core/index.ts`
 - `src/core/world/**`
 - `src/core/events/**`
 - `test/core/world/**`
+
+### Orchestrator amendment, 2026-12-04 (after T002)
+
+`src/core/types.ts` is now owned here, not by `foundation.md`. T002 created it with every §2
+type except `World`, which it could not declare because `serialize(): Scene` needs `Scene` from
+this contract. The implementer of this contract must **append** to the existing file:
+
+```ts
+import type { Scene } from './world/scene-types'
+// then the §2 World interface, verbatim, with serialize(): Scene
+```
+
+Do not rewrite the file and do not duplicate `Scene` — `factory/gates/fixtures/api.conformance.ts`
+imports both `Scene` and `World` from `src/core/index`, so both must be re-exported there.
 
 ## Dependencies
 

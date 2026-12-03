@@ -106,7 +106,6 @@ export function massProps(desc: ShapeDesc): MassProps      // cx,cy = centroid i
 
 ## Ownership
 
-- `src/core/types.ts`
 - `src/core/math/**`
 - `src/core/shapes/**`
 - `test/core/foundation/**`
@@ -118,6 +117,14 @@ in `src/core`.
 
 ## Out of scope
 
+- **`src/core/types.ts` — ownership transferred to `factory/contracts/world.md`.**
+  *Orchestrator amendment, 2026-12-04, after T002.* This contract originally owned the file and
+  listed §2's types in its Exports. That could not work: §2's `World` interface declares
+  `serialize(): Scene`, and `Scene` is owned by `world.md` — the DAG *sink* — so the file could
+  not compile until the last slice, and the slice-1 implementer was forced to omit `World`
+  entirely. `types.ts` now belongs to `world.md`, which appends `Scene`, `SceneState` and `World`
+  to the file T002 created. The §2 type surface is one coherent block and splitting it across two
+  contracts was the mistake.
 - Transform caching, SIMD, or object pooling. Correctness and determinism first.
 - `Scene`, `SceneState` and material *resolution*: scene types belong to
   `factory/contracts/world.md`, resolution to `factory/contracts/bodies.md`.

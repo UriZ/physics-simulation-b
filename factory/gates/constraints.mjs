@@ -52,7 +52,7 @@ const strip = (src) => src
 
 export const name = 'constraints'
 
-export async function run() {
+export async function run(ctx) {
   const bad = []
   const notes = []
 
@@ -80,7 +80,15 @@ export async function run() {
   if (coreFiles.length === 0) {
     bad.push('src/core/ has no source files — §1.3 requires the core to live there')
   }
-  if (!has('src/core/index.ts')) bad.push('src/core/index.ts missing — §1.3 requires the public surface there')
+  // The public surface is the DAG *sink*: world.md owns src/core/index.ts and is implemented
+  // last, so demanding it at a bottom-of-DAG stage forces an honest agent to hand off a red
+  // gate on an instruction its own brief gave it. (dev-foundation T002 feedback.)
+  const surfaceExpected = ctx?.stage !== 'core-unit'
+  if (surfaceExpected && !has('src/core/index.ts')) {
+    bad.push('src/core/index.ts missing — §1.3 requires the public surface there')
+  } else if (!surfaceExpected && !has('src/core/index.ts')) {
+    notes.push('src/core/index.ts absent — not required at stage core-unit (world.md owns it)')
+  }
 
   for (const f of coreFiles) {
     const src = read(f) ?? ''
@@ -110,10 +118,15 @@ export async function run() {
   }
 
   // --- 6. Units and frame: default gravity must be -9.81 on Y (§1.5) ---
-  if (coreFiles.length) {
-    const all = coreFiles.map(f => read(f) ?? '').join('\n')
-    if (!/-9\.81/.test(all)) bad.push('no -9.81 default gravity found in src/core — §1.5 fixes the default to {x:0, y:-9.81}')
+  // Scan STRIPPED source: the previous version grepped raw text, so the §2 doc comment
+  // "default { x: 0, y: -9.81 }" satisfied a behavioural constraint. A check a comment can
+  // pass is not a check. (dev-foundation T002 feedback.)
+  if (has('src/core/index.ts')) {
+    const all = coreFiles.map(f => strip(read(f) ?? '')).join('\n')
+    if (!/-9\.81/.test(all)) bad.push('no -9.81 default gravity in src/core CODE (comments do not count) — §1.5')
     if (/\by:\s*9\.81\b/.test(all)) bad.push('found a positive 9.81 on Y in the core — world space is +Y up (§1.5)')
+  } else {
+    notes.push('§1.5 gravity-default check deferred: src/core/index.ts does not exist yet')
   }
 
   // --- 7. The core must never import the UI, and the UI must not be reached from it ---

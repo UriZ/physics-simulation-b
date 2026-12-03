@@ -36,3 +36,17 @@ Verified the runner works on the empty repo: `gate.mjs quick` correctly reports
 itself — agent definitions, protocol, gates, task tooling, and the §2 conformance fixture. The
 conformance fixture is deliberately factory-owned rather than given to a specialist, so that no
 agent can relax the definition of the surface it is being measured against.
+
+## 2026-12-04 — T001 design accepted, slice 1 fanned out
+
+T001 (`core-architect`) → PASS. 10 contracts, 11 ADRs, every §4 MUST mapped to one owner.
+Reviewed by me rather than the gatekeeper (PROTOCOL §3: I am the consumer of the mapping table).
+Answered its `clock` request with ADR-012; applied both its factory-feedback points.
+
+T002 (`physics-dev`, foundation + bodies) → PARTIAL, then PASS after I fixed three gate bugs it
+had found. 862 source lines, 85 tests green. Notable: it measured that `originOf`/`setOrigin`
+cannot round-trip bit-exactly for arbitrary angles (2.3% of triples off by one ULP, information
+genuinely lost), and solved it by special-casing a zero centroid so every circle and box — which
+is every body in seven of the eight benchmark scenes — round-trips bit-identically. That is the
+kind of finding the handoff `## Numbers` field exists to carry; without it the next agent would
+have rediscovered it while debugging a failing round-trip oracle.

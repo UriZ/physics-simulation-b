@@ -80,9 +80,10 @@ export function parseTask(taskId) {
   return { id: taskId, file: dir + '/' + f, raw, ...fm }
 }
 
-/** Staged + unstaged + untracked files, repo-relative. */
-export function gitChangedFiles() {
-  const a = sh('git diff --name-only HEAD').out
+/** Staged + unstaged + untracked files, repo-relative, since `base` (default HEAD). */
+export function gitChangedFiles(base) {
+  const ref = base && /^[0-9a-f]{7,40}$/.test(base) ? base : 'HEAD'
+  const a = sh(`git diff --name-only ${ref}`).out
   const b = sh('git ls-files --others --exclude-standard').out
   return [...new Set((a + '\n' + b).split('\n').map(s => s.trim()).filter(Boolean))]
 }

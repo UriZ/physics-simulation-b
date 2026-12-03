@@ -10,6 +10,7 @@
  * the three fields every gate depends on. Prints the new task's path.
  */
 import { readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { execSync } from 'node:child_process'
 
 const argv = process.argv.slice(2)
 const flag = (n, d = null) => { const i = argv.indexOf('--' + n); return i >= 0 ? argv[i + 1] : d }
@@ -36,6 +37,10 @@ const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '
 const path = `${dir}/${id}-${slug}.md`
 if (existsSync(path)) { console.error('already exists: ' + path); process.exit(1) }
 
+const base = (() => {
+  try { return execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim() } catch { return '' }
+})()
+
 const yamlList = (k, v) => v.length ? `${k}:\n${v.map(x => '  - ' + x).join('\n')}\n` : `${k}: []\n`
 
 writeFileSync(path, `---
@@ -45,6 +50,7 @@ stage: ${stage}
 owner: ${owner}
 status: ready
 attempt: 1
+base: ${base}
 budget: ${flag('budget', '3')}
 ${yamlList('allowed', allowed)}${yamlList('forbidden', list('forbidden'))}${yamlList('depends_on', list('depends'))}${yamlList('contracts', list('contracts'))}---
 
