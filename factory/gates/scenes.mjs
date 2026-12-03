@@ -23,7 +23,9 @@ for (const stem of stems) {
   try {
     const scene = JSON.parse(readFileSync('scenes/' + stem + '.json', 'utf8'))
     if (scene.version !== 1) throw new Error('version is ' + scene.version + ', expected 1')
-    const w = loadScene(scene)
+    // The clock is injected from OUTSIDE src/core: SPEC §1.4 bans Date.now/performance.now
+    // inside the core, so WorldStats.stepTimeMs is only non-zero when a caller supplies one.
+    const w = loadScene(scene, { clock: () => performance.now() } as never)
     const n0 = w.bodies().length
     if (n0 === 0) throw new Error('loaded 0 bodies')
     for (let i = 0; i < 600; i++) w.step()

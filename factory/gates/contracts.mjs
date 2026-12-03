@@ -23,19 +23,22 @@ export async function run() {
 
   for (const f of files) {
     const src = read(f) ?? ''
+    const lines = src.split('\n').length
     const missing = SECTIONS.filter(s => !src.includes(s))
     if (missing.length) bad.push(`${f}: missing section(s) ${missing.join(', ')}`)
 
-    const own = [...src.matchAll(/^\s*[-*]\s*`([^`]+)`/gm)].map(m => m[1])
+    // Globs come ONLY from list items in the Ownership section. Taking any backticked token
+    // containing "/" turned a path mentioned in prose into a phantom glob (arch1 T001 feedback).
     const ownSection = src.split('## Ownership')[1]?.split('\n## ')[0] ?? ''
-    const globs = [...ownSection.matchAll(/`([^`]+)`/g)].map(m => m[1]).filter(g => g.includes('/'))
+    const globs = [...ownSection.matchAll(/^\s*[-*]\s*`([^`]+)`/gm)].map(m => m[1]).filter(g => g.includes('/'))
     owns.set(f, globs)
     if (globs.length === 0) bad.push(`${f}: Ownership section declares no file globs — the task's allowed: list comes from here`)
 
     const depSection = src.split('## Dependencies')[1]?.split('\n## ')[0] ?? ''
     deps.set(f, [...depSection.matchAll(/`?(factory\/contracts\/[\w.-]+\.md)`?/g)].map(m => m[1]))
-    details.push(`${f}: owns ${globs.join(' ') || '(nothing)'}${deps.get(f).length ? ' | deps ' + deps.get(f).map(d => d.split('/').pop()).join(',') : ''}`)
-    void own
+    if (lines > 160) bad.push(`${f}: ${lines} lines — a contract over 160 lines is a seam in the wrong place (brief says ~120)`)
+    else if (lines > 120) details.push(`advisory ${f}: ${lines} lines — brief targets ~120`)
+    details.push(`${f}: ${lines}L owns ${globs.join(' ') || '(nothing)'}${deps.get(f).length ? ' | deps ' + deps.get(f).map(d => d.split('/').pop()).join(',') : ''}`)
   }
 
   // Overlapping ownership between contracts.
