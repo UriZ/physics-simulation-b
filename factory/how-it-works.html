@@ -402,23 +402,47 @@
     padding-left: 1rem; }
   @media (max-width: 34rem) { .gates > div { grid-template-columns: 1fr; gap: 0.1rem; } }
 </style>
-
   <header class="masthead"><div class="wrap">
     <p class="eyebrow">sim-arm-b &middot; factory</p>
     <h1>Factory Schematic</h1>
-    <p class="standfirst">Ten agent roles built a 2D physics engine. Scripts decided what shipped.</p>
+    <p class="standfirst">Ten AI specialists built a physics engine. Here is what stopped them
+    getting it wrong.</p>
   </div></header>
 
   <section>
     <div class="wrap">
-      <h2>The idea</h2>
-      <p>An LLM reading a diff cannot tell a correct solver from a wrong one. A sign error still
-      runs. A bad contact normal still looks plausible. So <strong>plain Node scripts measure the
-      work first</strong> &mdash; determinism, energy bounds, the export surface, banned imports,
-      file boundaries. They <strong>fail closed</strong>. Only when every script is green does a
-      model-based <code>gatekeeper</code> look at what scripts cannot see: does this match the
-      contract's intent, is the handoff honest, is a stub being passed off as finished. It is
-      <em>forbidden</em> from passing a task whose scripts are red.</p>
+      <h2>The problem</h2>
+      <p>Building a physics engine is too big a job to hand to one agent in one go. So it was split
+      across ten roles: one designed the module boundaries, several wrote code, one wrote the
+      tests, one tuned the solver, one built the interface, one drove it in a browser.</p>
+      <p>Splitting it up creates a new problem. <strong>How do you know any of them actually did
+      the job?</strong></p>
+      <p>You cannot simply have another AI read the code and tell you. In physics, wrong code looks
+      exactly like right code. Flip one sign and the simulation still runs, things still fall, and
+      it all looks fine &mdash; until a stack of boxes slowly launches itself into orbit two
+      minutes later. Nothing in the source says which one you have.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>The answer: measure, don't review</h2>
+      <p>So the checking is done by ordinary scripts, not by judgement. They run the engine and
+      measure it:</p>
+      <ul class="plain">
+        <li>Run the same scene twice &mdash; are the results identical to the last decimal?</li>
+        <li>Bounce a perfectly elastic ball &mdash; does it gain energy it should not have?</li>
+        <li>Rest a box on the floor &mdash; does it sink, or jitter?</li>
+        <li>Roll a disc down a slope &mdash; does it roll, or slide?</li>
+      </ul>
+      <p>These have answers, not opinions. A script either passes or it does not, and if a script
+      crashes that counts as failure too &mdash; otherwise "the check broke" and "the check passed"
+      look the same.</p>
+      <p><strong>Only once every script is green does an AI reviewer look at the work at all.</strong>
+      And it only looks at the things a script cannot: is this what the design actually asked for,
+      is the report honest, is something half-finished being described as done. It is not allowed
+      to approve work whose scripts are failing &mdash; that is not a judgement call it gets to
+      make.</p>
     </div>
   </section>
 
@@ -453,37 +477,37 @@
 
           <!-- the task file: the only channel -->
           <rect class="d-chan" x="10" y="10" width="1060" height="40"></rect>
-          <text class="d-chip" x="24" y="35">factory/state/tasks/T0NN-&hellip;.md</text>
-          <text class="d-lbl" x="268" y="35">&mdash; the only legal handoff. Nothing is ever deleted.</text>
+          <text class="d-chip" x="24" y="35">the task file</text>
+          <text class="d-lbl" x="268" y="35">&mdash; brief, result, verdict and history, all in one file</text>
 
           <!-- writes up into the channel -->
           <path class="d-accent" d="M80,92 V58" marker-end="url(#ah-acc)"></path>
-          <text class="d-lbl t-accent" x="88" y="76">frontmatter</text>
+          <text class="d-lbl t-accent" x="88" y="76">writes the brief</text>
           <path class="d-accent" d="M295,92 V58" marker-end="url(#ah-acc)"></path>
-          <text class="d-lbl t-accent" x="303" y="76">## Handoff &times;1</text>
+          <text class="d-lbl t-accent" x="303" y="76">writes its report</text>
           <path class="d-accent" d="M775,92 V58" marker-end="url(#ah-acc)"></path>
-          <text class="d-lbl t-accent" x="783" y="76">## Gate &times;1</text>
+          <text class="d-lbl t-accent" x="783" y="76">writes the verdict</text>
 
           <!-- row of boxes -->
           <rect class="d-box" x="10" y="92" width="140" height="64"></rect>
-          <text class="d-ttl" x="80" y="118" text-anchor="middle">orchestrator</text>
-          <text class="d-sub" x="80" y="136" text-anchor="middle">main session</text>
+          <text class="d-ttl" x="80" y="118" text-anchor="middle">coordinator</text>
+          <text class="d-sub" x="80" y="136" text-anchor="middle">splits up the work</text>
 
           <rect class="d-box" x="220" y="92" width="150" height="64"></rect>
           <text class="d-ttl" x="295" y="118" text-anchor="middle">specialist</text>
-          <text class="d-sub" x="295" y="136" text-anchor="middle">1 of 9 &middot; max 4 at once</text>
+          <text class="d-sub" x="295" y="136" text-anchor="middle">four work at once</text>
 
           <rect class="d-box" x="440" y="92" width="190" height="64"></rect>
-          <text class="d-ttl" x="535" y="118" text-anchor="middle">gate.mjs &lt;stage&gt;</text>
-          <text class="d-sub" x="535" y="136" text-anchor="middle">11 scripts &middot; fail closed</text>
+          <text class="d-ttl" x="535" y="118" text-anchor="middle">the checks</text>
+          <text class="d-sub" x="535" y="136" text-anchor="middle">pass or fail, no opinion</text>
 
           <rect class="d-box" x="700" y="92" width="150" height="64"></rect>
-          <text class="d-ttl" x="775" y="118" text-anchor="middle">gatekeeper</text>
-          <text class="d-sub" x="775" y="136" text-anchor="middle">judges the residue</text>
+          <text class="d-ttl" x="775" y="118" text-anchor="middle">reviewer</text>
+          <text class="d-sub" x="775" y="136" text-anchor="middle">reads the rest</text>
 
           <rect class="d-box" x="920" y="92" width="150" height="64"></rect>
           <text class="d-ttl" x="995" y="118" text-anchor="middle">done</text>
-          <text class="d-sub" x="995" y="136" text-anchor="middle">seal.mjs --all</text>
+          <text class="d-sub" x="995" y="136" text-anchor="middle">approved and locked</text>
 
           <!-- forward arrows -->
           <path class="d-line" d="M150,124 H212" marker-end="url(#ah)"></path>
@@ -493,14 +517,14 @@
           <text class="d-lbl" x="401" y="114" text-anchor="middle">runs</text>
 
           <path class="d-pass" d="M630,112 H692" marker-end="url(#ah-pass)"></path>
-          <text class="d-lbl t-pass" x="661" y="103" text-anchor="middle">all green</text>
+          <text class="d-lbl t-pass" x="661" y="103" text-anchor="middle">all pass</text>
 
           <path class="d-fail" d="M630,142 H672"></path>
           <path class="d-fail" d="M672,132 V152"></path>
-          <text class="d-lbl t-fail" x="661" y="167" text-anchor="middle">any red</text>
+          <text class="d-lbl t-fail" x="661" y="167" text-anchor="middle">any fail</text>
 
           <path class="d-line" d="M850,124 H912" marker-end="url(#ah)"></path>
-          <text class="d-lbl" x="881" y="114" text-anchor="middle">PASS</text>
+          <text class="d-lbl" x="881" y="114" text-anchor="middle">approved</text>
 
           <!-- the deterministic set, enumerated -->
           <rect class="d-rule" x="440" y="186" width="190" height="104"></rect>
@@ -519,86 +543,93 @@
 
           <!-- return: plain FAIL -->
           <path class="d-fail" d="M775,156 V330 H295 V162" marker-end="url(#ah-fail)"></path>
-          <text class="d-lbl t-fail" x="535" y="322" text-anchor="middle">FAIL &rarr; attempt + 1 &middot; same owner, same brief</text>
+          <text class="d-lbl t-fail" x="535" y="322" text-anchor="middle">back to the same agent, with the failures attached</text>
 
           <!-- return: not attributable -->
           <path class="d-hold" d="M800,156 V378 H80 V162" marker-end="url(#ah-hold)"></path>
-          <text class="d-lbl t-hold" x="440" y="370" text-anchor="middle">FAIL (not attributable) &rarr; orchestrator &middot; attempt unchanged</text>
+          <text class="d-lbl t-hold" x="440" y="370" text-anchor="middle">not their fault &rarr; back to the coordinator</text>
 
         </svg>
       </div>
-      <figcaption>One task. The dashed strip is the task file &mdash; the only legal handoff.
-      The gap in the <span class="t-fail">red</span> path is the point: no arrow runs from a red
-      script to the gatekeeper.</figcaption>
+      <figcaption>One task, start to finish. Notice there is no arrow from a failing script to the
+      reviewer &mdash; that path does not exist.</figcaption>
     </figure>
   </div>
 
   <section>
     <div class="wrap">
-      <h2>The handoff</h2>
-      <p>One file per task. It is the brief, the envelope, the gate record and the audit trail at
-      once. Nothing else carries state &mdash; no memory, no chat.</p>
+      <h2>How work gets passed along</h2>
+      <p>Agents cannot talk to each other. They share no memory and no chat. Everything moves
+      through <strong>one file per task</strong>, which holds the instructions, the result, the
+      test verdict and the history, all in the same place.</p>
       <ul class="plain">
-        <li>The <strong>orchestrator</strong> owns the frontmatter: owner, status, attempt, and the
-        <code>allowed:</code> globs that fence the task.</li>
-        <li>The <strong>specialist</strong> appends exactly one <code>## Handoff</code>.</li>
-        <li>The <strong>gatekeeper</strong> appends exactly one <code>## Gate</code>.</li>
-        <li>Nothing is ever deleted. A task file is a transcript.</li>
+        <li>The <strong>coordinator</strong> writes the instructions, and lists exactly which files
+        this task is allowed to touch.</li>
+        <li>The <strong>specialist</strong> does the work and writes one report at the bottom.</li>
+        <li>The <strong>reviewer</strong> writes one verdict below that.</li>
+        <li>Nothing is ever deleted. The file is a transcript.</li>
       </ul>
-      <p>Anything not written there is lost &mdash; including whatever was in the prompt that
-      started the agent.</p>
+      <p>The file list matters more than it sounds. Four agents often worked at the same time, and
+      it is what stopped two of them editing the same thing and silently overwriting each other.</p>
+      <p>And if something is not written in that file, it is gone &mdash; including anything that
+      was said in the prompt that started the agent.</p>
     </div>
   </section>
 
   <section>
     <div class="wrap">
-      <h2>Separation of powers</h2>
-      <p>Three rules carry most of the weight:</p>
+      <h2>Who is not allowed to do what</h2>
+      <p>Three rules exist purely to stop anyone marking their own homework:</p>
       <ul class="plain">
-        <li><code>invariant-engineer</code> writes the tests and <strong>may not fix the
-        code</strong>.</li>
-        <li><code>solver-surgeon</code> tunes the solver and <strong>may not touch the
-        tests</strong>.</li>
-        <li><code>gatekeeper</code> judges and <strong>may not edit anything</strong>.</li>
+        <li>The agent that <strong>writes the tests cannot change the code</strong>.</li>
+        <li>The agent that <strong>tunes the engine cannot change the tests</strong>.</li>
+        <li>The <strong>reviewer cannot edit anything at all</strong>.</li>
       </ul>
-      <p>Tests are written by someone with no power to make them pass. The engine is tuned by
-      someone with no power to change what passing means.</p>
+      <p>So the tests are written by someone with no power to make them pass, and the engine is
+      tuned by someone with no power to change what passing means. Without that split, the obvious
+      way to fix a failing test is to loosen it, and nobody would ever know.</p>
     </div>
   </section>
 
   <section>
     <div class="wrap">
-      <h2>The eleven gates</h2>
+      <h2>The eleven checks</h2>
+      <p>Every one is a script. They run in about thirty seconds.</p>
       <dl class="gates">
-        <div><dt>seals</dt><dd>has a verified file changed without re-verification</dd></div>
-        <div><dt>boundaries</dt><dd>did anyone touch a file no task owns</dd></div>
-        <div><dt>constraints</dt><dd>banned deps, no DOM or clock in the core, &minus;9.81 on Y</dd></div>
-        <div><dt>api</dt><dd>the spec's export surface, type-checked and run in bare Node</dd></div>
-        <div><dt>unit</dt><dd>typecheck + tests</dd></div>
-        <div><dt>build</dt><dd>typecheck + bundle + tests</dd></div>
-        <div><dt>invariants</dt><dd>the physics oracle: determinism, energy, settle, roll</dd></div>
-        <div><dt>scenes</dt><dd>all eight benchmarks load and run without NaN</dd></div>
-        <div><dt>testids</dt><dd>the twenty required control ids exist</dd></div>
-        <div><dt>browser</dt><dd>the real app in real Chromium, console clean</dd></div>
-        <div><dt>contracts</dt><dd>module seams disjoint, dependency graph acyclic</dd></div>
+        <div><dt>seals</dt><dd>has approved work been changed behind our backs</dd></div>
+        <div><dt>boundaries</dt><dd>did anyone edit a file they were not assigned</dd></div>
+        <div><dt>constraints</dt><dd>no banned libraries, no browser code in the engine</dd></div>
+        <div><dt>api</dt><dd>the engine still matches the interface it promised</dd></div>
+        <div><dt>unit</dt><dd>the code compiles and its own tests pass</dd></div>
+        <div><dt>build</dt><dd>the whole app still builds</dd></div>
+        <div><dt>invariants</dt><dd>the physics itself: same result twice, no free energy, things come to rest</dd></div>
+        <div><dt>scenes</dt><dd>all eight demo scenes load and run without blowing up</dd></div>
+        <div><dt>testids</dt><dd>the buttons an outside script needs are all present</dd></div>
+        <div><dt>browser</dt><dd>the real app in a real browser, with no errors in the console</dd></div>
+        <div><dt>contracts</dt><dd>the module design has no overlaps or circular dependencies</dd></div>
       </dl>
     </div>
   </section>
 
   <section>
     <div class="wrap">
-      <h2>What it caught</h2>
-      <p>Repeatedly, the same shape: <strong>the code was right and a forbidden alternative passed
-      the whole suite.</strong> Building a contact id from array order &mdash; which the contract
-      bans &mdash; passed all 53 collision tests. The textbook union-find passed all 45 island
-      tests while producing garbage ordering. Reversing rule-action order passed all 41 rule tests
-      <em>and changed the physics</em>.</p>
-      <p>No amount of diff-reading finds those. Only mutation does: break the thing on purpose and
-      see whether anything goes red.</p>
-      <p class="aside">It also caught the orchestrator. A commit swept a specialist's live mutation
-      into shipped code, silent past 257 tests. Boundary checks flagged four of his own bookkeeping
-      errors. <code>CHANGELOG.md</code> is mostly that &mdash; 18 revisions, most of them his
-      mistakes, found by the people he was supervising.</p>
+      <h2>What it actually caught</h2>
+      <p>The useful way to test a test is to <strong>break the code on purpose and see whether
+      anything notices.</strong> Done across this project, the same thing kept turning up: the code
+      was correct, and a <em>wrong</em> version of it passed every test anyway.</p>
+      <ul class="plain">
+        <li>A deliberately banned shortcut in the collision code passed all 53 collision tests.</li>
+        <li>The textbook version of one algorithm passed all 45 of its tests while producing
+        garbage ordering underneath.</li>
+        <li>Running a rule's actions backwards passed all 41 rule tests &mdash; <em>and changed the
+        physics</em>.</li>
+      </ul>
+      <p>In each case the tests looked thorough and were not. Reading the code would never have
+      shown it.</p>
+      <p class="aside">It caught the coordinator too. One careless commit saved a half-broken file
+      into the project, invisible to all 257 tests at the time. The file-list checks flagged four
+      more of his own bookkeeping slips. The project's change log is mostly that: 18 fixes, most of
+      them his mistakes, found by the agents he was supervising.</p>
     </div>
   </section>
 
@@ -607,13 +638,13 @@
       <h2>The run</h2>
       <dl class="titleblock">
         <div class="tb"><dt>Roles</dt><dd>10</dd></div>
-        <div class="tb"><dt>Gates</dt><dd>11</dd></div>
+        <div class="tb"><dt>Checks</dt><dd>11</dd></div>
         <div class="tb"><dt>Tasks</dt><dd>23</dd></div>
         <div class="tb"><dt>Tests</dt><dd>910</dd></div>
-        <div class="tb"><dt>Defects</dt><dd>38</dd></div>
-        <div class="tb"><dt>Runtime deps</dt><dd>0</dd></div>
-        <div class="tb"><dt>Sent back</dt><dd>0</dd></div>
-        <div class="tb"><dt>Wall clock</dt><dd>6h34m</dd></div>
+        <div class="tb"><dt>Bugs filed</dt><dd>38</dd></div>
+        <div class="tb"><dt>Libraries used</dt><dd>0</dd></div>
+        <div class="tb"><dt>Work rejected</dt><dd>0</dd></div>
+        <div class="tb"><dt>Time</dt><dd>6h34m</dd></div>
       </dl>
     </div>
   </section>
