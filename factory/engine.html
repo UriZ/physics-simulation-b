@@ -92,6 +92,14 @@
   .m-d { font-family:Archivo,sans-serif; font-size:11px; fill:var(--muted); }
   .m-cap { font-family:Archivo,sans-serif; font-weight:700; font-size:10px; fill:var(--muted);
            letter-spacing:0.1em; }
+  .m-lane { fill:none; stroke:var(--rule); stroke-width:1.25; stroke-dasharray:4 3; }
+  .m-arr { fill:none; stroke:var(--muted); stroke-width:1.25; }
+  .m-flow { fill:none; stroke:var(--ink); stroke-width:1.5; }
+  .m-rw { font-family:Archivo,sans-serif; font-weight:700; font-size:10px; fill:var(--ink);
+          letter-spacing:0.06em; text-transform:uppercase; }
+  .m-col { font-family:var(--mono); font-size:11px; fill:var(--muted); }
+  .m-out { font-family:var(--mono); font-size:11px; fill:var(--accent); }
+  .m-acc { fill:var(--accent); font-weight:700; }
   .m-dep { fill:none; stroke:var(--muted); stroke-width:1; stroke-dasharray:3 3; }
   .f-acc { fill:var(--accent); } .f-bad { fill:var(--stop); } .f-dim { fill:var(--muted); }
   table { border-collapse:collapse; width:100%; min-width:0; font-size:0.875rem;
@@ -475,27 +483,105 @@
 
 <section><div class="wrap">
   <h2>So who actually pushes back?</h2>
-  <p>Not the ground. <strong>There is nothing in the code called &ldquo;the ground&rdquo;</strong>
-  &mdash; it is row 0 in those arrays, with a flag saying it never moves. It holds no code and
-  calculates nothing. And not the game loop either: the loop&rsquo;s only job is to call
-  <em>&ldquo;advance one step&rdquo;</em> sixty times a second. It has no idea a ball exists.</p>
-  <p><strong>The solver does it.</strong> One loop, over the list of contacts. For each contact it
-  asks one question &mdash; <em>how fast are these two closing on each other, along the direction
-  they touch?</em> &mdash; and computes the single number that makes that speed zero. Then it adds
-  that number to one body&rsquo;s speed and subtracts it from the other&rsquo;s.</p>
-  <p>Two consequences fall out of that, rather than being programmed:</p>
-  <ul>
-    <li><strong>Equal and opposite is not a rule in the code.</strong> It is what adding and
-    subtracting the same number means. Newton&rsquo;s third law is the shape of the loop.</li>
-    <li><strong>The ground doesn&rsquo;t move because of division, not an exception.</strong>
-    A push changes speed by <em>impulse &divide; mass</em>. The engine stores that as a
-    multiplication by <code>1/mass</code>, and for anything static it stores <code>0</code> there.
-    The ground receives its half of every push and multiplies it by zero. The solver never checks
-    whether something is static &mdash; there is no <code>if</code> for it.</li>
-  </ul>
-  <p>So the chain is: <strong>the loop</strong> says when, <strong>collide</strong> says where and
-  how deep, <strong>the solver</strong> decides how hard, and <strong>bodies</strong> is where the
-  numbers land. The ball and the ground are both just rows being written to.</p>
+  <p><strong>Not the ground</strong> &mdash; it is row 0 in those arrays with a flag saying it
+  never moves, and it holds no code at all. <strong>Not the loop</strong> &mdash; its only job is
+  to say &ldquo;go&rdquo; sixty times a second. <strong>The solver.</strong> Here is one step
+  falling through the layers:</p>
+</div></section>
+
+<div class="band"><figure>
+  <div class="scroller">
+      <svg viewBox="0 0 940 534" role="img" aria-label="One step flowing down through the engine layers: world calls each module in turn and every one reads or writes the bodies arrays">
+      <title>One step, through the layers</title>
+      <text class="m-cap" x="10" y="22">CALLED BY</text>
+      <text class="m-cap" x="176" y="22">IN THIS ORDER</text>
+      <text class="m-cap" x="700" y="22">TOUCHES</text>
+      <rect class="m-box" x="176" y="40" width="452" height="44" rx="1"/>
+      <text class="m-n" x="190" y="60">fields</text>
+      <text class="m-d" x="190" y="76">gravity, wind, drag</text>
+      <path class="m-arr" d="M636 62 L685 62"/>
+      <path d="M692 62 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <text class="m-rw" x="700" y="58">writes</text>
+      <text class="m-col" x="700" y="76">vx, vy</text>
+      <path class="m-flow" d="M196 84 L196 110"/>
+      <path d="M196 110 l-4 -8 h8 z" fill="var(--ink)"/>
+      <rect class="m-box" x="176" y="110" width="452" height="44" rx="1"/>
+      <text class="m-n" x="190" y="130">broadphase</text>
+      <text class="m-d" x="190" y="146">boxes that overlap</text>
+      <path class="m-arr" d="M636 132 L685 132"/>
+      <path d="M692 132 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <path d="M636 132 l8 -4.5 v9 z" fill="var(--muted)"/>
+      <text class="m-rw" x="700" y="128">reads</text>
+      <text class="m-col" x="700" y="146">cx, cy, radius</text>
+      <path class="m-flow" d="M196 154 L196 180"/>
+      <path d="M196 180 l-4 -8 h8 z" fill="var(--ink)"/>
+      <text class="m-out" x="208" y="172">pairs</text>
+      <rect class="m-box" x="176" y="180" width="452" height="44" rx="1"/>
+      <text class="m-n" x="190" y="200">collide</text>
+      <text class="m-d" x="190" y="216">exact touch points</text>
+      <path class="m-arr" d="M636 202 L685 202"/>
+      <path d="M692 202 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <path d="M636 202 l8 -4.5 v9 z" fill="var(--muted)"/>
+      <text class="m-rw" x="700" y="198">reads</text>
+      <text class="m-col" x="700" y="216">cx, cy, angle, shape</text>
+      <path class="m-flow" d="M196 224 L196 250"/>
+      <path d="M196 250 l-4 -8 h8 z" fill="var(--ink)"/>
+      <text class="m-out" x="208" y="242">contacts</text>
+      <rect class="m-box" x="176" y="250" width="452" height="44" rx="1"/>
+      <text class="m-n" x="190" y="270">islands</text>
+      <text class="m-d" x="190" y="286">who is connected, who sleeps</text>
+      <path class="m-arr" d="M636 272 L685 272"/>
+      <path d="M692 272 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <path d="M636 272 l8 -4.5 v9 z" fill="var(--muted)"/>
+      <text class="m-rw" x="700" y="268">reads</text>
+      <text class="m-col" x="700" y="286">sleep flags</text>
+      <path class="m-flow" d="M196 294 L196 320"/>
+      <path d="M196 320 l-4 -8 h8 z" fill="var(--ink)"/>
+      <text class="m-out" x="208" y="312">groups</text>
+      <rect class="m-box m-hl" x="176" y="320" width="452" height="44" rx="1"/>
+      <text class="m-n" x="190" y="340">solver</text>
+      <text class="m-d m-acc" x="190" y="356">HOW HARD TO PUSH</text>
+      <path class="m-arr" d="M636 342 L685 342"/>
+      <path d="M692 342 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <path d="M636 342 l8 -4.5 v9 z" fill="var(--muted)"/>
+      <text class="m-rw" x="700" y="338">reads + writes</text>
+      <text class="m-col" x="700" y="356">vx, vy, spin &nbsp;&amp;&nbsp; 1/mass</text>
+      <path class="m-flow" d="M196 364 L196 390"/>
+      <path d="M196 390 l-4 -8 h8 z" fill="var(--ink)"/>
+      <text class="m-out" x="208" y="382">impulses</text>
+      <rect class="m-box" x="176" y="390" width="452" height="44" rx="1"/>
+      <text class="m-n" x="190" y="410">integrate</text>
+      <text class="m-d" x="190" y="426">speeds become positions</text>
+      <path class="m-arr" d="M636 412 L685 412"/>
+      <path d="M692 412 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <text class="m-rw" x="700" y="408">writes</text>
+      <text class="m-col" x="700" y="426">cx, cy, angle</text>
+      <path class="m-flow" d="M196 434 L196 460"/>
+      <path d="M196 460 l-4 -8 h8 z" fill="var(--ink)"/>
+      <rect class="m-box" x="176" y="460" width="452" height="44" rx="1"/>
+      <text class="m-n" x="190" y="480">events</text>
+      <text class="m-d" x="190" y="496">tell the app what happened</text>
+      <rect class="m-lane" x="10" y="40" width="130" height="464" rx="1"/>
+      <text class="m-n" x="75" y="272.0" text-anchor="middle" transform="rotate(-90 75 272.0)">world</text>
+      <path class="m-arr" d="M140 62 L161 62"/><path d="M168 62 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <path class="m-arr" d="M140 132 L161 132"/><path d="M168 132 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <path class="m-arr" d="M140 202 L161 202"/><path d="M168 202 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <path class="m-arr" d="M140 272 L161 272"/><path d="M168 272 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <path class="m-arr" d="M140 342 L161 342"/><path d="M168 342 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <path class="m-arr" d="M140 412 L161 412"/><path d="M168 412 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <path class="m-arr" d="M140 482 L161 482"/><path d="M168 482 l-8 -4.5 v9 z" fill="var(--muted)"/>
+      <rect class="m-lane" x="700" y="40" width="230" height="464" rx="1"/>
+      <text class="m-cap" x="920" y="494" text-anchor="end">bodies &mdash; the arrays</text>
+      </svg>
+  </div>
+  <figcaption><code>world</code> calls each one in turn. Every one of them reads or writes the
+  same arrays &mdash; that is the only thing they share.</figcaption>
+</figure></div>
+
+<section><div class="wrap">
+  <p>The ground never moves because <code>1/mass</code> is <code>0</code> for it. It gets its half
+  of every push and multiplies it by zero. <strong>The solver has no test for static bodies at
+  all.</strong></p>
 </div></section>
 
 <section><div class="wrap">
