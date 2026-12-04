@@ -1,0 +1,1009 @@
+<title>Factory Schematic</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+
+<style>
+  :root {
+    --paper:   #ECEFF2;
+    --panel:   #F7F9FA;
+    --ink:     #141D26;
+    --muted:   #5A6874;
+    --rule:    #C8D2DA;
+    --accent:  #11637C;
+    --pass:    #2C6E52;
+    --fail:    #A33A2C;
+    --hold:    #8A6A1F;
+    --shade:   rgba(17, 99, 124, 0.06);
+
+    --sans: "IBM Plex Sans Condensed", "Helvetica Neue", Arial, sans-serif;
+    --serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+    --measure: 66ch;
+    --step: 1.5rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:  #0F161C;
+      --panel:  #161F27;
+      --ink:    #DDE5EB;
+      --muted:  #8A99A6;
+      --rule:   #2A3844;
+      --accent: #4FB3CE;
+      --pass:   #5FAE86;
+      --fail:   #E0796A;
+      --hold:   #D3AC55;
+      --shade:  rgba(79, 179, 206, 0.09);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper:  #0F161C;
+    --panel:  #161F27;
+    --ink:    #DDE5EB;
+    --muted:  #8A99A6;
+    --rule:   #2A3844;
+    --accent: #4FB3CE;
+    --pass:   #5FAE86;
+    --fail:   #E0796A;
+    --hold:   #D3AC55;
+    --shade:  rgba(79, 179, 206, 0.09);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 1rem;
+    line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: var(--measure);
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  /* ---- masthead ---- */
+
+  .masthead {
+    border-bottom: 1px solid var(--rule);
+    padding: 4.5rem 0 1.75rem;
+  }
+  .eyebrow {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.75rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 0.9rem;
+  }
+  h1 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: clamp(2.4rem, 7vw, 3.4rem);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    margin: 0;
+  }
+  .standfirst {
+    margin: 1.1rem 0 0;
+    font-size: 1.0625rem;
+    color: var(--muted);
+  }
+
+  /* ---- sections ---- */
+
+  section { padding-top: 3.25rem; }
+
+  h2 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 1.4rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--rule);
+  }
+  h3 {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 1.1875rem;
+    letter-spacing: 0;
+    margin: 2.25rem 0 0.6rem;
+    text-wrap: balance;
+  }
+
+  p { margin: 0 0 var(--step); }
+  p:last-child { margin-bottom: 0; }
+
+  .lede {
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  a {
+    color: var(--accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+  a:focus-visible,
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  code, .m {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--shade);
+    padding: 0.1em 0.32em;
+    color: var(--ink);
+  }
+  strong { font-weight: 600; }
+
+  ul { margin: 0 0 var(--step); padding-left: 1.25rem; }
+  li { margin-bottom: 0.5rem; }
+  li:last-child { margin-bottom: 0; }
+
+  /* ---- title block (the numbers) ---- */
+
+  .titleblock {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    /* Border and ground sit on the CELLS, not the container: 13 figures in a 4-column
+       auto-fit grid leave a ragged last row, and a container border drew those empty
+       slots as phantom boxes. */
+    border-top: 1px solid var(--rule);
+    border-left: 1px solid var(--rule);
+    gap: 0;
+  }
+  .tb {
+    background: var(--panel);
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    padding: 0.7rem 0.8rem 0.75rem;
+  }
+  .tb dt {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 0.15rem;
+  }
+  .tb dd {
+    margin: 0;
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 1.1875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .tb dd small {
+    font-size: 0.6875rem;
+    font-family: var(--sans);
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* ---- schematic band ---- */
+
+  .band {
+    margin: 2.5rem 0 0;
+    padding: 2.25rem 0 2rem;
+    background: var(--panel);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .band figure { margin: 0; }
+  .band .scroller {
+    overflow-x: auto;
+    padding: 0 1.5rem;
+  }
+  .band svg {
+    display: block;
+    width: 100%;
+    min-width: 56rem;
+    height: auto;
+    color: var(--ink);
+  }
+  figcaption {
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--muted);
+    max-width: 58ch;
+    margin: 1.5rem auto 0;
+    padding: 0 1.5rem;
+  }
+
+  /* diagram internals */
+  .d-box { fill: var(--paper); stroke: currentColor; stroke-width: 1.25; }
+  .d-chan { fill: none; stroke: var(--accent); stroke-width: 1.25; stroke-dasharray: 5 3; }
+  .d-ttl {
+    font-family: "IBM Plex Sans Condensed", sans-serif;
+    font-weight: 600; font-size: 14px; fill: currentColor;
+  }
+  .d-sub {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10.5px; fill: var(--muted);
+  }
+  .d-lbl {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10.5px; fill: var(--muted);
+  }
+  .d-chip {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10.5px; fill: var(--ink);
+  }
+  .d-line { fill: none; stroke: currentColor; stroke-width: 1.25; }
+  .d-pass { fill: none; stroke: var(--pass); stroke-width: 1.5; }
+  .d-fail { fill: none; stroke: var(--fail); stroke-width: 1.5; }
+  .d-hold { fill: none; stroke: var(--hold); stroke-width: 1.5; }
+  .d-accent { fill: none; stroke: var(--accent); stroke-width: 1.25; stroke-dasharray: 3 3; }
+  .d-rule  { fill: none; stroke: var(--rule); stroke-width: 1.25; }
+  .d-lbl.t-pass { fill: var(--pass); }
+  .d-lbl.t-fail { fill: var(--fail); }
+  .d-lbl.t-hold { fill: var(--hold); }
+  .d-lbl.t-accent { fill: var(--accent); }
+  .t-pass { color: var(--pass); }
+  .t-fail { color: var(--fail); }
+
+  /* ---- tables ---- */
+
+  .tablewrap {
+    overflow-x: auto;
+    margin: 0 0 var(--step);
+    border: 1px solid var(--rule);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 34rem;
+    font-size: 0.9375rem;
+    background: var(--panel);
+  }
+  thead th {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 0.7rem 0.85rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.role, td.gate {
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  td.stage {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  td.breaks { color: var(--muted); }
+
+  /* table caption-ish label above a table */
+  .tlabel {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 0.6rem;
+  }
+
+  /* ---- numbered sequence ---- */
+
+  ol.steps {
+    list-style: none;
+    counter-reset: step;
+    margin: 0 0 var(--step);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  ol.steps > li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 2.6rem 1fr;
+    gap: 0 0.9rem;
+    margin: 0;
+  }
+  ol.steps > li::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    border-top: 2px solid var(--accent);
+    padding-top: 0.45rem;
+  }
+  ol.steps > li > div { padding-top: 0.3rem; }
+  ol.steps strong { display: block; font-family: var(--sans); font-weight: 600; font-size: 1.0625rem; margin-bottom: 0.2rem; }
+
+  /* ---- pull note ---- */
+
+  .note {
+    border-left: 2px solid var(--accent);
+    background: var(--panel);
+    padding: 1rem 1.15rem;
+    margin: 0 0 var(--step);
+    font-size: 0.9375rem;
+  }
+  .note p { margin-bottom: 0.75rem; }
+  .note p:last-child { margin-bottom: 0; }
+  .note .nlabel {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  /* ---- verdict words ---- */
+  .v-pass { color: var(--pass); font-family: var(--mono); font-size: 0.86em; }
+  .v-fail { color: var(--fail); font-family: var(--mono); font-size: 0.86em; }
+  .v-hold { color: var(--hold); font-family: var(--mono); font-size: 0.86em; }
+
+  footer {
+    margin-top: 3.5rem;
+    border-top: 1px solid var(--rule);
+    padding: 1.5rem 0 4rem;
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<header class="masthead">
+  <div class="wrap">
+    <p class="eyebrow">sim-arm-b &middot; factory/how-it-works</p>
+    <h1>Factory Schematic</h1>
+    <p class="standfirst">How a team of ten agent roles built a 2D physics engine behind eleven
+      deterministic gates, and what the gates caught.</p>
+  </div>
+</header>
+
+<main>
+
+  <section>
+    <div class="wrap">
+      <h2>In one paragraph</h2>
+      <p class="lede">This factory builds the <code>SPEC.md</code> physics sandbox by putting
+        <strong>deterministic gates before model judgement</strong>. Work is decomposed into task
+        files; each task names a stage, and the stage selects a set of plain Node scripts that
+        measure the tree — boundary diffs, banned imports, the &sect;2 export surface, the oracle
+        suite, scene loads, browser test ids. They <strong>fail closed</strong>: a gate that crashes
+        is a <span class="v-fail">FAIL</span>, never a skip, because "the check did not run" and
+        "the check passed" must never look the same. Only once that set is green does the
+        <code>gatekeeper</code> agent spend a token, and it is <em>forbidden</em> from passing a task
+        whose scripts are red — so judgement is spent only on the residue no script can see: does
+        the code match the contract's intent, is the handoff honest, is a stub being passed off as
+        finished. Around that sit three supporting rules: contracts are written up front so parallel
+        implementers compose; tests are written beside the implementation by a role with no
+        authority to change it, and the implementation is tuned by a role with no authority to change
+        the tests; and every handoff ends with feedback about the factory itself, which the
+        orchestrator applies immediately. <code>CHANGELOG.md</code> is that last loop's output —
+        18 revisions, most of them the orchestrator's own errors, found by specialists.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>The run, in numbers</h2>
+      <dl class="titleblock">
+        <div class="tb"><dt>Roles</dt><dd>10 <small>1 + 9</small></dd></div>
+        <div class="tb"><dt>Gates</dt><dd>11</dd></div>
+        <div class="tb"><dt>Tasks</dt><dd>23</dd></div>
+        <div class="tb"><dt>Contracts</dt><dd>10</dd></div>
+        <div class="tb"><dt>ADRs</dt><dd>13</dd></div>
+        <div class="tb"><dt>Defects</dt><dd>38</dd></div>
+        <div class="tb"><dt>Verdicts</dt><dd>12 <small>0 sent back</small></dd></div>
+        <div class="tb"><dt>Sealed files</dt><dd>365</dd></div>
+        <div class="tb"><dt>Tests</dt><dd>910</dd></div>
+        <div class="tb"><dt>Runtime deps</dt><dd>0</dd></div>
+        <div class="tb"><dt>Factory revs</dt><dd>18</dd></div>
+        <div class="tb"><dt>Commits</dt><dd>49</dd></div>
+        <div class="tb"><dt>Wall clock</dt><dd>6h34m</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="band">
+    <figure>
+      <div class="scroller">
+        <svg viewBox="0 0 1080 400" role="img"
+             aria-label="Pipeline schematic: the orchestrator writes a task file's frontmatter and assigns a specialist; the specialist appends one Handoff section; gate.mjs runs eleven fail-closed scripts; only an all-green result reaches the gatekeeper, which appends one Gate section and seals the files; a red script has no path to the gatekeeper at all. A plain FAIL returns to the specialist and increments the attempt; FAIL (not attributable) returns to the orchestrator without incrementing it. All three writers write into the same task file, which is the only legal handoff channel.">
+
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+                    orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+            <marker id="ah-pass" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+                    orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--pass)"></path>
+            </marker>
+            <marker id="ah-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+                    orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
+            </marker>
+            <marker id="ah-fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+                    orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--fail)"></path>
+            </marker>
+            <marker id="ah-hold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+                    orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--hold)"></path>
+            </marker>
+          </defs>
+
+          <!-- the task file: the only channel -->
+          <rect class="d-chan" x="10" y="10" width="1060" height="40"></rect>
+          <text class="d-chip" x="24" y="35">factory/state/tasks/T0NN-&hellip;.md</text>
+          <text class="d-lbl" x="268" y="35">&mdash; the only legal handoff. Nothing is ever deleted.</text>
+
+          <!-- writes up into the channel -->
+          <path class="d-accent" d="M80,92 V58" marker-end="url(#ah-acc)"></path>
+          <text class="d-lbl t-accent" x="88" y="76">frontmatter</text>
+          <path class="d-accent" d="M295,92 V58" marker-end="url(#ah-acc)"></path>
+          <text class="d-lbl t-accent" x="303" y="76">## Handoff &times;1</text>
+          <path class="d-accent" d="M775,92 V58" marker-end="url(#ah-acc)"></path>
+          <text class="d-lbl t-accent" x="783" y="76">## Gate &times;1</text>
+
+          <!-- row of boxes -->
+          <rect class="d-box" x="10" y="92" width="140" height="64"></rect>
+          <text class="d-ttl" x="80" y="118" text-anchor="middle">orchestrator</text>
+          <text class="d-sub" x="80" y="136" text-anchor="middle">main session</text>
+
+          <rect class="d-box" x="220" y="92" width="150" height="64"></rect>
+          <text class="d-ttl" x="295" y="118" text-anchor="middle">specialist</text>
+          <text class="d-sub" x="295" y="136" text-anchor="middle">1 of 9 &middot; max 4 at once</text>
+
+          <rect class="d-box" x="440" y="92" width="190" height="64"></rect>
+          <text class="d-ttl" x="535" y="118" text-anchor="middle">gate.mjs &lt;stage&gt;</text>
+          <text class="d-sub" x="535" y="136" text-anchor="middle">11 scripts &middot; fail closed</text>
+
+          <rect class="d-box" x="700" y="92" width="150" height="64"></rect>
+          <text class="d-ttl" x="775" y="118" text-anchor="middle">gatekeeper</text>
+          <text class="d-sub" x="775" y="136" text-anchor="middle">judges the residue</text>
+
+          <rect class="d-box" x="920" y="92" width="150" height="64"></rect>
+          <text class="d-ttl" x="995" y="118" text-anchor="middle">done</text>
+          <text class="d-sub" x="995" y="136" text-anchor="middle">seal.mjs --all</text>
+
+          <!-- forward arrows -->
+          <path class="d-line" d="M150,124 H212" marker-end="url(#ah)"></path>
+          <text class="d-lbl" x="181" y="114" text-anchor="middle">assigns</text>
+
+          <path class="d-line" d="M370,124 H432" marker-end="url(#ah)"></path>
+          <text class="d-lbl" x="401" y="114" text-anchor="middle">runs</text>
+
+          <path class="d-pass" d="M630,112 H692" marker-end="url(#ah-pass)"></path>
+          <text class="d-lbl t-pass" x="661" y="103" text-anchor="middle">all green</text>
+
+          <path class="d-fail" d="M630,142 H672"></path>
+          <path class="d-fail" d="M672,132 V152"></path>
+          <text class="d-lbl t-fail" x="661" y="167" text-anchor="middle">any red</text>
+
+          <path class="d-line" d="M850,124 H912" marker-end="url(#ah)"></path>
+          <text class="d-lbl" x="881" y="114" text-anchor="middle">PASS</text>
+
+          <!-- the deterministic set, enumerated -->
+          <rect class="d-rule" x="440" y="186" width="190" height="104"></rect>
+          <path class="d-rule" d="M535,156 V186"></path>
+          <text class="d-chip" x="452" y="204">seals</text>
+          <text class="d-chip" x="452" y="220">boundaries</text>
+          <text class="d-chip" x="452" y="236">constraints</text>
+          <text class="d-chip" x="452" y="252">contracts</text>
+          <text class="d-chip" x="452" y="268">unit</text>
+          <text class="d-chip" x="452" y="284">build</text>
+          <text class="d-chip" x="546" y="204">api</text>
+          <text class="d-chip" x="546" y="220">invariants</text>
+          <text class="d-chip" x="546" y="236">scenes</text>
+          <text class="d-chip" x="546" y="252">testids</text>
+          <text class="d-chip" x="546" y="268">browser</text>
+
+          <!-- return: plain FAIL -->
+          <path class="d-fail" d="M775,156 V330 H295 V162" marker-end="url(#ah-fail)"></path>
+          <text class="d-lbl t-fail" x="535" y="322" text-anchor="middle">FAIL &rarr; attempt + 1 &middot; same owner, same brief</text>
+
+          <!-- return: not attributable -->
+          <path class="d-hold" d="M800,156 V378 H80 V162" marker-end="url(#ah-hold)"></path>
+          <text class="d-lbl t-hold" x="440" y="370" text-anchor="middle">FAIL (not attributable) &rarr; orchestrator &middot; attempt unchanged</text>
+
+        </svg>
+      </div>
+      <figcaption>The pipeline for one task. Every arrow into the dashed strip at the top is a write
+        to the same file: the orchestrator owns the frontmatter, the specialist appends exactly one
+        <span class="m">## Handoff</span>, the gatekeeper appends exactly one <span class="m">## Gate</span>.
+        The gap in the <span class="t-fail">red</span> path is the thesis — there is no arrow from a
+        red script to the gatekeeper, because the role is forbidden to pass one.</figcaption>
+    </figure>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>The state layer</h2>
+      <p>Agents share no memory, no scratch channel and no conversation. Everything one role needs
+        from another is a file in the repo, and the rule is absolute: <strong>if a fact is not in a
+        task file, a contract, an ADR, <code>DEFECTS.md</code> or <code>TRAPS.md</code>, the factory
+        does not know it.</strong> A prompt is not a state store — it is invisible to the next agent
+        and cannot be updated.</p>
+
+      <h3>Task files &mdash; <code>factory/state/tasks/T&lt;NNN&gt;-&lt;slug&gt;.md</code></h3>
+      <p>23 of them. One file is simultaneously the brief, the handoff envelope, the gate record and
+        the audit trail. The frontmatter carries <code>stage</code> (which selects the gate set),
+        <code>owner</code>, <code>status</code>, <code>attempt</code>, <code>budget</code>, a
+        <code>base:</code> commit, <code>depends_on</code>, the <code>contracts</code> it binds to,
+        and the <code>allowed:</code> / <code>forbidden:</code> globs that are its file boundary.
+        <code>state/BOARD.md</code> is a derived index, regenerated by
+        <code>node factory/bin/board.mjs</code> and never hand-edited.</p>
+
+      <h3><code>factory/contracts/</code> &mdash; 10 module seams</h3>
+      <p>Written by <code>core-architect</code> before any implementation, one per module:
+        <code>foundation</code>, <code>bodies</code>, <code>collide</code>, <code>broadphase</code>,
+        <code>joints</code>, <code>islands</code>, <code>fields</code>, <code>rules</code>,
+        <code>solver</code>, <code>world</code>. Each fixes exported signatures, invariants, units,
+        conventions, and — load-bearing for parallelism — the exact set of files it owns. Disjoint
+        ownership proved up front by the <code>contracts</code> gate is what makes four concurrent
+        specialists safe; a diff cannot prove it afterwards, because a shared working tree has no
+        author.</p>
+
+      <h3><code>factory/decisions/</code> &mdash; 13 ADRs</h3>
+      <p>Decisions with their reasoning, so nobody relitigates them: solver family, timestep
+        semantics, determinism and ordering, broadphase, sleep policy, islands, id allocation,
+        storage layout, anti-tunnelling, serialisation exactness, the step-time clock, solver order
+        and restitution energy. ADR-009's "never swap-with-last when removing a body" is the kind of
+        thing an ADR exists for — the obvious optimisation, passes every unit test, breaks the
+        &sect;3 round-trip only after a body has been destroyed <em>and</em> the scene saved and
+        reloaded.</p>
+
+      <h3><code>state/TRAPS.md</code></h3>
+      <p>Added mid-build, and the clearest case of the feedback loop finding a structural gap rather
+        than a bug: four parallel implementers were about to be briefed with the same eight
+        copy-pasted warnings from earlier handoffs. A handoff's <code>## Traps</code> section was
+        being read by the orchestrator and then dying in a task file nobody else opens. It is now
+        the fourth shared-truth location, and every specialist must read it before writing code.</p>
+      <p>It also carries a <strong>trust rule</strong>, because two of its claims turned out to be
+        false — the V8 sort-stability warning (untrue since Node 11) and a claim that a Baumgarte
+        term made the pendulum's amplitude grow (the T005 gate instrumented the bias term, showed it
+        is exactly <code>0</code> for that scene, and found five values of &beta; give bit-identical
+        period and amplitude). Both had been promoted verbatim without reproduction. Promoting an
+        unverified claim into shared state launders it into authority: a dubious trap in a task file
+        is one agent's opinion; the same sentence in <code>TRAPS.md</code> is something every later
+        specialist is instructed to read first. Corrections are now appended inline in bold naming
+        who disproved what, never edited away, because a reader who learned the wrong version needs
+        to see it withdrawn.</p>
+
+      <h3><code>state/DEFECTS.md</code> &mdash; 38 entries</h3>
+      <p>Open defects with repro commands and severity, written by <code>invariant-engineer</code>,
+        <code>browser-qa</code> and <code>gatekeeper</code> — roles that are explicitly forbidden to
+        fix what they find. A defect is how work enters the <code>stability</code> pipeline; that
+        stage is entered only from a defect, never from a feature.</p>
+
+      <h3><code>state/seals.json</code> &mdash; 365 files</h3>
+      <p>A sha256 per file in a task's boundary, recorded at the moment a gatekeeper passed it. Every
+        other gate asks <em>"does the tree pass right now?"</em>, which by construction cannot catch
+        a change that passes. This one asks <em>"has something already verified changed without
+        being re-verified?"</em></p>
+
+      <h3><code>factory/bin/</code></h3>
+      <p>Five scripts. <code>newtask.mjs</code> refuses to create a task without a stage, an owner
+        and a boundary — the three fields every gate depends on — and records the <code>base:</code>
+        commit. <code>board.mjs</code> regenerates the index. <code>seal.mjs --all</code> re-seals
+        every <code>done</code> task. <code>commit.mjs</code> stages explicit paths or
+        <code>--task TNNN</code> only, refuses <code>-A</code>, and runs the <code>seals</code> gate
+        first as a hard block. <code>checkbrief.mjs</code> compares the paths named in a task's
+        <code>## Acceptance</code> section against its globs — the surviving half of a tool that was
+        built, measured and mostly deleted (below).</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>The roster</h2>
+      <p>Ten roles: one orchestrator — the main session — and nine subagent definitions in
+        <code>.claude/agents/</code>. None of the nine holds the Agent tool, so the call tree is flat:
+        only the orchestrator delegates, which is what keeps the journal complete. Concurrency is
+        capped at four.</p>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Role</th><th scope="col">Exists because</th><th scope="col">Without it</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="role">orchestrator</td>
+              <td>Someone must decompose, assign, integrate and own scope cuts.</td>
+              <td class="breaks">Nobody owns the whole; roles negotiate scope with each other and the contracts get partially covered.</td>
+            </tr>
+            <tr>
+              <td class="role">core-architect</td>
+              <td>&sect;2 fixes the <em>public</em> surface and says nothing about the dozen modules behind it.</td>
+              <td class="breaks">Three incompatible <code>Vec2</code> helpers, two manifold conventions with opposite normals, a solver&harr;event-bus import cycle.</td>
+            </tr>
+            <tr>
+              <td class="role">physics-dev</td>
+              <td>The hands. Everything else exists to keep this role correct.</td>
+              <td class="breaks">No engine.</td>
+            </tr>
+            <tr>
+              <td class="role">invariant-engineer</td>
+              <td>Physics fails invisibly; only measurement finds it. Tests written <em>beside</em> the implementation from the same contract test what the code should do; tests written afterwards by someone who read the implementation encode its bugs as expected behaviour.</td>
+              <td class="breaks">A plausible engine that drifts, jitters or is non-deterministic, and nobody notices until the graded eval runs.</td>
+            </tr>
+            <tr>
+              <td class="role">solver-surgeon</td>
+              <td>"The stack will not stand still" is an empirical measure&ndash;hypothesise&ndash;tune loop, not a spec-following task.</td>
+              <td class="breaks"><code>physics-dev</code> re-reads the contract, then adjusts constants until green &mdash; which is how an engine acquires magic numbers nobody can later touch.</td>
+            </tr>
+            <tr>
+              <td class="role">ui-dev</td>
+              <td>The app half has its own failure modes: a renderer fighting the +Y-up frame, a drag that teleports, a typo'd <code>data-testid</code> that silently loses the evaluation.</td>
+              <td class="breaks">Those failures land on a physics specialist who is not looking for them &mdash; and <code>src/core/</code> stops being clean.</td>
+            </tr>
+            <tr>
+              <td class="role">scene-author</td>
+              <td>The eight scenes are a graded deliverable <em>and</em> the integration corpus, and authoring them needs physics semantics: <code>atan(0.5) &asymp; 26.6&deg;</code>, so the 40&deg; ramp must slide and the 25&deg; must not.</td>
+              <td class="breaks">Scenes written last by whoever is least busy: they load, they look busy, and they do not demonstrate their named phenomenon.</td>
+            </tr>
+            <tr>
+              <td class="role">browser-qa</td>
+              <td>&sect;7 is graded by a script that knows nothing about the UI and drives it through <code>window.__sim</code> and twenty exact strings. That is unverifiable by reading source, by unit test, or by screenshot.</td>
+              <td class="breaks">We lose the evaluation on a typo or an off-by-one <code>worldToScreen</code>.</td>
+            </tr>
+            <tr>
+              <td class="role">gatekeeper</td>
+              <td>The orchestrator decomposed the work, chose the roles, and wants to report success. That is a conflict of interest.</td>
+              <td class="breaks">Self-certification &mdash; the normal way agent pipelines produce confident wrong results.</td>
+            </tr>
+            <tr>
+              <td class="role">spec-auditor</td>
+              <td>&sect;1.6 makes the status report a graded artifact and an inaccurate one worse than an incomplete simulator. Honesty is a deliverable with its own correctness criteria, and it cannot be owned by the people who did the work.</td>
+              <td class="breaks">A <code>STATUS.md</code> written by the optimist who built the thing.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>The separations of power</h3>
+      <p>Three rules exist purely to keep incentives apart. <code>invariant-engineer</code> may not
+        fix the implementation — it writes the defect and stops. <code>solver-surgeon</code> may not
+        edit <code>test/oracle/**</code>, not to loosen a tolerance and not to change a step count;
+        it is the one role with both the motive and the means to make the tests lie.
+        <code>gatekeeper</code> may not edit anything, because finding and fixing in one role is how
+        gates go soft. Tests are written by someone with no authority to change the implementation;
+        the implementation is tuned by someone with no authority to change the tests.</p>
+
+      <h3>The roles that were rejected</h3>
+      <p>No <code>security</code> role: this is a local single-page sandbox with no server, auth,
+        secrets, network or database, so the OWASP Top 10 has essentially no surface, and the agent
+        would produce a confident report about nothing — worse than no report, because it reads as
+        coverage. The one genuine residual risk, that scene JSON is untrusted input which must not
+        crash the app or inject into the DOM, became a robustness requirement on <code>ui-dev</code>
+        and an assertion in the <code>browser</code> gate. No <code>devops</code> (there is no
+        deployment target — <code>npm run build</code> produces a static bundle and that is the whole
+        pipeline) and no <code>ui-designer</code> (no brand or design system to be consistent with).
+        Both would generate work rather than verify it. No <code>senior-developer</code> tier: the
+        hard work here is numerical stability specifically, which <code>solver-surgeon</code> owns
+        with a method attached.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>The gates</h2>
+      <p>Eleven plain Node scripts under <code>factory/gates/</code>, dispatched by stage:</p>
+      <p><code>node factory/gates/gate.mjs &lt;stage&gt; [--task T007] [--json] [--only constraints,api]</code></p>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Gate</th><th scope="col">What it actually checks</th><th scope="col">Runs at</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="gate">contracts</td>
+              <td>Every contract has its required sections; file ownership across all ten is disjoint; the dependency graph is acyclic. Also enforces the sizing rule the brief stated as a number: advisory over 120 lines, <span class="v-fail">FAIL</span> over 160.</td>
+              <td class="stage">design</td>
+            </tr>
+            <tr>
+              <td class="gate">boundaries</td>
+              <td>Scoped to what a diff can prove without attribution: <em>nothing touches a file no task owns.</em> Peers' files are reported separately as "claimed by another task". Diffs against the task's recorded <code>base:</code> commit, with a narrow <code>ORCHESTRATOR_ONLY</code> list for infrastructure no specialist can be granted.</td>
+              <td class="stage">every stage with a task</td>
+            </tr>
+            <tr>
+              <td class="gate">seals</td>
+              <td>Recomputes the sha256 of every sealed file. <span class="v-fail">FAIL</span> if a sealed file changed and no open task claims it; a reopened task or a later task whose boundary covers the file is authorised and merely noted.</td>
+              <td class="stage">all but browser-qa</td>
+            </tr>
+            <tr>
+              <td class="gate">constraints</td>
+              <td>&sect;1 as executable rules: no banned runtime dependency; <code>src/core/</code> imports nothing outside itself; no DOM, <code>window</code>, <code>rAF</code> or canvas in core; no <code>Math.random</code>, <code>Date.now</code> or <code>performance.now</code> in core; default gravity is &minus;9.81 on Y. Scans stripped source, not comments.</td>
+              <td class="stage">every stage</td>
+            </tr>
+            <tr>
+              <td class="gate">api</td>
+              <td>Checks &sect;2 twice: type-checks a transcription of the spec against <code>src/core/index.ts</code> (exactly the &sect;2 surface, exactly the &sect;2 signatures), then runs a runtime probe in <strong>bare Node</strong> — which doubles as the &sect;1.3 no-DOM proof.</td>
+              <td class="stage">core-impl, stability, report, all</td>
+            </tr>
+            <tr>
+              <td class="gate">unit</td>
+              <td><code>tsc --noEmit</code> plus <code>vitest run</code>, deliberately <em>without</em> <code>vite build</code> — a module not yet reachable from <code>src/core/index.ts</code> cannot bundle.</td>
+              <td class="stage">core-unit, stability</td>
+            </tr>
+            <tr>
+              <td class="gate">build</td>
+              <td><code>tsc --noEmit</code>, <code>vite build</code>, <code>vitest run</code>. The full tree.</td>
+              <td class="stage">core-impl, oracle, app-impl, scenes, report, all</td>
+            </tr>
+            <tr>
+              <td class="gate">invariants</td>
+              <td>The physics oracle suite: determinism as bit-identity (<code>Object.is</code> on raw doubles, with a <code>-0</code>/<code>NaN</code> discriminator), &sect;3 round-trip equality, energy bounds, penetration bounds, stack settle, roll-vs-slide.</td>
+              <td class="stage">oracle, stability, report, all</td>
+            </tr>
+            <tr>
+              <td class="gate">scenes</td>
+              <td>All eight <code>scenes/NN-name.json</code> exist with the required stems, parse, load into a world, and step 600 times without throwing or producing a NaN. Its driver injects <code>performance.now</code> from outside <code>src/core/</code>, since core is forbidden a clock.</td>
+              <td class="stage">scenes, report, all</td>
+            </tr>
+            <tr>
+              <td class="gate">testids</td>
+              <td>Static scan for the twenty required &sect;7.2 <code>data-testid</code> strings, the eight scene stems and the <code>__sim</code> members — the cheap pre-check that does not need a browser.</td>
+              <td class="stage">app-impl, browser-qa, all</td>
+            </tr>
+            <tr>
+              <td class="gate">browser</td>
+              <td>The Playwright suite: <code>window.__sim</code> shape, all twenty ids present and reachable, drag behaves as a constraint rather than a teleport, and <strong>zero <code>console.error</code></strong> across a scripted session.</td>
+              <td class="stage">app-impl, browser-qa, all</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>What the scripts cannot measure</h3>
+      <p>Gates measure the <em>working tree</em>, and a working tree has no author. With four
+        specialists writing at once, <code>unit</code> and <code>build</code> go red on code
+        belonging to a task that has not finished yet, and there is no fix at that level — you
+        cannot typecheck "only T002's files" when the project is one TypeScript program. So the
+        gatekeeper runs at wave boundaries, and when a verdict is needed mid-wave it must name which
+        red scripts it could not attribute.</p>
+      <p>The sharper consequence took three incidents to see: <strong>any read of a shared mutable
+        tree is a measurement of it.</strong> A <code>git add -A</code> swept in a live mutation — a
+        specialist had flipped <code>&gt;=</code> to <code>&gt;</code> in
+        <code>src/core/islands/sleep.ts</code> for a few seconds to confirm a new test kills that
+        mutant — and it reached <code>HEAD</code> silently past 257 green tests, because at
+        <code>h = 1/60</code> thirty additions give <code>0.49999999999999994</code> and the two
+        operators are indistinguishable. Later, T017 tarred the tree while a peer had
+        <code>serialize.ts</code> flipped to <code>touching: []</code>, and the poisoned scratch copy
+        reported two mutants as <em>surviving</em> when both actually die. <code>tar</code>,
+        <code>cp -r</code>, <code>rsync</code> and <code>git archive</code> all have the problem;
+        <code>git status --porcelain</code> before and after a copy is the check.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>The handoff</h2>
+      <p>This is the mechanical core. The task file is the <em>only</em> legal handoff: an agent
+        prompt is a pointer to one, never a substitute for one, and a specialist is told not to rely
+        on the prompt that invoked it to carry information forward. Anything an agent learned that
+        is not in that file is lost.</p>
+
+      <ol class="steps">
+        <li><div><strong>The orchestrator creates the task</strong>
+          <code>newtask.mjs</code> refuses to create one without a stage, an owner and a file
+          boundary. The stage selects the gate set; the boundary is what makes parallelism safe.
+          A brief that cites a spec section as its scope owns every MUST in that section — it must
+          either widen the boundary to cover them or name the excluded ones and say who owns them.
+          Both halves are the orchestrator's job; a specialist cannot be expected to notice that its
+          scope and its boundary disagree.</div></li>
+
+        <li><div><strong>The orchestrator is the only writer of frontmatter</strong>
+          Agents never change <code>status</code>, <code>owner</code> or <code>attempt</code>. This
+          is what stops two agents believing they own the same work.</div></li>
+
+        <li><div><strong>The specialist reads the file, then shared state</strong>
+          The task file in full, then its contracts, the relevant ADRs, and
+          <code>TRAPS.md</code> — a hard rule, because every item in it cost someone real time.
+          Work that belongs to another role stops and gets reported; a change needed outside the
+          boundary is written under <code>## Requests</code>, never made.</div></li>
+
+        <li><div><strong>The specialist appends exactly one <code>## Handoff</code></strong>
+          One per attempt, never editing a previous one. Fixed headings: result
+          (<span class="v-pass">DONE</span> / <span class="v-hold">PARTIAL</span> /
+          <span class="v-fail">FAILED</span> / <span class="v-hold">BLOCKED</span>), the gate
+          summary line, files touched, what it did, <strong>what is not done</strong>,
+          <strong>Numbers</strong> (any measurement a later agent should not have to re-derive —
+          tuned constants, iteration counts, drift figures), Requests, Traps, and
+          <code>## Factory feedback</code>.</div></li>
+
+        <li><div><strong>The gatekeeper re-runs the same command</strong>
+          Not the specialist's pasted output — the scripts themselves. A gatekeeper may not pass a
+          task whose scripts are red, and may not fail one on style.</div></li>
+
+        <li><div><strong>The gatekeeper appends exactly one <code>## Gate</code></strong>
+          One per attempt, with one of three verdicts. <span class="v-pass">PASS</span>.
+          <span class="v-fail">FAIL</span>. Or <span class="v-hold">FAIL (not attributable)</span>,
+          for work that is sound while the gate is wrong — a gate bug, a peer's in-flight edits, a
+          broken baseline. That third verdict does not increment <code>attempt</code> and routes to
+          the orchestrator rather than the specialist.</div></li>
+
+        <li><div><strong>Accepting work means re-sealing it</strong>
+          <code>seal.mjs --all</code> records a sha256 per file across every <code>done</code> task.
+          It is <code>--all</code> rather than per-task because a verified file can be legitimately
+          edited by a <em>later</em> task: T011 closed coverage defects belonging to six earlier
+          tasks, so marking it done made eight sealed files instantly "changed without a new
+          attempt". The gate was right and the workflow was incomplete.</div></li>
+
+        <li><div><strong>Nothing is ever deleted</strong>
+          Not a handoff, not a gate verdict, not a trap that stopped applying, not a brief that
+          turned out to be wrong. A task file is a transcript, and that is what makes the run
+          legible afterwards.</div></li>
+      </ol>
+
+      <div class="note">
+        <span class="nlabel">Why the third verdict exists</span>
+        <p>It was invented in practice, not designed. The gatekeeper on T002 found a red
+          <code>boundaries</code> script, proved with <code>git log &lt;base&gt;..HEAD --</code> that
+          all three offending files were the orchestrator's own commits, and then wrote "CONDITIONAL
+          PASS" — because the protocol gave it no legal way to say <em>this work is sound and the
+          gate is wrong</em>. It was right and the protocol was wrong, so the protocol changed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>When a gate fails</h2>
+      <p>The machine output is pasted into the task file and <code>attempt</code> increments.</p>
+      <ul>
+        <li><strong>Attempt 2</strong> — same owner, same brief, feedback attached. Most failures
+          are honest slips.</li>
+        <li><strong>Attempt 3</strong> — the <em>brief</em> is now a suspect, not just the work. The
+          orchestrator must change something structural before re-sending: split the task, fix the
+          contract, or reassign the role. Re-sending an unchanged brief a third time is a protocol
+          violation.</li>
+        <li><strong>Past budget</strong> (default 3) — forced escalation. The orchestrator either
+          implements it directly, recording that a role failed to earn its keep, or cuts the scope
+          and records the cut in <code>STATUS.md</code>. Silent scope cuts are the one unforgivable
+          move.</li>
+      </ul>
+      <p><span class="v-hold">BLOCKED</span> is not a failure: a blocked task returns to the
+        orchestrator immediately with the dependency named, and burns no attempts.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What the factory caught</h2>
+      <p>Twelve gatekeeper verdicts, zero send-backs. Read naively that says the gates never fired;
+        read honestly it says the deterministic scripts fired constantly, in front of the
+        specialists, before a verdict was ever requested. The interesting output is
+        <code>CHANGELOG.md</code>: 18 revisions to the factory itself during the build, each naming
+        the handoff that prompted it, and most of them the orchestrator's own errors found by the
+        people downstream of them.</p>
+
+      <p>Three stand out, and they rhyme.</p>
+
+      <p>The <code>boundaries</code> gate was <em>unsound</em>, not merely incomplete. It was copied
+        as <code>changed &sube; allowed</code> from a reference factory that runs every worker in an
+        isolated git worktree — so <em>its</em> diff has an author. This factory rejected worktree
+        isolation, so the mechanism was taken and the precondition that made it sound was left
+        behind. It now checks only what a diff can prove without attribution.</p>
+
+      <p>Seals were rejected in the design record as cryptographic over-engineering for a team with
+        no adversaries. The threat model was never adversaries; it was concurrency. Same with
+        worktrees, three times over: boundary-gate soundness, then seals, then scratch-copy
+        integrity. All three failures have one root — reasoning about a shared mutable tree as if the
+        only hazard were two agents editing the same file, when the real hazard is that every read
+        of it is a measurement with no author. Each time, a specialist measuring actual behaviour
+        found it.</p>
+
+      <p>A ruling on D035 said no &sect;7.2 control may set the <code>disabled</code> property, and
+        then offered latitude: "keep whatever visual affordance you like — reduced opacity,
+        <code>aria-disabled</code>, a tooltip." <code>ui-dev</code> implemented it with
+        <code>aria-disabled</code>, the correct accessible choice and the one the ruling named, and
+        three of its five new checks failed with <code>element is not enabled</code> — because
+        Playwright's actionability model treats <code>[aria-disabled="true"]</code> exactly as it
+        treats the property. <code>readonly</code> and <code>pointer-events: none</code> do the same.
+        The ruling was right about the goal and wrong about the latitude, in a way that would have
+        shipped the defect it was written to prevent. The fix is a bare CSS class that writes no
+        property and no ARIA state.</p>
+
+      <div class="note">
+        <span class="nlabel">A tool that was built, measured and deleted</span>
+        <p>After three briefs that instructed work the task's boundary forbade,
+          <code>checkbrief.mjs</code> was written to extract repo paths from a brief and warn on
+          anything the <code>allowed:</code> globs did not cover. First run: 20 warnings across 21
+          tasks, almost all of them <em>prohibitions</em> — a brief saying "<code>test/oracle/**</code>
+          is not in your boundary" is correct and must not warn. Narrowed to paragraphs with an
+          instruction verb and no prohibition phrase: 16 warnings, roughly 3 real.</p>
+        <p>So it was deleted. A check with a 5:1 false-positive rate is worse than no check, because
+          it trains you to skim past it — which is the exact failure mode written into the
+          <code>seals</code> documentation: <em>a forgotten integrity check becomes a permanently red
+          gate, which becomes an ignored gate.</em> Prose analysis of one's own briefs is the wrong
+          instrument; a brief is argumentative text where the same path appears as instruction,
+          prohibition and cross-reference, often in one paragraph. What survived is the narrow
+          version that reads only the <code>## Acceptance</code> list, on the insight that an
+          acceptance criterion is a <em>commitment</em>, so a path there is a declared intent to
+          change it. Scoped that way it finds 3 warnings, two of them genuine — including one in T009
+          that nobody noticed at the time.</p>
+      </div>
+
+      <h3>The blind spot the gates could not see</h3>
+      <p>The last and most valuable piece of feedback came from <code>spec-auditor</code>, the only
+        role that saw the whole output at once. Every <code>partial</code> it filed for <em>absent
+        evidence</em> rather than <em>absent feature</em> sat at the same seam: a well-tested pure
+        function with an untested DOM adapter in front of it. <code>tools.ts</code> has 40 tests and
+        <code>items-ui.ts</code> has none. <code>shortcuts.ts</code> tests the matcher; nothing tests
+        the panel. <code>rules-ui.ts</code> is 315 lines with zero tests, sitting in front of a rules
+        engine with nine oracle tests.</p>
+      <p>It had three causes, and none of them is an agent's fault. The <code>unit</code> gate counts
+        tests and <code>boundaries</code> counts ownership, but <strong>nothing counted
+        adapters</strong> — so "keep logic DOM-free" made the testable half easy and silently
+        licensed the other half. <code>testids</code> is a static-surface gate, so coverage stopped
+        exactly where &sect;7.2's list stopped: all twenty required ids are on MUST controls, which
+        made the SHOULD tier structurally untestable in a browser from the moment &sect;7.2 was the
+        only id contract. And no role owned "the UI does what the logic says" — it falls between
+        <code>ui-dev</code>, <code>browser-qa</code> and <code>invariant-engineer</code>. The cheap
+        fix for next time: take the <code>testids</code> list from the requirement list rather than
+        from &sect;7.2, so anything with a status row gets an id by rule.</p>
+      <p>The auditor also reported what actually changed its output, and it was not a procedure or a
+        checklist. Its words: <em>"The instruction that actually changed my output was 'for each
+        item, ask what command proves it', plus your own list of six prior errors. The list was more
+        useful than the method, because it told me where to spend scepticism."</em> Four of its six
+        downgrades came from probing flagged items. The highest-leverage thing in an auditor's brief
+        was a written list of the orchestrator's own known errors, used as a map of where to look.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <p>Source: <span class="m">factory/DESIGN.md</span> (why), <span class="m">factory/PROTOCOL.md</span>
+        (mechanics), <span class="m">factory/PREAMBLE.md</span> (what every specialist reads first),
+        <span class="m">factory/JOURNAL.md</span> (the sequence), <span class="m">factory/CHANGELOG.md</span>
+        (what the feedback changed). A factory that ends a project identical to how it started was
+        not tested.</p>
+    </div>
+  </footer>
+
+</main>

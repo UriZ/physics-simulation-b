@@ -78,7 +78,11 @@ system to be consistent with. Both would generate work rather than verify it.
 
 ## The roster, and what breaks without each role
 
-Nine roles: one orchestrator (the main session) and eight subagents in `.claude/agents/`.
+Ten roles: one orchestrator (the main session) and **nine** subagents in `.claude/agents/`.
+
+*(Correction, found while writing the explainer page: this line said "nine roles … and eight
+subagents" while the table below listed ten. There are nine agent definitions on disk. An
+off-by-one in my own design document, which nobody's gate was pointed at.)*
 
 | Role | Exists because | Without it |
 |---|---|---|
