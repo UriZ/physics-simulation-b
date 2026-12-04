@@ -71,3 +71,126 @@ stability.
 - [ ] Sleep requires both linear and angular velocity below threshold — tested with a spinner
 - [ ] Sleep is per island; two stacks on shared ground are two islands — tested
 - [ ] Every wake source is enumerated in the handoff and each has a test
+
+## Handoff — physics-dev — 2026-12-04T00:00:43Z
+
+**Result**: DONE (one test deliberately skipped — see *What is not done*)
+
+**Gates**: `GATE_RESULT FAIL :: boundaries:FAIL constraints:PASS unit:PASS`
+
+The `boundaries` FAIL is **not mine**: it lists 12 files outside my globs, every one of them
+`src/core/broadphase/**`, `src/core/collide/**`, `src/core/joints/**`, `test/core/broadphase/**`
+or `factory/state/TRAPS.md` — the three parallel specialists' in-flight work plus the
+orchestrator's trap edits, in the shared worktree. The gate diffs the whole tree against
+`base: 34c2b7c`, so with four concurrent agents in one checkout it can never be green for any of
+us. Everything I created is inside `src/core/islands/**` + `test/core/islands/**`:
+`git status --porcelain | grep islands` → `?? src/core/islands/`, `?? test/core/islands/`, and
+nothing else. `unit` (typecheck + the whole 15-file, 161-test suite) and `constraints` are green.
+
+**Files touched**
+- `src/core/islands/build.ts`
+- `src/core/islands/sleep.ts`
+- `src/core/islands/tuning.ts`
+- `test/core/islands/build.test.ts` (21 tests)
+- `test/core/islands/sleep.test.ts` (25 tests, 1 skipped)
+
+**What I did**
+- `buildIslands` is union-find with path compression and **union-by-lower-index**, so a set's
+  root *is* its lowest member body index. Numbering then falls out of a single ascending scan:
+  the first time the scan meets a root is the first time it meets that island, which is exactly
+  the contract's "ascending lowest member body index" without a sort or a secondary key.
+- Members, contacts and joints come out ascending within an island for free, because every fill
+  pass walks its source in ascending index order. Counting uses the `*Count` arrays as write
+  cursors (count → prefix-sum into `*Start` → re-zero → fill, which leaves the true counts
+  behind), so a rebuild allocates nothing once the arrays are big enough. `grow()` doubles
+  without copying, which is sound because every live slot is rewritten before it is read.
+- Statics are boundaries: never unioned, `islandOf === -1`, in no `bodies` list. Ten boxes on one
+  ground plane are ten islands; two stacks on shared ground are two islands (both tested).
+- A contact or joint with one static end is listed under the dynamic end's island; one with two
+  static ends, two out-of-range ends or a `-1` world anchor on both sides is dropped.
+- `updateSleep` is three phases per island: timers (`+= h` / `= 0`), then wake-if-mixed, then the
+  all-or-nothing sleep. Sleeping sets `BodyFlag.Asleep` and `vx = vy = w = 0` exactly, so a
+  sleeper is bit-stable — tested over 600 steps of gravity + integration with `toEqual` on the
+  raw doubles.
+- `sleepCandidate` is speed-magnitude *and* `|w|`, both strict `<`, plus `NeverSleep` and static
+  exclusions. Mutation-tested: dropping the angular term reddens 3 tests, making sleep per-body
+  instead of per-island reddens the stack test, flipping union-by-lower-index to
+  union-by-higher reddens 5 build tests. None of these tests pass vacuously.
+
+**What is not done**
+- `test/core/islands/sleep.test.ts` has one `it.skip`: *"settles a released ten-box stack and
+  sleeps it within 2 s (needs the solver)"*. Per the brief I asserted the island **structure**
+  (ten boxes, one island, ascending members) and the sleep **decision** (all ten sleep in the
+  same sub-step, with velocities supplied directly) and left the settling test skipped with the
+  reason in a comment rather than loosening a tolerance. Nothing resolves a contact yet —
+  `solver.md` is the next slice — so ten boxes released under gravity interpenetrate and fall
+  through the ground. **Route the settling assertion to `solver-surgeon`**: the test body and the
+  reason are in place to be un-skipped.
+- No `diagnostics()` hook for island counts (ADR-007 "Consequences" suggests one). That belongs
+  to `world.md`; `IslandSet.count` is all it needs.
+
+**Numbers**
+- `SLEEP` unchanged from the contract: `linearTolerance 0.05`, `angularTolerance 0.05`,
+  `timeToSleep 0.5`. `solver-surgeon` owns `tuning.ts`; nothing else hardcodes a tolerance.
+- **An island sleeps on sub-step 31 at `h = 1/60`, not 30.** Thirty additions of `1/60` come to
+  `0.49999999999999994`, which fails `>= 0.5`. `Math.ceil(timeToSleep / h)` says 30 and is
+  wrong. The test derives the count by the same repeated addition the implementation does.
+- Rebuild cost at 300 bodies: one `parent` init pass + one pass per edge + four passes over
+  bodies/contacts/joints. Zero allocations at steady state (module-level `parent` scratch,
+  reinitialised over `[0, count)` every call, never read across calls).
+
+**Requests**
+- **To the orchestrator — brief/contract conflict, resolved in favour of the contract.** The
+  brief's wake list ends "or **a field acting on the body**". `islands.md` and ADR-006 say the
+  opposite, explicitly and with a reason: "Fields must not wake sleepers — a world-sized drag
+  field would otherwise keep all 300 bodies awake forever and `08-stress-300` would never hold
+  60 fps." I implemented the contract (there is a test asserting a force written into the
+  accumulator every step does *not* wake a sleeper) and did not implement the brief's version.
+  If the brief is right, the contract and the ADR both need changing first.
+- **To `world.md`'s implementer — the wake sources this module cannot see.** `wakeBody(s, i)` is
+  the whole API and it is a no-op for `i < 0` so a `-1` world anchor needs no guard. The pipeline
+  must call it on: a new broadphase pair with an awake body; removal of a body a sleeper was
+  touching (after `removeBodyAt`, by re-looking-up the survivor's index — see Traps); every §2
+  mutation aimed at a body — `applyImpulse` from a rule, `setMaterial`, an inspector edit, the
+  mouse drag joint. The "contact or joint whose other end is awake" source is already handled
+  here (mixed-island wake inside `updateSleep`), so the pipeline cannot forget that one.
+- **To `broadphase`/`collide`** — none, but see the sensor note in Traps: I expect the contact
+  array handed to `buildIslands` to contain non-sensor contacts only.
+
+**Traps**
+- **An island sleeps on step 31 at `h = 1/60`, not 30.** Any oracle or scene test that computes
+  the expected step count as `Math.ceil(timeToSleep / h)` will be off by one, and the symptom is
+  "sleep is one frame late" rather than anything that looks like a float problem.
+- **`buildIslands` drops a contact whose either endpoint is a sensor body** — no union, and the
+  contact is not listed under any island. `islands.md` defines an island over *non-sensor*
+  contacts, and a sensor merging two stacks that never push on each other would be a sleep bug;
+  this is belt-and-braces to the pipeline's own sensor filter. Joints are **not** filtered this
+  way: a joint to a sensor body is a real constraint and does union. If the oracle feeds sensor
+  contacts and expects them listed, that is the disagreement to look at first.
+- **`updateSleep` wakes an island that holds both awake and asleep members.** That is how the
+  contract's "a contact or joint whose other end is awake" wake source is actually enforced —
+  those edges *are* the island's edges — and it is why throwing a box at a sleeping stack works
+  even if the pipeline forgets to wake on the new broadphase pair. It only ever clears the flag,
+  so it cannot cause spurious sleeping. The contract's "sleep or do nothing" wording does not
+  mention this phase; if an oracle asserts a mixed island stays mixed, the oracle is asserting a
+  bug.
+- **Nothing may cache `islandOf` or an island id across a `removeBodyAt` or a sub-step boundary**
+  (ADR-007). `IslandSet` is rebuilt from scratch and island ids are renumbered whenever body
+  indices shift. The "destroyed neighbour" test shows the required shape: re-find the survivor
+  with `indexOf(s, id)`, then `wakeBody`.
+- **`sleepTimer` is unbounded on purpose.** It keeps accumulating `h` while a body is a candidate,
+  including while it is asleep, because the contract says `sleepTimer += h` literally. I
+  considered clamping it at `timeToSleep` and rejected it: a clamp would break any test that
+  asserts the contract's accumulation rule over more than 30 steps, and the unbounded value is
+  still exact and still round-trips.
+- **`updateSleep` never touches a static body**, including its `sleepTimer`, because it only
+  iterates island members and statics are not members. Do not "fix" that by iterating the store.
+
+**Factory feedback**
+- The `boundaries` gate cannot be green for any of four specialists sharing one worktree: it
+  diffs the entire tree against the task's `base`, so each of us is reported as violating the
+  boundary with the other three's files. The `ORCHESTRATOR_ONLY` exclusion list shows the problem
+  was already hit once from the other direction. The fix is to intersect the diff with the union
+  of *all in-flight tasks'* `allowed:` globs and fail only on files no live task owns — or to give
+  each specialist a git worktree. As it stands the gate's own output trains agents to read a red
+  `GATE_RESULT` as noise, which is the opposite of what it is for.

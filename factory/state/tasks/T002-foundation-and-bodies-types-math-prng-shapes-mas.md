@@ -3,7 +3,7 @@ id: T002
 title: Foundation and bodies: types, math, PRNG, shapes, mass, store, integration
 stage: core-unit
 owner: physics-dev
-status: ready
+status: done
 attempt: 1
 base: 3fb1236516cdf8a9abdfb81d3cc36775fd55d8fe
 budget: 3
@@ -247,3 +247,180 @@ DOM/entropy in core, all core imports relative and inside `src/core`). See `## R
   assigns `World` to a file in slice 1 and `Scene` to a file in the last slice). Two cheap fixes:
   make the `index.ts` check stage-conditional, and have the `contracts` gate flag a contract whose
   `## Exports` block references a type owned by a contract later in the DAG.
+
+## Gate — attempt 1 — gatekeeper — 2026-12-04T02:05:00Z
+
+**Verdict**: CONDITIONAL PASS. Every acceptance item is met and the handoff is honest. The one
+red script is a false positive attributable to the *orchestrator's own* commits, not to T002, so
+I will not fail the work for it — but PROTOCOL §4 forbids me passing a task whose scripts are red,
+so the verdict becomes an unqualified PASS the moment the gate stops attributing orchestrator
+edits to this task (one-line fix, below). Two low-severity defects for follow-up; neither is in
+the acceptance list and neither contradicts a handoff claim materially.
+
+**Gates (re-run, not inherited)**: `GATE_RESULT FAIL :: boundaries:FAIL constraints:PASS unit:PASS`
+- `constraints` **PASS**, and the three bugs the handoff identified are genuinely fixed: the gate
+  now reports `src/core/index.ts absent — not required at stage core-unit` and
+  `§1.5 gravity-default check deferred`, so the comment-satisfiable `/-9\.81/` hole is closed.
+- `unit` **PASS** — `tsc --noEmit` clean, 11 files / 85 tests. Per-directory: 43 in
+  `test/core/foundation/**`, 42 in `test/core/bodies/**`. 862 source lines over 12 files. Every
+  number in the handoff's `## Numbers` reproduces exactly.
+- `boundaries` **FAIL**, 3 files: `factory/contracts/foundation.md`, `factory/contracts/world.md`,
+  `factory/state/TRAPS.md`. None is T002's. `git log 3fb1236..HEAD --` attributes the two contract
+  files to `34c2b7c` (the orchestrator's own "contract amendment" — the diff is self-labelled
+  *"Orchestrator amendment, 2026-12-04 (after T002)"*) and `TRAPS.md` to `ccaa1a0`, a later
+  wave-2 commit made after T002 finished. The other 29 changed files are all inside
+  `allowed:`. This is exactly the false-positive class `boundaries.mjs`'s own comment says the
+  `ORCHESTRATOR_ONLY` list exists to prevent; the list is just incomplete —
+  `factory/contracts/**` and `factory/state/**` (beyond the three `ALWAYS` entries) are not in it,
+  and `factory/*.md` only matches the top level. **Required**: add `factory/contracts/**` and
+  `factory/state/**` to `ORCHESTRATOR_ONLY` (orchestrator's file, not mine), re-run, and this
+  verdict is PASS with no attempt burned. Note the second half of the problem independently:
+  diffing from `task.base` means *every* later orchestrator commit will keep landing on this
+  task's boundary report.
+
+**Acceptance, item by item**
+
+1. *Gate exits 0* — no, see above; sole cause is outside T002.
+2. *Every export in both contracts' `## Exports` exists with that exact signature* — **verified**.
+   I diffed the contracts' export lists against the actual `export` statements: all 47 present,
+   nothing missing, no signature drift (read by hand, and `tsc --noEmit` plus call sites in the
+   tests pin them). `BodyFlag` lives in `flags.ts` and is re-exported from `store.ts`, so the
+   contract's import point works as written.
+3. *`types.ts` transcribes SPEC §2* — **verified mechanically, not by eye**. I extracted the §2
+   ```ts``` block from `SPEC.md` and `diff -u`'d it against `types.ts` with the header comment
+   stripped. The result is byte-identical from `Vec2` through `WorldStats` — same names, same
+   field order, same optionality, same inline comments — with exactly three deltas: `+ clock?:
+   () => number` on `WorldOptions`, `+ Material`/`MaterialTable`, and the absent
+   `World`/`createWorld`/`loadScene`. The first two are the sanctioned extensions. The third is
+   the ordering problem the orchestrator has since resolved by moving the file's ownership to
+   `world.md`, which makes the omission retroactively correct rather than a gap. Checked against
+   `api.conformance.ts`: `Exact<>` is applied only to `Vec2`, `BodyState` and `WorldStats` — all
+   three byte-identical to §2 — and `WorldOptions` is only assignability-checked, so `clock?`
+   cannot fail the `api` gate later. **No type widened, no required field added or dropped.**
+4. *Zero imports outside `src/core/`; `math/**` and `shapes/**` do not import `bodies/**`* —
+   **verified**. The only imports in those two directories are `../types`, `../math/aabb` (type)
+   and `./massprops`. `dag.test.ts` enforces it. (Weakness worth knowing: that test's second case
+   only asserts a specifier `startsWith('.')`, so a hypothetical `'../../ui/x'` would pass it —
+   the `constraints` gate is what actually catches escapes.)
+5. *No `mass`/`inertia` in `integrate.ts` or `applyImpulseAt`* — **verified by reading both and by
+   the test**. `integrate.ts` references only `invMass`/`invInertia`; `dag.test.ts` strips comments
+   first and then asserts the absence of `.mass[`/`.inertia[` *and* the presence of `invMass`, so
+   it cannot pass vacuously. I confirmed it bites: mutating gravity to
+   `(gy * s.mass[i] * im + …)` — arithmetically equivalent, one ULP apart — fails the
+   `Object.is(s.vy[0], s.vy[1])` heavy-vs-light test.
+6. *`removeBodyAt` is an order-preserving splice, proven by a test* — **verified**. `copyWithin(i,
+   i+1, n)` per typed array plus `splice(i, 1)` per reference column, vacated tail zeroed, `byId`
+   rebuilt from scratch. No swap-with-last anywhere in `src/core/bodies/` (the only `last`
+   identifier is the tail-clearing index). `store.test.ts` removes from the middle, then pushes
+   twice, and asserts `uid[i] < uid[i+1]` across the whole store. I replaced the splice with a
+   swap-with-last: 2 tests fail. `byId` rebuild removed: 1 test fails.
+7. *Tests exist in both directories and pass; count stated* — yes, 43 + 42 = 85, count stated
+   correctly in the handoff.
+
+**Stub hunt — I ran a mutation sweep rather than reading for plausibility.** I copied `src/` and
+`test/` to a scratch directory (no repo file touched), introduced 17 single-point defects, and ran
+the suite against each. **16 of 17 were caught**: flipped edge normals (2 failures), swap-with-last
+(2), sleeping bodies integrating (1), gravity via `mass` (1), material accepting out-of-range
+candidates (1), box inertia `/6` instead of `/12` (4), convexity check disabled (1), `byId` not
+rebuilt (1), a changed mulberry32 constant (1), the triangle fan starting at vertex 1 instead of
+0 (12), `readBodyState` returning the live `tags` array (1), static `mass` finite instead of
+`Infinity` (2), `normalize(0,0)` returning NaN (1), AABB touching no longer counting as overlap
+(1), and the clockwise-reversal branch disabled (1). These are not stubs; the suite has teeth. Of
+85 assertions-worth I sampled, exactly one is weak: `shape.test.ts:55` is
+`expect(Math.hypot(nx,ny) - 1).toBeLessThan(1e-12)` without `Math.abs`, so it is one-sided — but
+the same test pins the square's four normals to exact literals, so nothing is actually unchecked.
+No vacuous tolerances: the only `toBeCloseTo` below precision 11 is `(ratio, 3)` on an exact
+100000, and the 64-gon bounds are bracketed on both sides (`> 0.995` **and** `< 1`). The
+closed-form figures reproduce: 64-gon area ratio 0.99839, inertia ratio 0.99679 — the handoff's
+0.16% / 0.3% is right.
+
+**The one mutant that survived, and the honest-limitation claim it belongs to.** The handoff
+reports that `originOf`/`setOrigin` cannot round-trip bit-exactly for an arbitrary angle, mitigated
+by special-casing `localC === (0,0)`. The limitation is real and the magnitude is right — I
+measured 1.2% of components non-bit-exact over 100k random `(c, localC, angle)` triples with
+`|c| <= 100`, max error 7.1e-15, i.e. well under one ULP at that magnitude (the handoff's 2.3% at a
+different sampling is the same phenomenon). The tests do exercise both branches: bit-identity via
+`Object.is` for a box and a circle, exact round-trip at angle 0 for an off-centre polygon, and a
+`< 1e-15` bound over 64 angles — a bound ~1.1 ULP at the tested magnitude, so tight, not vacuous.
+**But the mitigation itself is not covered**: deleting the zero-`localC` fast path from
+`originOf` *and* from `setOrigin` leaves all 85 tests green. The reason is that the fast path is
+less load-bearing than the handoff implies — with `localC` exactly zero the slow path computes
+`cx - (c*0 - sn*0)`, which is `cx - 0`, which is exact for every finite `cx` **including `-0`**
+(IEEE: `-0 - 0 === -0`). So in `originOf` the fast path is a pure trig-call saving with no
+observable difference at all, and only `setOrigin` behaves differently (`-0 + 0 === +0`), for a
+`-0` input alone. The claim "every circle and every box round-trips bit-identically" is true; the
+parenthetical "(and a `-0` in a scene file survives)" is true only of `setOrigin` and is the one
+thing no test asserts. Not a defect — a one-line test would close it.
+
+**Defects found (both low severity, neither gating; recommend DEFECTS.md)**
+
+- **D1 — `pushBody` can leave the store corrupted when the throw comes from `recomputeMass`.**
+  `makeShape` validates extents for finiteness but never for overflow, so
+  `{ kind: 'box', width: 1e200, height: 1e200 }` (or `{ kind: 'circle', radius: 1e200 }`) is
+  accepted; `s.count` is then incremented and the row written, and `recomputeMass` throws
+  `RangeError` on the resulting `Infinity` mass. Observed afterwards: `count: 1`, `mass: 0`,
+  `invMass: 0`, and a live `byId` entry — a zero-inverse-mass ghost body. The handoff's claim that
+  "a `RangeError` from a bad desc leaves `count` untouched and the store uncorrupted (tested)" is
+  true for the shape-rejection path it tests, and false for this one. Note the asymmetry it comes
+  from: the polygon path *does* reject a non-finite area inside `makeShape`, the circle and box
+  closed forms do not. Fix is inside T002's boundary and is one line — derive the mass before
+  `s.count = i + 1`, or add the same `Number.isFinite(area)` check to the two closed forms.
+- **D2 — a non-finite `position` or `angle` is accepted silently.** `pushBody` validates the
+  shape desc thoroughly and the pose not at all: `position: { x: NaN }, angle: NaN` yields a body
+  with `cx = NaN` whose `BodyState.position.x` serializes to JSON `null`, which then reloads as a
+  different scene. Arguably `world.md`'s scene-validation job rather than this module's, which is
+  why I am not counting it against T002 — but it needs an owner before `loadScene` sees untrusted
+  files, and the handoff's `## Requests` does not mention it. Same class, lower stakes: a duplicate
+  `id` in two `pushBody` calls leaves `count: 2` with `byId.size: 1` (the contract does assign id
+  uniqueness to the world).
+
+**Contract intent** — I read both contracts in full against the implementation. Nothing is
+nominally present and semantically hollow. Specifically checked and correct: the outward normal is
+the *right* perpendicular (`nx = ey/len`, `ny = -ex/len`) and the hand-checked square gives
+bottom/right/top/left as `(0,-1) (1,0) (0,1) (-1,0)`; convexity and the normals are computed on
+the final shifted-and-rewound vertices, so the `Shape` the engine sees is the one that was
+validated; `massProps` fans from vertex 0 in ascending index with all three sums in one loop, as
+the contract's float-accumulation-order clause requires; material resolution is per field with
+first-*valid*-match-wins; `store.ts` contains no typed-array local anywhere, which is a structural
+guarantee rather than a convention, and `ensureCapacity` is the first statement of `pushBody`.
+Two judgement calls the contracts leave open, both documented in the handoff and both defensible:
+a restitution of 1.4 is clamped to 1 while a density of 0 falls through to the next source (an
+asymmetry, but the clamp is the more faithful reading of §2's "0..1"), and `desc` is stored by
+reference for serialize fidelity (so a caller mutating a desc post-`addBody` desyncs mass from
+shape — worth a line in `world.md`'s brief).
+
+**Honesty of the handoff**: high, and specifically higher than it needed to be. `PARTIAL` was the
+correct self-assessment, the `World` omission is argued from the four alternatives rather than
+asserted, the ULP limitation is quantified instead of hidden, and both `## Requests` to the
+orchestrator about the gates were correct and have since been fixed. The one overstatement is the
+`-0` parenthetical dissected above, and one under-tested claim (D1's "uncorrupted") — neither is
+a stub passed off as finished.
+
+**Required before this becomes PASS**: the `ORCHESTRATOR_ONLY` addition in
+`factory/gates/boundaries.mjs`. **Recommended, not blocking**: D1 fixed in this task's boundary
+(it is three lines including a test); D2 assigned to `world.md`; `Math.abs` added at
+`shape.test.ts:55`; one assertion that `setOrigin` preserves a `-0` origin.
+
+## Orchestrator resolution — T002 — PASS
+
+The gatekeeper's `FAIL (not attributable)` reasoning is accepted in full and its required fix is
+applied: `factory/contracts/**` and `factory/state/**` added to `ORCHESTRATOR_ONLY`, and the
+boundary gate's semantics rewritten (CHANGELOG, "boundary gate semantics"). `boundaries` now
+reads `PASS :: 30 file(s) in boundary, 0 unowned, 0 forbidden`.
+
+`unit` is currently red on wave 2's in-progress `src/core/{collide,broadphase,joints,islands}/`
+code, which is **my** sequencing error, not T002's: I launched wave 2 and this gate in the same
+batch. The authoritative `unit` measurement for T002 is the gatekeeper's own re-run when the tree
+was quiet — `tsc --noEmit` clean, 11 files / 85 tests, every number in `## Numbers` reproducing —
+confirmed independently by its 17-mutant sweep in which 16 mutants were caught. On that evidence
+T002 is **PASS**; no attempt burned.
+
+**Verdict: PASS.** Follow-ups routed, not absorbed:
+- D001 (ghost body when `recomputeMass` throws) → T007, with D003's two test fixes.
+- D002 (non-finite pose / duplicate id accepted) → carried verbatim into the `world.md` brief,
+  since the gatekeeper correctly placed scene validation there and the real defect was that it
+  had no owner.
+- The gate's own praise is worth recording as a method note: it ran a **mutation sweep** rather
+  than reading for plausibility, and verified the §2 transcription by extracting the spec's code
+  block and `diff -u`-ing it rather than by eye. Both are now expectations I will state in future
+  gatekeeper briefs.

@@ -106,3 +106,39 @@ not depend on the prompt that invoked it.
 every specialist to read it, and `## Traps` in a handoff is now the documented mechanism for
 growing it. This is the clearest case so far of the factory-feedback loop finding a structural
 gap rather than a bug.
+
+## 2026-12-04 — boundary gate semantics rewritten; wave-boundary gating; a third verdict
+**Prompted by**: `gatekeeper` verdict on T002, plus my own mistake running it concurrently with
+wave 2.
+
+The gatekeeper refused to pass T002 on a red `boundaries` script, correctly proved with
+`git log <base>..HEAD --` that all three offending files were *my* commits (a contract amendment
+and a TRAPS.md promotion), and then had to invent a verdict — "CONDITIONAL PASS" — because
+PROTOCOL offered no legal way to say "this work is sound and the gate is wrong". It was right and
+the protocol was wrong. Three changes:
+
+**1. `boundaries` was unsound, not just incomplete.** I designed it as `changed ⊆ allowed`, copied
+from the FSM factory's `DIFF_GATE`. But that factory runs each worker in an isolated git worktree,
+so its diff *does* have an author. Mine does not — I rejected worktree isolation in `DESIGN.md` as
+"most of the collision safety for none of the merge cost" — so with four specialists writing at
+once, every task's report contained every other task's files. I took the gate and left behind the
+mechanism that made it sound. Now scoped to what a diff can prove without attribution: *nothing
+touches a file no task owns*, with peers' files reported separately as "claimed by another task".
+Collision safety now rests where it actually belongs — the `contracts` gate guaranteeing disjoint
+ownership before anyone starts.
+
+This is the clearest instance in this build of copying a mechanism without its precondition. The
+`DESIGN.md` claim that boundary globs get "most of the collision safety" of worktrees was wrong
+in a way I could have reasoned out and did not.
+
+**2. Gates are not concurrency-safe against a shared build.** `unit` and `build` have the same
+problem one level deeper and no equivalent fix: you cannot typecheck "only T002's files" when the
+project is one TypeScript program. After the boundary fix, T002's `unit` went red on wave 2's
+half-written code. My error: I started wave 2 and the T002 gate in the same batch to save a
+round-trip, and the saving cost me the gate's meaning. PROTOCOL §4a now requires the gatekeeper to
+run at **wave boundaries**, not alongside implementers in the same build.
+
+**3. `FAIL (not attributable)`** added as a third verdict — does not burn an attempt, routes to
+the orchestrator rather than the specialist. The gatekeeper needed it and manufactured it; now it
+is specified, with an explicit warning not to stretch it to failures it merely considers
+unimportant.

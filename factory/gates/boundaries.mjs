@@ -1,12 +1,19 @@
 /**
  * File-boundary gate. Enforces, as set operations on the working-tree diff:
- *     changed ⊆ allowed   and   changed ∩ forbidden = ∅
+ *     changed ∩ forbidden = ∅     and     changed − allowed − (other tasks' allowed) = ∅
+ *
+ * Note the second form is weaker than the `changed ⊆ allowed` I started with. That version was
+ * unsound: a working-tree diff has no author, so with four specialists writing at once every
+ * task's report contained every other task's files. Scoped to what it can prove — nothing
+ * touches a file no task owns. Collision safety between concurrent specialists comes from the
+ * `contracts` gate guaranteeing disjoint ownership up front, not from this gate.
  *
  * This is what makes parallel specialists safe. Without it, two agents editing the same file
  * silently clobber each other and the loser's work vanishes with no error anywhere.
  * Borrowed from the FSM-gated factories; it is the single cheapest gate here.
  */
-import { gitChangedFiles, globMatch, ok, fail } from './lib/util.mjs'
+import { gitChangedFiles, globMatch, ok, fail, parseTask } from './lib/util.mjs'
+import { readdirSync } from 'node:fs'
 
 export const name = 'boundaries'
 
@@ -29,6 +36,10 @@ const ALWAYS = [
  */
 const ORCHESTRATOR_ONLY = [
   'factory/gates/**', 'factory/bin/**', 'factory/*.md', 'factory/decisions/**',
+  // Added after gate-t002: contracts and shared state are amended by me mid-flight (a contract
+  // amendment, a TRAPS.md promotion), and `factory/*.md` only matches the top level, so three of
+  // my own files were being reported as T002's boundary violation.
+  'factory/contracts/**', 'factory/state/**',
   'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts',
   'playwright.config.ts', '.gitignore',
 ]
@@ -42,23 +53,39 @@ export async function run(ctx) {
     return fail(`task ${task.id} declares no "allowed:" globs — the brief is incomplete (PROTOCOL §1)`)
   }
 
-  // Diff from the task's own baseline commit when it has one, so commits made for OTHER tasks
-  // after this one started are not attributed to it.
+  // Every OTHER task's claimed globs. A working-tree diff cannot attribute a change to a task
+  // when several specialists write concurrently, so the check is scoped to what it can actually
+  // prove: a file inside another task's boundary is that task's business and *its* gate checks
+  // it; a file inside NO task's boundary and not orchestrator-owned is a genuine violation by
+  // whoever is running. See CHANGELOG, "boundary gate semantics".
+  const others = []
+  for (const f of readdirSync('factory/state/tasks').filter(n => n.endsWith('.md'))) {
+    const t = parseTask(f.slice(0, 4))
+    if (!t || t.id === task.id) continue
+    if (Array.isArray(t.allowed)) others.push(...t.allowed)
+  }
+
   const changed = gitChangedFiles(task.base)
     .filter(f => !ORCHESTRATOR_ONLY.some(g => globMatch(g, f)) || allowed.some(g => globMatch(g, f)))
-  const outside = changed.filter(f => !allowed.some(g => globMatch(g, f)))
+  const mine = changed.filter(f => allowed.some(g => globMatch(g, f)))
+  const claimedElsewhere = changed.filter(f => !allowed.some(g => globMatch(g, f))
+    && others.some(g => globMatch(g, f)))
+  const outside = changed.filter(f => !allowed.some(g => globMatch(g, f))
+    && !others.some(g => globMatch(g, f)))
   const hit = changed.filter(f => forbidden.some(g => globMatch(g, f)))
 
   const details = [
     `allowed: ${allowed.join(' ')}`,
     forbidden.length ? `forbidden: ${forbidden.join(' ')}` : 'forbidden: (none)',
     `base: ${task.base || 'HEAD (no baseline recorded)'}`,
-    `changed (${changed.length}): ${changed.slice(0, 40).join(' ') || '(nothing)'}`,
+    `in boundary (${mine.length}): ${mine.slice(0, 40).join(' ') || '(nothing)'}`,
+    `claimed by another task (${claimedElsewhere.length}, not this task's problem): ` +
+      (claimedElsewhere.slice(0, 20).join(' ') || '(none)'),
   ]
-  if (outside.length) details.push('OUTSIDE BOUNDARY: ' + outside.join(' '))
+  if (outside.length) details.push('UNOWNED — OUTSIDE EVERY BOUNDARY: ' + outside.join(' '))
   if (hit.length) details.push('TOUCHED FORBIDDEN: ' + hit.join(' '))
 
   return outside.length || hit.length
-    ? fail(`${outside.length} file(s) outside boundary, ${hit.length} forbidden`, details)
-    : ok(`${changed.length} changed file(s), all within boundary`, details)
+    ? fail(`${outside.length} unowned file(s), ${hit.length} forbidden`, details)
+    : ok(`${mine.length} file(s) in boundary, 0 unowned, 0 forbidden`, details)
 }

@@ -55,7 +55,7 @@ API surface, the build, the tests, the boundaries, the test ids. What they canno
 
 ```markdown
 ## Gate — attempt <N> — <ISO timestamp>
-**Verdict**: PASS | FAIL
+**Verdict**: PASS | FAIL | FAIL (not attributable)
 **Scripts**: <one line per sub-gate: name → PASS/FAIL>
 | # | Acceptance item | Result | Evidence |
 |---|---|---|---|
@@ -67,6 +67,13 @@ API surface, the build, the tests, the boundaries, the test ids. What they canno
 ## Rules specific to you
 
 - **Never PASS with a red script.** No exceptions, no "minor".
+- **But a red script is not always the specialist's fault.** If a gate is red because of a gate
+  bug, a peer's in-flight work in a directory this task does not own, or a broken baseline, the
+  verdict is **`FAIL (not attributable)`**: it does not burn an attempt, it does not go back to
+  the specialist, and it routes to the orchestrator with the required fix named. Say explicitly
+  which red scripts you could not attribute and why — `git log <base>..HEAD --` on the offending
+  paths is usually the proof. Do not stretch this: it is for failures the specialist provably did
+  not cause, not for ones you think are unimportant.
 - **Never FAIL on taste.** Naming, formatting, structure you would have done differently — advisory
   only. You block on correctness, contract, acceptance, honesty and scope. Blocking on style burns
   attempts and teaches the factory nothing.

@@ -126,6 +126,39 @@ only the residue — the things no script can check: does the implementation mat
 as finished. A gatekeeper is forbidden from passing a task whose scripts are red, and forbidden
 from failing a task on style.
 
+### 4a. Gates are not concurrency-safe against a shared build
+
+Learned the hard way (CHANGELOG, "boundary gate semantics"). `boundaries`, `unit` and `build` all
+measure the *working tree*, and a working tree has no author. With four specialists writing at
+once, every task's report contains every other task's half-written files: `boundaries` reported
+peers' directories as violations, and `unit` went red on code belonging to a task that had not
+finished yet.
+
+Two consequences, both binding:
+
+- `boundaries` is scoped to what a diff can actually prove — *nothing touches a file no task
+  owns* — and reports peers' files separately as "claimed by another task". Collision safety
+  between concurrent specialists comes from the `contracts` gate guaranteeing disjoint ownership
+  up front, not from this gate.
+- **The gatekeeper runs at wave boundaries, not concurrently with implementers in the same
+  build.** Running a gate while peers are mid-edit produces a verdict about the tree, not about
+  the task. If a verdict is needed mid-wave, the gatekeeper must say which red scripts it could
+  not attribute.
+
+### 4b. `FAIL (not attributable)`
+
+A third verdict, because the two-valued one was wrong. A gatekeeper may not pass red scripts, but
+a script can be red for reasons the specialist did not cause and cannot fix — a gate bug, a peer's
+in-flight work, a broken baseline. In that case the verdict is `FAIL (not attributable)`, which:
+
+- **does not increment `attempt`** and does not go back to the specialist;
+- routes to the **orchestrator**, naming what must change;
+- is re-gated once fixed.
+
+Invented in practice by the gatekeeper on T002, which wrote "CONDITIONAL PASS" because the
+protocol gave it no legal way to say "this work is sound and the gate is wrong". It was right and
+the protocol was wrong, so the protocol changed.
+
 ## 5. Failure policy
 
 On gate FAIL the orchestrator sends the task back with the machine output pasted into the task
