@@ -22,7 +22,7 @@ import { makeShape } from '../shapes/shape'
 import { massProps } from '../shapes/massprops'
 import { BodyFlag } from './flags'
 import type { ResolvedMaterial } from './material'
-import { recomputeMass } from './material'
+import { deriveMass, recomputeMass } from './material'
 import { setOrigin } from './state'
 
 export { BodyFlag } from './flags'
@@ -102,6 +102,12 @@ export function pushBody(s: BodyStore, desc: BodyDesc, id: string, uid: number,
   const i = s.count
   const shape = makeShape(desc.shape)
   const mp = massProps(desc.shape)
+  // Pre-flight, before a single column is written. `makeShape` rejects a desc whose *area*
+  // overflows, but mass overflow also depends on the density, and a finite area can still give
+  // an infinite inertia — so the only place that can promise "a RangeError leaves the store
+  // untouched" is here, ahead of the mutation. The row is still written by `recomputeMass`
+  // below; this call exists purely so the throw happens early (D001).
+  deriveMass(desc.shape, mat.density, desc.static === true, id)
 
   s.count = i + 1
   s.uid[i] = uid

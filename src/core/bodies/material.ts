@@ -10,7 +10,7 @@
  * `diagnostics()`, and `desc.material` is left verbatim so `serialize()` round-trips the
  * author's intent.
  */
-import type { BodyDesc, MaterialTable } from '../types'
+import type { BodyDesc, MaterialTable, ShapeDesc } from '../types'
 import type { BodyStore } from './store'
 import { massProps } from '../shapes/massprops'
 import { BodyFlag } from './flags'
@@ -20,6 +20,13 @@ export interface ResolvedMaterial {
   restitution: number
   friction: number
   missing: string | null
+}
+
+export interface DerivedMass {
+  mass: number
+  inertia: number
+  invMass: number
+  invInertia: number
 }
 
 /** §2 defaults. */
@@ -61,33 +68,38 @@ export function resolveMaterial(desc: BodyDesc, table: MaterialTable | undefined
 }
 
 /**
- * Mass, inertia and their inverses from the shape, the stored density and the static flag.
+ * Mass, inertia and their inverses as a pure function of the three inputs that determine them,
+ * so a caller can find out whether a desc is viable *before* it mutates anything. `pushBody`
+ * needs exactly that: its `RangeError` has to leave the store untouched (D001), and the throw
+ * cannot be predicted from the shape alone because `mass = density * area`.
+ *
  * `static: true` wins over any density: `Infinity` mass and `0` inverse mass.
  *
- * Every density written into the store must come from `resolveMaterial`, including after a
- * `setMaterial` rule action. A density that is not finite and positive is a caller bug, not
- * untrusted input, so it throws here rather than silently producing a `NaN` body.
+ * Every density reaching here must come from `resolveMaterial`, including after a `setMaterial`
+ * rule action. A density that is not finite and positive is a caller bug, not untrusted input,
+ * so it throws rather than silently producing a `NaN` body. `id` is only ever used to name the
+ * body in that message.
  */
-export function recomputeMass(s: BodyStore, i: number): void {
-  if ((s.flags[i] & BodyFlag.Static) !== 0) {
-    s.mass[i] = Infinity
-    s.inertia[i] = Infinity
-    s.invMass[i] = 0
-    s.invInertia[i] = 0
-    return
-  }
+export function deriveMass(shape: ShapeDesc, density: number, isStatic: boolean,
+                           id: string): DerivedMass {
+  if (isStatic) return { mass: Infinity, inertia: Infinity, invMass: 0, invInertia: 0 }
 
-  const density = s.density[i]
-  const mp = massProps(s.desc[i].shape)
+  const mp = massProps(shape)
   const mass = density * mp.area
   const inertia = density * mp.unitInertia
   if (!(mass > 0) || !Number.isFinite(mass) || !(inertia > 0) || !Number.isFinite(inertia)) {
     throw new RangeError(
-      `body "${s.id[i]}": density ${density} and area ${mp.area} give mass ${mass}, inertia ${inertia}`)
+      `body "${id}": density ${density} and area ${mp.area} give mass ${mass}, inertia ${inertia}`)
   }
 
-  s.mass[i] = mass
-  s.inertia[i] = inertia
-  s.invMass[i] = 1 / mass
-  s.invInertia[i] = 1 / inertia
+  return { mass, inertia, invMass: 1 / mass, invInertia: 1 / inertia }
+}
+
+/** Mass, inertia and their inverses from the shape, the stored density and the static flag. */
+export function recomputeMass(s: BodyStore, i: number): void {
+  const d = deriveMass(s.desc[i].shape, s.density[i], (s.flags[i] & BodyFlag.Static) !== 0, s.id[i])
+  s.mass[i] = d.mass
+  s.inertia[i] = d.inertia
+  s.invMass[i] = d.invMass
+  s.invInertia[i] = d.invInertia
 }

@@ -34,6 +34,13 @@ export function makeShape(desc: ShapeDesc): Shape {
     if (!Number.isFinite(r) || r <= 0) {
       throw new RangeError(`circle radius must be a finite positive number, got ${r}`)
     }
+    // Finite extents are not enough: `r = 1e200` overflows the area to Infinity. The polygon
+    // path below has always rejected a non-finite area; the two closed forms did not, which is
+    // the asymmetry behind D001. Mass overflow that survives a *finite* area is caught in
+    // `pushBody` instead, because it also depends on the density.
+    if (!Number.isFinite(Math.PI * r * r)) {
+      throw new RangeError(`circle radius ${r} overflows its area`)
+    }
     return { kind: 'circle', radius: r, vx: EMPTY, vy: EMPTY, nx: EMPTY, ny: EMPTY, count: 0, boundingRadius: r }
   }
 
@@ -41,6 +48,7 @@ export function makeShape(desc: ShapeDesc): Shape {
     const w = desc.width, h = desc.height
     if (!Number.isFinite(w) || w <= 0) throw new RangeError(`box width must be a finite positive number, got ${w}`)
     if (!Number.isFinite(h) || h <= 0) throw new RangeError(`box height must be a finite positive number, got ${h}`)
+    if (!Number.isFinite(w * h)) throw new RangeError(`box ${w} by ${h} overflows its area`)
     const hw = w / 2, hh = h / 2
     // The exact order fixed by factory/contracts/foundation.md. Already CCW, already centred.
     return fromVertices(

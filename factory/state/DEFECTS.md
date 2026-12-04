@@ -21,7 +21,20 @@ written before the mass is derived, so the throw happens after the store is alre
 untouched and the store uncorrupted (tested)" true for the path it tested and false for this one.
 **Fix**: inside `src/core/bodies/**` — derive the mass before `s.count = i + 1`, or add the same
 `Number.isFinite(area)` check to the circle and box closed forms. Three lines plus a test.
-**Status**: assigned T007
+**Correction (T010)**: the two fixes are **not** alternatives, and the `makeShape` one does not
+close the class. Four further descs reach the identical ghost body with a *finite* area:
+`circle r=1e80` and `polygon` at `1e100` (area finite, `unitInertia` overflows), and any finite
+area with a large enough density (`mass = density * area`). The polygon path held up as the
+correct model has the same hole. Only ordering closes it, because the throw depends on the
+density, which `makeShape` never sees.
+**Fixed by (T010)**: both layers. (1) `makeShape` now rejects a non-finite area in the circle and
+box closed forms, removing the documented asymmetry and the `boundingRadius: Infinity` shape.
+(2) `recomputeMass`'s body is factored into a pure `deriveMass(shape, density, isStatic, id)` in
+`material.ts`, which `pushBody` calls as a pre-flight *before* writing any column — so the
+`RangeError` leaves the store untouched by every route, including the density one. The
+`TRAPS.md` ordering invariant is preserved: nothing was reordered, only a check added ahead of
+the mutation.
+**Status**: fixed (T010)
 
 ### D002 — a non-finite `position` or `angle` is accepted silently — severity: major
 **Found by**: `gatekeeper` on T002.
@@ -51,7 +64,15 @@ id before reaching `pushBody`. Id uniqueness is already assigned to the world by
    bit-identically" is true, and its parenthetical "(and a `-0` in a scene file survives)" is true
    of `setOrigin` alone and is the one thing no test asserts.
 **Fix**: add `Math.abs`; add one assertion that `setOrigin` preserves a `-0` origin.
-**Status**: assigned T007
+**Fixed by (T010)**: D003.1 — `Math.abs` added at `shape.test.ts:56`, and at the two other
+`hypot` assertions in the same file (lines 104 and 161) which had the same one-sided form.
+Verified by mutating `nx[i] = ey / len` to `ey / len * 0.5`: the one-sided assertion passes the
+half-length normal (`hypot - 1 === -0.5 < 1e-12`), the two-sided one rejects it.
+D003.2 — one test, `state.test.ts` "setOrigin preserves a -0 origin component on a centred
+shape". Deleting `setOrigin`'s fast path fails it. Deleting `originOf`'s fast path leaves the
+whole suite green, as the gatekeeper predicted, so there is deliberately **no** test asserting
+that one is observable; the comment on the new test says so, to stop the next reader adding one.
+**Status**: fixed (T010)
 
 ### D004 — islands: no test supplies a high-index-first edge; the textbook union passes anyway — severity: major
 **Found by**: `gatekeeper` on T006, mutation M20.
@@ -71,7 +92,15 @@ high-first edges are expected input, not hypothetical.
 **Fix**: lift the gatekeeper's three probe tests (contact high-first, joint high-first, descending
 chain) into `test/core/islands/build.test.ts`. They already pass against the shipped code — this
 is a coverage fix, not a behaviour fix.
-**Status**: assigned T010
+**Fixed by (T010)**: three tests folded into `build.test.ts`'s "numbering and determinism" block,
+asserting `islandOf` as well as membership. The over-claiming test is renamed to "is independent
+of the sequence the edge **pairs** are supplied in", with a comment pointing at the orientation
+axis. Mutation-verified: `parent[rb] = ra` (M20) kills the contact and joint cases; union-by-
+*higher*-index kills 7 tests including both. **The descending-chain test does not kill M20** — a
+one-island partition is orientation-invariant, so numbering stays `[0,0,0,0,0]` either way. It
+kills a different mutant (skipping edges where `a >= b`, i.e. "normalising" by dropping
+high-first pairs) and is kept for that, not for M20. `src/core/islands/` untouched.
+**Status**: fixed (T010)
 
 ### D005 — islands: no boundary-value test on the three tuning numbers — severity: minor
 **Found by**: `gatekeeper` on T006, mutants M5 (`>` vs `>=` on the timer) and M15 (`<=` vs strict
@@ -84,14 +113,25 @@ The moment those three numbers are retuned, the relationship between `h` and `ti
 changes and these comparisons start to matter — silently.
 **Fix**: tests at `|v| === linearTolerance`, `|w| === angularTolerance`, and a `h = 0.25` timer
 case. All three pass against shipped code and kill both mutants.
-**Status**: assigned T010
+**Fixed by (T010)**: two tests in `sleep.test.ts`. The tolerance one asserts `sleepCandidate`
+directly at the boundary and one ULP inside it (`tol * (1 - Number.EPSILON)`), which kills M15
+without needing 200 sub-steps. The timer one uses `h = SLEEP.timeToSleep / 2` rather than a
+literal `0.25`, so it keeps landing exactly on the boundary after a retune — `x/2 + x/2 === x` is
+exact for any double — and kills M5. `src/core/islands/` untouched.
+**Status**: fixed (T010)
 
 ### D006 — islands: "a sensor overlap does not wake a body" rests on inference across two files — severity: minor
 **Found by**: `gatekeeper` on T006.
 `build.test.ts:270` covers the mechanism (a sensor contact is not an island edge) and mutant M11
 bites, but nothing asserts the *consequence* — that an awake sensor overlapping a sleeping island
 leaves it asleep. The gatekeeper probed it; it passes.
-**Fix**: one test. **Status**: assigned T010
+**Fix**: one test.
+**Fixed by (T010)**: `sleep.test.ts`, "an awake sensor overlapping a sleeping island leaves it
+asleep" — the body sleeps while the sensor is a separate island, then the sensor contact is
+supplied and the body must stay asleep. Dropping `contactAdmitted` from the union loop (M11)
+fails it alongside the existing mechanism test, so the consequence is now pinned in the same file
+as the sleep behaviour it is about. `src/core/islands/` untouched.
+**Status**: fixed (T010)
 
 ### D007 — `updateSleep` can leave a body asleep with non-zero stored velocity — severity: minor, by design
 **Found by**: `gatekeeper` on T006, finding 4.

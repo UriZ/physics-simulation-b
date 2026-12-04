@@ -42,6 +42,10 @@ function ensureCapacity(rs: RuleStore, need: number): void {
  * (`ui-dev` owns that) and a desc with an extra field must still round-trip.
  *
  * Runs once per `addRule`, never in the step path, so the recursion costs nothing measurable.
+ * The `Object.keys` is therefore not the §1.4 / ADR-004 hazard the constraints gate flags it as:
+ * it iterates an authored desc at *construction* time, not a material table inside `step()`, and
+ * its order is the object's own insertion order, which is what makes `serialize()` re-emit the
+ * rule's fields in the order they were written.
  */
 function cloneDeep<T>(v: T): T {
   if (Array.isArray(v)) return v.map(cloneDeep) as unknown as T

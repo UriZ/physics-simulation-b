@@ -52,7 +52,8 @@ describe('makeShape — box', () => {
     expect(Array.from(s.ny).map(z)).toEqual([-1, 0, 1, 0])
     // Every normal is unit length and points away from the centroid (which is the origin here).
     for (let i = 0; i < s.count; i++) {
-      expect(Math.hypot(s.nx[i], s.ny[i]) - 1).toBeLessThan(1e-12)
+      // Math.abs, or the assertion is one-sided and a short normal passes it (D003.1).
+      expect(Math.abs(Math.hypot(s.nx[i], s.ny[i]) - 1)).toBeLessThan(1e-12)
       const mx = (s.vx[i] + s.vx[(i + 1) % s.count]) / 2
       const my = (s.vy[i] + s.vy[(i + 1) % s.count]) / 2
       expect(mx * s.nx[i] + my * s.ny[i]).toBeGreaterThan(0)
@@ -63,6 +64,16 @@ describe('makeShape — box', () => {
     expect(() => makeShape({ kind: 'box', width: 0, height: 1 })).toThrow(RangeError)
     expect(() => makeShape({ kind: 'box', width: 1, height: -2 })).toThrow(RangeError)
     expect(() => makeShape({ kind: 'box', width: NaN, height: 1 })).toThrow(RangeError)
+  })
+
+  // D001. Finite extents whose *product* is not: the polygon path has always rejected a
+  // non-finite area, and these two closed forms did not. Accepting them handed the broadphase a
+  // shape with an infinite boundingRadius and the body store an infinite mass.
+  it('rejects finite extents whose area overflows', () => {
+    expect(() => makeShape({ kind: 'box', width: 1e200, height: 1e200 })).toThrow(RangeError)
+    expect(() => makeShape({ kind: 'circle', radius: 1e200 })).toThrow(RangeError)
+    // The boundary of the same check: 1e150² is still finite, so this one is a legal shape.
+    expect(makeShape({ kind: 'circle', radius: 1e150 }).boundingRadius).toBe(1e150)
   })
 })
 

@@ -111,6 +111,36 @@ describe('originOf / setOrigin', () => {
     expect(s.cy[0]).toBeCloseTo(10.5, 12)
   })
 
+  /**
+   * D003.2 — the one observable consequence of the `localC === (0,0)` fast path, and the only
+   * thing that distinguishes it from the slow path. Deleting the fast path from `setOrigin`
+   * makes this fail; deleting it from `originOf` changes nothing at all, because the slow path
+   * there computes `cx - 0`, which is exact for every finite `cx` including `-0`. So there is
+   * deliberately no test claiming `originOf`'s fast path is observable — it is not, it is a
+   * trig-call saving.
+   *
+   * It matters because `serialize()` writes this straight to JSON and `-0` does not survive a
+   * JSON round-trip, so a scene holding `x: -0` must at least reload as the same store state.
+   */
+  it('setOrigin preserves a -0 origin component on a centred shape', () => {
+    const s = createBodyStore(2)
+    add(s, { shape: { kind: 'circle', radius: 1 }, position: { x: 1, y: 1 }, id: 'c', angle: 0.7 })
+    // A circle is centred on its own centroid, so this is the fast path.
+    expect(s.localCx[0]).toBe(0)
+    expect(s.localCy[0]).toBe(0)
+
+    setOrigin(s, 0, { x: -0, y: -0 })
+    expect(Object.is(s.cx[0], -0)).toBe(true)
+    expect(Object.is(s.cy[0], -0)).toBe(true)
+    expect(Object.is(originOf(s, 0).x, -0)).toBe(true)
+    expect(Object.is(originOf(s, 0).y, -0)).toBe(true)
+
+    // And the sign is carried, not merely tolerated: +0 stays +0.
+    setOrigin(s, 0, { x: 0, y: 0 })
+    expect(Object.is(s.cx[0], 0)).toBe(true)
+    expect(Object.is(s.cy[0], 0)).toBe(true)
+  })
+
   it('is an identity for a circle at any angle', () => {
     const s = createBodyStore(2)
     add(s, { shape: { kind: 'circle', radius: 1 }, position: { x: -7.125, y: 0.5 }, id: 'c', angle: 2.2 })

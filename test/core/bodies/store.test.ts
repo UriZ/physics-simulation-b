@@ -147,4 +147,58 @@ describe('body store', () => {
       .toThrow(RangeError)
     expect(s.count).toBe(0)
   })
+
+  /**
+   * D001. The extents are finite, so the old finiteness checks let these through, `s.count` was
+   * incremented, the row was written, and `recomputeMass` then threw on an `Infinity` mass —
+   * leaving a body with `mass: 0` and `invMass: 0`. A zero-inverse-mass ghost that the solver
+   * treats as static and that `byId` still resolves.
+   *
+   * The four cases are deliberately four different routes to the same throw, because only the
+   * first two are closed by the area check in `makeShape`:
+   *   - area overflows (circle 1e200, box 1e200) — rejected by `makeShape`;
+   *   - area is finite but the *inertia* overflows (circle 1e80, polygon at 1e100);
+   *   - area and inertia are finite but `density * area` overflows.
+   * Anything that validates the shape alone cannot see the last two. Reverting the pre-flight
+   * `deriveMass` in `pushBody` fails the cases below it.
+   */
+  it('leaves the store untouched when the mass overflows, by every route', () => {
+    const cases: BodyDesc[] = [
+      { shape: { kind: 'circle', radius: 1e200 }, position: { x: 0, y: 0 }, id: 'g' },
+      { shape: { kind: 'box', width: 1e200, height: 1e200 }, position: { x: 0, y: 0 }, id: 'g' },
+      { shape: { kind: 'circle', radius: 1e80 }, position: { x: 0, y: 0 }, id: 'g' },
+      {
+        shape: { kind: 'polygon', points: [{ x: 0, y: 0 }, { x: 1e100, y: 0 }, { x: 0, y: 1e100 }] },
+        position: { x: 0, y: 0 }, id: 'g',
+      },
+      {
+        shape: { kind: 'box', width: 1e100, height: 1e100 }, position: { x: 0, y: 0 }, id: 'g',
+        density: 1e200,
+      },
+    ]
+
+    for (const d of cases) {
+      const s = createBodyStore(2)
+      expect(() => add(s, d, 0)).toThrow(RangeError)
+      expect(s.count).toBe(0)
+      expect(s.byId.size).toBe(0)
+      expect(s.id).toEqual([])
+      expect(s.shape).toEqual([])
+      expect(s.desc).toEqual([])
+      // The ghost's signature: a live row carrying invMass 0, i.e. an accidental static body.
+      expect(s.invMass[0]).toBe(0)
+      expect(s.mass[0]).toBe(0)
+      expect(indexOf(s, 'g')).toBe(-1)
+    }
+  })
+
+  it('still pushes the body after a rejected one, at index 0', () => {
+    const s = createBodyStore(2)
+    expect(() => add(s, { shape: { kind: 'circle', radius: 1e200 }, position: { x: 0, y: 0 }, id: 'g' }, 0))
+      .toThrow(RangeError)
+    expect(add(s, disc('real'), 1)).toBe(0)
+    expect(s.count).toBe(1)
+    expect(indexOf(s, 'real')).toBe(0)
+    expect(s.invMass[0]).toBeGreaterThan(0)
+  })
 })
