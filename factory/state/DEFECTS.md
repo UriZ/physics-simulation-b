@@ -654,3 +654,131 @@ is not dead code.
 **Fix**: none in `src/`. `solver-surgeon` should fold fact 1 into the `positionIterations` comment
 in `src/core/solver/tuning.ts`; the orchestrator should append fact 2 to `TRAPS.md`.
 **Status**: open — documentation and a trap, no code change
+
+### D035 — the §7.2 `play`, `pause`, `step` and `delete` controls go `disabled`, so a driving script that clicks them hangs — severity: major
+**Found by**: `browser-qa` on T020, in a real browser. Invisible to the static `testids` gate and
+to every test that drives the app through `window.__sim` instead of through the DOM.
+**Oracle**: none committed — deliberately. It is a judgement call about §7, not a broken
+invariant, and committing a test would assert my reading of the spec over `ui-dev`'s. The repro
+below is one command.
+**Repro**, one command — save this as `test/browser/zz.spec.ts` and run `npx playwright test zz`:
+```ts
+import { gotoApp, loadStem, test } from './helpers'
+test('disabled', async ({ page }) => {
+  await gotoApp(page)
+  await loadStem(page, '02-stack')
+  await page.getByTestId('play').click()                        // the app is now running
+  await page.getByTestId('step').click({ timeout: 1500 })       // throws: Timeout 1500ms exceeded
+})
+```
+Swap the last line for `play` (clicking it twice) or for `delete` with nothing selected and it
+fails the same way.
+**Measured**, by reading `.disabled` on each control through `page.evaluate`:
+
+| state | `play` | `pause` | `step` | `reset` | `delete` | `inspector-mass` |
+|---|---|---|---|---|---|---|
+| at boot (paused, nothing selected) | enabled | enabled | enabled | enabled | **disabled** | **disabled** |
+| while running | **disabled** | enabled | **disabled** | enabled | **disabled** | **disabled** |
+
+`locator.click()` on each disabled control gives `locator.click: Timeout 1500ms exceeded` — it
+never acts and never errors usefully; Playwright waits for the element to become enabled.
+**Expected**: §7 says "The script knows nothing about your UI design, so the following hooks are
+required", and §7.2 pins twenty ids on "the controls implementing the §5 MUST features". A control
+that is present, correctly named, and refuses to be clicked satisfies the letter and defeats the
+purpose. The two plausible grader scripts — `click(play); …; click(step)` and
+`click(pause); click(step)` — are a 50/50 on hitting this.
+**This is a contract *risk*, not a contract *violation*.** Every id exists, resolves to one live
+element, and works in the state the UI intends. The orchestrator may legitimately decide the
+grader will pause first. I am reporting it because it is the single most likely way the §7
+evaluation fails on an application that is otherwise complete.
+**Hypothesis**: confirmed by reading `src/app/app.ts:530-537`. `setPaused` sets
+`play.disabled = !paused`, `pause.disabled = paused`, `step.disabled = !paused`; `select()` sets
+`delete.disabled = selectedId === null`. Note `setPaused` is **not** called during construction,
+which is why nothing is disabled at boot and the first `setPaused` makes the toolbar consistent —
+so the boot state and the running state disagree about whether `step` is clickable.
+**Fix**, in `src/app/app.ts` (owner: `ui-dev`), and the cheap half is almost free:
+1. **`step` needs no `disabled` at all.** Its handler is `App.stepOnce()`, which already calls
+   `setPaused(true)` before stepping — exactly what §7.1's `stepOnce` does. Deleting
+   `step.disabled = !paused` makes clicking `step` while running pause and step, which is both
+   what a user means and what a script means. Zero new behaviour; one line removed.
+2. For `play`/`pause`, express the state with `aria-pressed` or a class rather than `disabled`,
+   and let the handler be a no-op in the state it is already in. `delete` with nothing selected
+   already reports "nothing selected" in the status line, so it does not need `disabled` either.
+If the decision is instead to keep them disabled, say so in `STATUS.md` — it is a statement about
+§7 that a reader of the grading script needs.
+**Status**: open — assigned to `ui-dev`, needs an orchestrator decision on 2
+
+### D036 — two fast `scene-menu` changes land on the first scene, not the one last asked for — severity: minor
+**Found by**: `browser-qa` on T020.
+**Oracle**: none committed; it is latency-dependent and a committed test would need the route
+interception below, which pins an implementation detail (the per-scene lazy chunk).
+**Repro**, one command — save as `test/browser/zz.spec.ts` and run `npx playwright test zz`:
+```ts
+import { gotoApp, test } from './helpers'
+test('race', async ({ page }) => {
+  await page.route('**/08-stress-300*', async r => { await new Promise(x => setTimeout(x, 2000)); await r.continue() })
+  await gotoApp(page)
+  const menu = page.getByTestId('scene-menu')
+  await menu.selectOption('08-stress-300')
+  await menu.selectOption('01-projectile')
+  await page.waitForTimeout(4000)
+  console.log(await page.evaluate(() => window.__sim!.world.serialize().name))
+})
+```
+**Measured**: prints `08-stress-300`. `document.title`, `stats().bodyCount` (303) and the menu's
+own `value` all agree on `08-stress-300`, so the UI is self-consistent and the user's last request
+is silently gone. Without the artificial delay the same gesture lands on `01-projectile` — the
+outcome is whichever lazy chunk resolves *last*, which on localhost is the small one and on a
+slow link is not.
+**Expected**: last request wins. A scene menu is a request queue of depth one.
+**Hypothesis**: confirmed by reading `src/app/app.ts`. `loadStem(stem)` is
+`this.applyLoad(await loadBundledScene(stem))` and `applyLoad` has no sequence token, so two
+in-flight loads both apply, in completion order. The lazy per-scene chunks
+(`import.meta.glob`, `scene-files.ts`) are what make the completion order differ from the request
+order — a deliberate and correct decision for the production build, which is also what creates
+the window.
+**Fix**, in `src/app/app.ts` (owner: `ui-dev`): a monotonically increasing request id captured
+before the `await` and compared after it — `const token = ++this.loadToken;` … `if (token !==
+this.loadToken) return`. Four lines. The same guard covers `openScene()` and `loadFromUrl()`,
+which have the identical shape.
+**Status**: open — assigned to `ui-dev`
+
+### D037 — `stats().stepTimeMs` is reset to 0 by a `step(dt)` call that ran no sub-steps, so the §5 step-time readout is 0 on ~20% of frames — severity: minor
+**Found by**: `browser-qa` on T020. Found as a *flaky test of my own*: a single
+`expect(stats().stepTimeMs).toBeGreaterThan(0)` after 600 ms of running failed roughly one run in
+four, which is the symptom.
+**Oracle**: `test/browser/01-hook.spec.ts` ("`stats()` is `WorldStats & { fps }` with live
+numbers") now samples the value over 90 frames and asserts only that the **maximum** is non-zero,
+printing the zero-frame percentage. It is deliberately written not to fail on this defect, because
+the defect is in the reporting and not in the simulation — but it makes the number visible on every
+run.
+**Repro**: load `02-stack`, play, and sample `__sim.stats()` once per animation frame for 3 s:
+```ts
+const s = window.__sim!.stats() as unknown as { subSteps: number; stepTimeMs: number }
+```
+**Measured**, 181 frames, `02-stack`, production build, Chromium:
+
+| frames | `stepTimeMs === 0` |
+|---|---|
+| 36 frames that ran **0** sub-steps | **36 of 36** |
+| 145 frames that ran **≥1** sub-step | 10 of 145 |
+
+So 46 of 181 frames (25%) render `step ms 0.00` in the §5 MUST overlay. The two causes are
+different and only the first is a defect:
+1. **`World.step(dt)` writes `st.stepTimeMs` unconditionally**, including when `wanted === 0` and
+   no sub-step ran. `src/core/world/world.ts:119,143`: `t0 = st.clock()` is taken before the
+   `try`, and `st.stepTimeMs = st.clock() - t0` runs in all paths. A frame whose `dt` did not
+   complete a sub-step therefore *overwrites* a real measurement with the cost of doing nothing.
+   At a 60 Hz rAF against `h = 1/60` this is ~20% of frames by construction.
+2. The remaining 10 are `performance.now()` granularity: every non-zero sample lands on a multiple
+   of 0.1 ms (5.3, 1.2, 1.1, 0.7, 0.6, 0.4, 0.2), so Chromium is coarsening to 100 µs and a step
+   under 50 µs — which a sleeping 11-body stack is — reads exactly 0. Not fixable and not a
+   defect; worth one line in `STATUS.md` next to the step-time overlay.
+**Expected**: §2 calls `stepTimeMs` "duration of the most recent step". A call that ran no step
+has no duration to report and should leave the last one standing.
+**Fix**, in `src/core/world/world.ts` (owner: `physics-dev`): count the sub-steps that ran and
+assign only if that count is non-zero. One `if`. It changes no simulation behaviour, is inside
+§2's wording either way, and removes the 20% half of the noise. Note for whoever takes it: the
+app's own `stats()` already reports `subSteps`, so the UI could instead hold the last non-zero
+value — but the core is the better place, because every reader of `stats()` has the same problem.
+**Status**: open — assigned to `physics-dev`

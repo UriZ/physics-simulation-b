@@ -213,9 +213,16 @@ test('§7.2 `debug-hud` shows live counters', async ({ page }) => {
 
 test('§7.2 the three overlay toggles flip and change what is drawn', async ({ page }) => {
   await loadStem(page, '02-stack')
+  // 300 ms, deliberately: the stack is touching from step 0, so contacts exist immediately, and
+  // an island needs 0.5 s of stillness to sleep — a sleeping pile produces no constraints at all
+  // and its contact markers correctly vanish (documented in TRAPS), which would make this test
+  // flaky for a reason that is not a defect.
   await page.evaluate(() => window.__sim!.play())
-  await page.waitForTimeout(900)
+  await page.waitForTimeout(300)
   await page.evaluate(() => window.__sim!.pause())
+  expect(await page.evaluate(() => window.__sim!.stats().contactCount),
+    'the fixture needs live contacts for the contacts layer to have anything to draw')
+    .toBeGreaterThan(0)
   const canvas = page.locator('#viewport canvas')
 
   for (const id of ['debug-toggle-contacts', 'debug-toggle-aabb', 'debug-toggle-velocity'] as const) {

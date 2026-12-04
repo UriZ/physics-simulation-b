@@ -112,7 +112,28 @@ test('§7.1 `stats()` is `WorldStats & { fps }` with live numbers', async ({ pag
   expect(stats.fps?.value).toBeGreaterThan(10)
   // ADR-012: the core may not read a clock, so a non-zero `stepTimeMs` is the only evidence the
   // app injected one. A confident `0.00 ms` in the overlay is a missing injection, not a fast frame.
-  expect(stats.stepTimeMs?.value, 'stepTimeMs is 0 — the clock injection is missing').toBeGreaterThan(0)
+  //
+  // Sampled over a window rather than once, because a single reading is genuinely a coin flip:
+  // ~20% of frames run zero sub-steps and `step(dt)` overwrites the measurement with 0 anyway
+  // (D037), and a further handful land under the 100 µs granularity of `performance.now()` in
+  // Chromium. Asserting on one sample is how this test was flaky before it was this shape.
+  const clock = await page.evaluate(() => new Promise<{ zero: number; n: number; max: number }>(resolve => {
+    let zero = 0, n = 0, max = 0
+    const t0 = performance.now()
+    const tick = (): void => {
+      const v = window.__sim!.stats().stepTimeMs
+      n++
+      if (v === 0) zero++
+      if (v > max) max = v
+      if (performance.now() - t0 < 1500) requestAnimationFrame(tick)
+      else resolve({ zero, n, max })
+    }
+    requestAnimationFrame(tick)
+  }))
+  // eslint-disable-next-line no-console
+  console.log(`[hook] stats().stepTimeMs over ${clock.n} frames: max ${clock.max.toFixed(3)} ms, ` +
+    `${clock.zero} frames (${(100 * clock.zero / clock.n).toFixed(0)}%) reported exactly 0 — see D037`)
+  expect(clock.max, 'stepTimeMs was 0 on every frame — the clock injection is missing').toBeGreaterThan(0)
 })
 
 test('§7.1 `select`/`selected` address bodies by id', async ({ page }) => {
