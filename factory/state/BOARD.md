@@ -3,7 +3,7 @@
 Derived from `factory/state/tasks/`. Regenerate with `node factory/bin/board.mjs` — never
 hand-edit, because the task files are the source of truth and this would drift.
 
-**19 tasks** — 6 ready, 13 done
+**21 tasks** — 8 ready, 13 done
 
 | id | title | stage | owner | status | att | gates |
 |---|---|---|---|---|---|---|
@@ -26,6 +26,8 @@ hand-edit, because the task files are the source of truth and this would drift.
 | T017 | WorldInternal contacts() accessor and field ids in serialize | core-impl | physics-dev | ready | 1/2 | - |
 | T018 | Fix D028 simultaneous elastic chain restitution; investigate D029 | stability | solver-surgeon | ready | 1/3 | - |
 | T019 | Close D031 world-pipeline coverage gaps | core-impl | invariant-engineer | ready | 1/2 | - |
+| T020 | Verify the SPEC §7 automation contract in a real browser | browser-qa | browser-qa | ready | 1/3 | - |
+| T021 | Fix D032 anti-tunnelling at the speeds §4 is about | stability | solver-surgeon | ready | 1/3 | - |
 
 Gates column: one character per gatekeeper verdict in order, P=PASS F=FAIL. `FP` means it was
 sent back once and passed on the second attempt.
