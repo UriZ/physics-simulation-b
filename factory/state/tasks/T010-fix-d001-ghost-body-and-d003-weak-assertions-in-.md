@@ -12,6 +12,7 @@ allowed:
   - src/core/shapes/**
   - test/core/bodies/**
   - test/core/foundation/**
+  - test/core/islands/**
 forbidden: []
 depends_on:
   - T002
@@ -52,6 +53,43 @@ input. So do not write a test asserting `originOf`'s fast path is observable —
 the one assertion that *is* real: **`setOrigin` preserves a `-0` origin component.** That is
 T002's one overstated claim and the only thing closing it requires.
 
+### Also: three islands coverage gaps (D004, D005, D006)
+
+The T006 gatekeeper's mutation sweep left four survivors; three are real coverage gaps and all
+three are **test-only** — the shipped `src/core/islands/` code is correct and you must not change
+it. Your islands boundary is `test/core/islands/**` only, deliberately.
+
+**D004 is the important one and it must land before the solver task starts.** No test supplies an
+edge whose *first* endpoint has the higher body index. Consequently, replacing the union body in
+`src/core/islands/build.ts` with the textbook first-root-wins `parent[rb] = ra` — the exact
+traversal-dependent root choice `ADR-007` forbids — passes all 45 tests while producing garbage
+island numbering. Island numbering is what the solver's Gauss-Seidel order and every determinism
+oracle rest on, so the next person to "tidy" that function would break determinism silently and
+pass the gate.
+
+Note the subtlety in why the gap exists: `build.test.ts:138` is named "is independent of the order
+edges are supplied in" but permutes the *sequence* of pairs, never the *orientation within* a
+pair. Fix the coverage; consider whether that test's name should be narrowed too.
+
+The gatekeeper left working probe tests you can lift verbatim — they pass against the shipped code
+and kill the mutants. Find them at:
+`/private/tmp/claude-501/-Users-urizonens-dev-sim-arm-b/ca1682e6-f60d-4a06-85ea-89980173a2af/scratchpad/mut/test/core/islands/probe.test.ts` and `probe2.test.ts`.
+Read them, verify they pass against the real tree, and fold them into
+`test/core/islands/build.test.ts` / `sleep.test.ts` rather than adding a separate probe file.
+If those scratch files are gone, write the equivalents from the descriptions in `DEFECTS.md`.
+
+- **D004**: contact high-index-first, joint high-index-first, and a descending chain.
+- **D005**: boundary values on the tuning numbers — `|v| === linearTolerance`,
+  `|w| === angularTolerance`, and a `h = 0.25` case where two additions hit exactly `0.5` so the
+  timer's `>=` is actually observable. These matter because `tuning.ts` belongs to
+  `solver-surgeon` and retuning will make the comparisons significant without warning.
+- **D006**: an awake sensor overlapping a sleeping island leaves it asleep (the *consequence*;
+  the mechanism is already covered).
+
+**Verify each new test bites.** Apply the mutation it targets, confirm red, revert. Say which in
+your handoff — a coverage fix that does not actually kill its mutant is worse than none, because
+it reads as coverage.
+
 ### Scope discipline
 
 This is a three-defect task, not an improvement pass. Do not refactor, do not add unrelated tests,
@@ -68,4 +106,9 @@ must still pass, and the 257-test suite must stay green.
 - [ ] D003.2: one test asserting `setOrigin` preserves a `-0` origin component — and no test
       claiming `originOf`'s fast path is observable, because it is not
 - [ ] All three DEFECTS.md entries updated to `Status: fixed`
+- [ ] D004/D005/D006: the three islands coverage gaps closed with **test-only** changes;
+      `src/core/islands/**` is untouched (the boundary enforces this)
+- [ ] Each new test verified to bite by applying its target mutation — state which in your handoff
+- [ ] All seven DEFECTS.md entries (D001, D003.1, D003.2, D004, D005, D006) updated to
+      `Status: fixed`
 - [ ] The full suite is still green with no test weakened; state the before/after counts

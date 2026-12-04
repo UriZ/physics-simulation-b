@@ -3,7 +3,7 @@ id: T006
 title: Islands, sleep policy and waking
 stage: core-unit
 owner: physics-dev
-status: gated
+status: done
 attempt: 1
 base: 34c2b7cb097cbfcc57983368af6b1d89315ddca0
 budget: 3
@@ -209,3 +209,173 @@ body in place to un-skip. The `h = 1/60` sleep-on-step-31 finding is promoted to
 `factory/state/TRAPS.md`: thirty additions of `1/60` sum to `0.49999999999999994`, so any oracle
 computing `Math.ceil(timeToSleep / h)` is off by one and the symptom looks like a frame-timing
 bug rather than a float one.
+
+## Gate — attempt 1 — 2026-12-04T02:20:00Z
+
+**Verdict**: PASS
+
+**Scripts**: `node factory/gates/gate.mjs core-unit --task T006`
+```
+GATE_RESULT PASS :: boundaries:PASS constraints:PASS unit:PASS
+```
+- `boundaries` → PASS — 12 files in boundary, 0 unowned, 0 forbidden. The handoff's reported
+  `boundaries:FAIL` was a wave-concurrency artefact and the gate has since been rewritten (§4a);
+  the 21 peer files now report as "claimed by another task". No islands-attributable file sits
+  outside `src/core/islands/**` + `test/core/islands/**`:
+  `git diff --name-only 34c2b7c..HEAD -- src/core/bodies test/core/bodies` is empty, and the
+  `islands` strings in `src/core/bodies/{integrate,state,store}.ts` all trace to `34c2b7c` (T002).
+- `constraints` → PASS — 23 core files, no banned deps, no DOM/entropy in core.
+- `unit` → PASS — typecheck + 24 files / 257 passed / 1 skipped.
+
+| # | Acceptance item | Result | Evidence |
+|---|---|---|---|
+| 1 | `gate.mjs core-unit --task T006` exits 0 | PASS | `GATE_RESULT PASS` above |
+| 2 | Every contract export exists with its exact signature | PASS | `grep -n "^export" src/core/islands/*.ts` yields exactly `IslandSet`, `createIslandSet(capacity = 256)`, `buildIslands(s, contactA, contactB, contactCount, jointA, jointB, jointCount, out)`, `updateSleep(s, islands, h)`, `wakeBody(s, i)`, `wakeIsland(s, islands, island)`, `sleepCandidate(s, i)`, `SLEEP`. `IslandSet`'s 11 field names are identical **and in the same order** as the contract's |
+| 3 | Numbering/membership a function of body index order only — two runs + differently-ordered construction | PASS | two runs: `build.test.ts:149` compares 10 live subarrays with `toEqual` across two stores and two differently-sized `IslandSet`s. Different construction order: `build.test.ts:181` builds P-then-Q and Q-then-P, asserts the id-keyed partition is identical and that island 0 is the lowest-index body's in *each* world (`['p0','p1']` vs `['q0','q1']`). Numbering rule itself: `build.test.ts:119` with edges supplied `[[2,5],[0,3],[1,4]]`. Mechanism verified by reading `build.ts:75-80` — `union` compares **roots** (`ra < rb`), not arguments, so root = min of set by induction, and `build.ts:137-141`'s single ascending scan assigns ids in ascending-lowest-member order. Independently probed with high-endpoint-first edges (see finding 1) |
+| 4 | Sleep requires both linear AND angular below threshold — spinner | PASS | `sleep.test.ts:95` (`angularVelocity: 1`, 124 sub-steps, `sleepTimer` stays `0`) and `sleep.test.ts:107` (sleeps only after the spin decays, and not one step early). Mutant M1 (drop the angular term) → **3 failures**. Also `sleep.test.ts:64` pins speed-magnitude rather than per-component: mutant M6 → **1 failure** |
+| 5 | Sleep is per island; two stacks on shared ground are two islands | PASS | per-island: `sleep.test.ts:200` (quiet member's own timer matures past `timeToSleep` yet the island stays awake — this is the assertion that makes the test non-vacuous), `:218`, `:235` (ten boxes all sleep on the same sub-step). Two stacks: `build.test.ts:80` → `count === 2`. Statics: `build.test.ts:57,105,257`, `islandOf[g] === -1`, absent from every `bodies` list. Mutants M2 → **1 failure**, M7 (statics joinable) → **16**, M8 (`islandOf` static `0` not `-1`) → **13** |
+| 6 | Every wake source enumerated in the handoff and each has a test | PASS | implemented-and-tested: `wakeBody` `:273`; no-op on `-1`/out-of-range `:282`; `wakeIsland` + no-op on `-1` `:300`; applied impulse `:289`; new contact with an awake body `:318`; joint to an awake body `:338`; destroyed neighbour (re-find by `indexOf` after `removeBodyAt`) `:375`; all-asleep island is *not* woken `:358`. Non-wake sources: gravity `:396`, per-step force in the accumulator `:415`. The brief scoped this to "every wake source **you implement**"; `setMaterial` / inspector edit / drag joint are routed to `world.md` under `## Requests` with the exact call sites named, which is honest rather than a gap |
+
+**Brief/contract conflict** — confirmed resolved correctly and **not** counted as a missing wake
+source. `ADR-006` line 26 is explicit that fields never wake. `sleep.test.ts:415` writes
+`s.fx[i] = 100; s.fy[i] = -50` every step for 120 steps and asserts the body stays asleep with
+`s.vx[i] === 0`. The test bites: it fails if `updateSleep` gains any force-sensitivity.
+
+**The `h = 1/60` off-by-one** — verified independently:
+`node -e 'let x=0;for(let i=0;i<30;i++)x+=1/60;console.log(x)'` → `0.49999999999999994`, and
+repeated addition crosses `0.5` on the **31st** step. `sleep.test.ts:22-27` derives
+`STEPS_TO_SLEEP` by the same repeated addition and nothing in the file hardcodes `30`, `31` or
+`Math.ceil`. The trap is correctly stated.
+
+**Bit-stability** — `sleep.test.ts:162-164` uses `Object.is` on `vx`/`vy`/`w`; `:411` compares the
+full `[cx, cy, angle, vx, vy, w]` snapshot with `toEqual` over 600 steps of gravity +
+integration. I confirmed `toEqual` is an exact double comparison, not a loose one
+(`expect([0.1+0.2]).toEqual([0.3])` throws), so both are raw-double comparisons as required.
+
+**Mutation sweep** — 21 mutants in a scratch copy at
+`/private/tmp/claude-501/.../scratchpad/mut`, islands tests only (nothing outside
+`src/core/islands/**` imports this module, so the suite subset is equivalent to the full run).
+
+| Mutant | Failures |
+|---|---|
+| M1 `sleepCandidate` drops the angular term | 3 |
+| M2 per-body sleep (island all-or-nothing check removed) | 1 |
+| M3 union-by-higher-index (`ra > rb`) | 5 |
+| M4 mixed-island wake removed | 2 |
+| M5 `sleepTimer > timeToSleep` instead of `>=` | **0 — survivor** |
+| M6 linear check per-component instead of magnitude | 1 |
+| M7 statics `joinable` (become island members) | 16 |
+| M8 static `islandOf = 0` instead of `-1` | 13 |
+| M9 `wakeBody` leaves `sleepTimer` | 4 |
+| M10 sleep does not zero velocities | 2 |
+| M11 sensor contacts admitted as island edges | 1 |
+| M12 `NeverSleep` ignored | 2 |
+| M13 statics are sleep candidates | 1 |
+| M14 path compression removed | **0 — survivor (true equivalent mutant)** |
+| M15 tolerances `<=` instead of strict `<` | **0 — survivor** |
+| M16 `edgeIsland` ignores endpoint `b` | 4 |
+| M17 numbering by edge-encounter order instead of ascending root scan | 2 |
+| M18 members filled descending within an island | 8 |
+| M19 contacts filled descending within an island | 1 |
+| M20 `union` → `parent[rb] = ra` (first root wins; traversal-dependent root) | **0 — survivor** |
+| M21 joints do not union | 2 |
+
+The handoff's three self-reported mutants reproduce **exactly**: M1 → 3, M2 → 1, M3 → 5. That
+claim is accurate.
+
+**Residue findings**
+
+1. *(advisory, highest value)* **M20 survives: no test supplies an edge whose first endpoint has
+   the higher body index.** `union` at `build.ts:75-80` is correct — it compares roots, so
+   `buildIslands` handles `[[5,2]]` fine; I verified this with a 3-test probe (contact
+   high-first, joint high-first, descending chain) that passes against the shipped code. But
+   replacing lines 78-79 with the single statement `parent[rb] = ra` — the textbook
+   first-root-wins union, and exactly the traversal-dependent root choice `ADR-007` names and
+   forbids ("not union-by-rank, because the root choice must not depend on traversal history") —
+   passes all 45 tests. It then produces garbage numbering, because `build.ts:140`'s
+   `out.islandOf[r]` reads a root above `i` that the ascending scan has not written yet. My probe
+   kills it with 2 failures. Every contact pair in both test files is written low-index-first
+   (`[[g, a]]`, `stackContacts`, `[[2,5],[0,3],[1,4]]`), and the one "is independent of the order
+   edges are supplied in" test at `build.test.ts:138` permutes the *sequence* of pairs but never
+   the *orientation within* a pair, so its name over-claims what it asserts. `jointA`/`jointB`
+   come from the `JointStore` where the caller chose which body is A, so high-first edges are
+   expected input, not a hypothetical. **Not blocking** — acceptance item 3 names two test shapes
+   and both exist, and the shipped behaviour is correct — but this is the one unpinned clause of
+   the one property the solver's determinism rests on, and the next person to "tidy" `union` will
+   pass the gate. The three probe tests are at
+   `/private/tmp/claude-501/-Users-urizonens-dev-sim-arm-b/ca1682e6-f60d-4a06-85ea-89980173a2af/scratchpad/mut/test/core/islands/probe.test.ts`
+   and can be lifted verbatim into `test/core/islands/build.test.ts`.
+2. *(advisory)* **M5 and M15 survive: no boundary-value test on the three tuning numbers.** The
+   contract specifies strict `<` on both tolerances and `>=` on the timer. At `h = 1/60` the
+   timer never lands exactly on `0.5`, so `>` vs `>=` is unobservable; at `h = 0.25` two
+   additions give exactly `0.5` and the mutants diverge by a full sub-step. Probes for `|v| ===
+   linearTolerance`, `|w| === angularTolerance` and `h = 0.25` pass against the shipped code and
+   kill both mutants (1 and 2 failures) — `probe2.test.ts` in the same scratch directory. Matters
+   because `tuning.ts` belongs to `solver-surgeon`: the moment the three numbers are retuned, the
+   relationship between `h` and `timeToSleep` changes and these comparisons stop being
+   unobservable.
+3. *(advisory)* **The contract's "a sensor overlap does not wake a body" has no sleep-level
+   test.** `build.test.ts:270` covers the mechanism (a sensor contact is not an island edge) and
+   M11 bites, but nothing asserts the consequence — that an awake sensor overlapping a sleeping
+   island leaves it asleep. I probed it; it passes. One test, and the clause stops resting on
+   inference across two files.
+4. *(advisory)* **`updateSleep` can leave a body asleep with non-zero velocity.** If something
+   writes `vx` on a sleeping body without calling `wakeBody`, `sleepCandidate` goes false,
+   `sleepTimer` resets, `anyAwake` stays false, and the island stays asleep with stored motion it
+   will never integrate (`sleep.ts:67-81`). This is correct per the contract — the pipeline owns
+   the §2 mutation wake — but it is the shape the `world.md` bug will take, and it is silent. A
+   cheap in-module hardening would be to treat a sleeping member that is no longer a candidate as
+   a wake trigger. Flagging, not asking for it: that changes the contract's division of duty and
+   is the orchestrator's call, not the specialist's.
+5. *(advisory)* **A self-edge is unioned-skipped but still listed under its island**
+   (`build.ts:123` skips `a === b`, `build.ts:192-198` lists it). `build.test.ts:333` asserts
+   exactly this, so it is intentional and documented, but the contract's "every contact whose
+   dynamic endpoints are in island k" does not speak to degenerate pairs. Worth one line in
+   `islands.md` so the oracle does not have to guess.
+6. *(verified, no action)* **The `parent` scratch does not break the purity claim.**
+   `build.ts:64` is module-level state, but it is reinitialised over `[0, s.count)` at
+   `build.ts:117` and `find`/`union` only ever write indices reachable from `[0, n)`. I probed it
+   directly: build a 6-body world, build a 40-body chain to pollute the buffer, rebuild the
+   6-body world — bit-identical `count`/`islandOf`/`bodies`. The handoff's zero-allocation claim
+   also holds: the only `new Int32Array` sites are `createIslandSet`, `grow`, and the `parent`
+   regrow, all skipped at steady state.
+7. *(verified, no action)* **The sanctioned skip is backed by strong enough substitutes.**
+   `sleep.test.ts:257` is the only `it.skip`, its body is `expect(true).toBe(false)` so it cannot
+   rot into a false green if un-skipped carelessly, and the reason is a 6-line comment naming
+   `solver.md`. What it gives up is replaced by two real tests, not by a loosened one:
+   `build.test.ts:93` asserts the ten-box structure (one island, ascending members) and
+   `sleep.test.ts:235` asserts the sleep decision all-or-nothing on the same ten-box topology
+   with velocities supplied directly, pinned to the step *before* and the step *of* sleep. The
+   only thing not asserted is that the solver brings the stack to rest, which is precisely what
+   does not exist yet. The handoff is explicit about this under `## What is not done` and routes
+   it. Correct call.
+8. *(advisory, against the orchestrator)* **The handoff's `## Factory feedback` was already
+   actionable and has already been acted on** — `PROTOCOL.md` §4a and the rewritten `boundaries`
+   gate. Worth noting in `CHANGELOG.md` against this handoff per §7 if it is not there yet, since
+   the handoff's `boundaries:FAIL` line is now misleading to anyone reading the task file cold.
+
+**Blocking**: none.
+
+**Advisory**: findings 1-5 and 8. Finding 1 should land before `solver.md` starts, because the
+solver's results are a function of the island numbering and the one mutation that silently breaks
+it is the one a future reader is most likely to make.
+
+## Orchestrator note 2 — T006 — gate accepted, advisories routed
+
+**PASS accepted.** Note for anyone reading this file cold: the `boundaries:FAIL` in the *handoff*
+above is stale. It was a wave-concurrency artefact, the gate has since been rewritten
+(`factory/CHANGELOG.md`, "boundary gate semantics"), and the gatekeeper's re-run reads
+`GATE_RESULT PASS :: boundaries:PASS constraints:PASS unit:PASS`. The handoff's own analysis of
+why it was not attributable was correct and is what prompted PROTOCOL §4a.
+
+Advisories routed rather than absorbed:
+- Findings 1-3 → **D004, D005, D006**, assigned to **T010**, which I have widened to include
+  `test/core/islands/**` (test-only; the shipped islands code is correct and is excluded from
+  that task's boundary). D004 is sequenced **before** the solver task starts, per the gate's
+  recommendation — the solver's Gauss-Seidel order is a function of island numbering, and M20 is
+  the mutation a future reader is most likely to make.
+- Finding 4 → **D007**, and I declined the in-module hardening the gatekeeper was careful *not*
+  to ask for. It would move the contract's division of duty. Instead it becomes an
+  `invariant-engineer` oracle — *no body is ever asleep with non-zero velocity* — which catches
+  the bug wherever it originates rather than hiding a pipeline fault behind a local guard.
+- Finding 5 (self-edge listing) → one clarifying line owed to `islands.md`; noted, low priority.

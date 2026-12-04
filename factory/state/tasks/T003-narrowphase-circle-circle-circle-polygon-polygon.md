@@ -256,3 +256,224 @@ derivations are in each test file's header comment):
   contract and added `test/core/collide/exports.test.ts` to pin the surface and the arities, but
   a count that disagrees with the contract it points at costs an agent a read of both documents
   to work out which is authoritative, and in the worst case invents a sixth function.
+
+## Gate — attempt 1 — 2026-12-04T00:19:18Z
+
+**Verdict**: PASS
+
+**Scripts**: `node factory/gates/gate.mjs core-unit --task T003`
+
+```
+GATE_RESULT PASS :: boundaries:PASS constraints:PASS unit:PASS
+[PASS] boundaries (40ms) — 16 file(s) in boundary, 0 unowned, 0 forbidden
+[PASS] constraints (8ms) — clean: 23 core files, no banned deps, no DOM/entropy in core
+[PASS] unit (4434ms) — typecheck: PASS, tests: PASS, 24 files, 257 passed | 1 skipped
+```
+
+The tree is quiet (`git status` clean at `7f667e7`, all four wave-2 tasks handed off), so nothing
+here is unattributable. `boundaries` lists 17 files "claimed by another task" — all wave-2 peers'
+committed work, none of it reachable from `src/core/collide/**`.
+
+| # | Acceptance item | Result | Evidence |
+|---|---|---|---|
+| 1 | gate exits 0 | PASS | `GATE_RESULT PASS` above; re-run by me, not pasted from the handoff |
+| 2 | all contracted exports with exact signatures | PASS | `test/core/collide/exports.test.ts:13-34` pins the three modules' key sets and every arity (7/8/8/9/4). The surface is 4 pair functions + `collidePair` + `createManifold`/`resetManifold`/`COLLIDE`, which is what `collide.md` declares — see finding 5 on the brief's "five plus `collidePair`" |
+| 3 | ≥1 hand-computed-literal test per shape pair, cases named in the handoff | PASS | 9 cases claimed; I re-derived all 9 from the vertex/normal layout independently and every literal in the tests matches my arithmetic. Details in finding 1 |
+| 4 | `\|n\| = 1` and A→B for every pair type | PASS | `collide-pair.test.ts:107-108` two-sided `\|hypot-1\| < 1e-9` across all four pair types; `:88-92` fixes the direction per type. Also `circle-polygon.test.ts:137,191`, `polygon-polygon.test.ts:223,245`. See finding 3 for a weak duplicate |
+| 5 | `fid` stable across steps, distinct within a 2-point manifold | PASS | `polygon-polygon.test.ts:88-98` (three "steps" of a settling box, `toEqual` on both ids); `:77-86` distinctness + `< 1<<13`; `:232` distinctness over 100+ swept configs. Weakened — see finding 2 |
+| 6 | `false`, not NaN, for each degenerate case | PASS | concentric: `circle-circle.test.ts:73-80`, plus the 1e-300 sqrt-underflow case `:90-97`; centre exactly on a vertex: `circle-polygon.test.ts:117-124`; zero-length edge normal is unconstructible here — `makeShape` throws `RangeError` first (`src/core/shapes/shape.ts:122`, asserted at `test/core/foundation/shape.test.ts:139`), which is what `collide.md` specifies ("rejected at `makeShape` time") |
+| 7 | swapped `collidePair` is the same geometry with a flipped normal | PASS | `collide-pair.test.ts:87-122`, all four pair types, comparing sorted `(px, py, sep)` triples at 9 decimals and `rev.n ≈ -fwd.n` |
+
+**Residue findings**
+
+1. **The hand-derived cases are genuinely hand-derived.** I re-derived each from the box vertex
+   order `v0(-0.5,-0.5) v1(0.5,-0.5) v2(0.5,0.5) v3(-0.5,0.5)` and normals `n0(0,-1) n1(1,0)
+   n2(0,1) n3(-1,0)` without reading the implementation's output:
+   - circle–circle `(0,0)/(1.5,0)`, r=1: `sep = -0.5`, `t = 1 - 0.25 = 0.75`, point `(0.75,0)`,
+     `n = (1,0)`. Matches `circle-circle.test.ts:22-27`.
+   - circle–polygon face, c=(0,0.9) r=0.5: argmax is edge 2 at `s = 0.4`; `u1 = u2 = 0.5 > 0` so
+     face region; `half = 0.45`; point `(0,0.45)`; `fid = (2<<6)|0 = 128`. Matches `:40-46`.
+   - circle–polygon vertex, c=(0.75,0.75): edges 1 and 2 tie at `0.25`, `>` keeps `e=1`;
+     `u2 = -0.25 ≤ 0` so vertex region on `j=2`; `dist = 0.25√2`; `sep = -0.1464466`;
+     point `0.448223` — and the test writes that as `(0.5 + (0.75 - √½·0.5))/2`, i.e. the
+     mid-point of the vertex and the circle's surface, which is an *independent* formulation of
+     the point rather than a restatement of the code's `lx - nlx*half`. Matches `:66-74`.
+   - circle–polygon region boundary, c=(0.5,0.9): `u1` is exactly `0`, so `u1 <= 0` takes the
+     vertex branch on `v2`, and the vertex direction there *is* `(0,1)` — identical `sep` and
+     point to the face case, only the tag differs (`fid = 129`). The continuity claim is real and
+     the test asserts it. Matches `:90-96`.
+   - circle–polygon centre inside, c=(0.1,0) r=0.2: separations `-0.4 / -0.6 / -0.5 / -0.5`,
+     argmax edge 1, `sep = -0.6`, point `(0.2,0)`, `fid = 64`. Matches `:106-112`.
+   - polygon–polygon face–face, A(0,0) B(0,0.8): `sepA = sepB = 0.3 - 0.5` *bit-exactly*; bias
+     keeps A; ref edge 2, incident edge 0; neither endpoint clips (`d1 = 0` and `d0 = 0` on the
+     two side planes, both inclusive); points `(∓0.5, 0.4)`, `fid` 128/129. Matches `:52-60,81-82`.
+   - polygon–polygon 45° corner, `cy = 0.4 + √½`: B's bottom vertex is `v0` at world `(0,0.4)`;
+     `sepA = -0.1`, `sepB = -0.42426` (I get `-0.4242641`, the handoff's `-0.4243`); A is the
+     reference; `p1` clips at `f = 0.29289` to exactly `(0.5, 0.9)`, whose `s = 0.4 > 0.04` and is
+     dropped; `count = 1` at `(0,0.45)`, `fid = 128`. Matches `:105-115`.
+   - polygon–polygon clip, WIDE(2x1) + BOX at (0.8,0.9): incident span `[0.3,1.3]` clips to
+     `[0.3,1.0]` at `f = 0.3`, both `sep = -0.1` at `y = 0.45`. Matches `:124-132`.
+   - polygon–polygon triangle: centroid `(0,1/3)`, base at local `y = -1/3`, so world base
+     `y = 0.45`, `sep = -0.05`, points `(±0.5, 0.475)`. Matches `:138-148`.
+
+   No literal in any of the nine was copied from implementation output — several are expressed in
+   a form the code does not compute (the vertex-region mid-point, the `0.4·θ²` bias band).
+
+2. **Mutation sweep: 32 valid single-point defects, 25 killed, 7 survived.** Scratch copy at
+   `…/scratchpad/mut`, verified byte-identical to `src/` by `diff -r` before and after; only
+   `test/core/collide/**` was run. Two of my first-batch mutants were harness artifacts, not
+   results: `M11` patched the `fid` formula inside a doc comment rather than the code (re-run
+   correctly as `M11b`: KILLED, 9 failures) and `M22` failed to match on indentation (re-run as
+   `M22b`: KILLED). Killed, with the first failing test named:
+
+   | | mutant | killed by |
+   |---|---|---|
+   | M01 | circle–circle normal flipped B→A | `two unit circles 1.5 apart` (6 fail) |
+   | M02 | `sep` sign flipped (penetration positive) | same (8 fail) |
+   | M03 | contact point on A's surface, not mid-way | same (4 fail) |
+   | M04 | concentric guard removed | `returns false for exactly concentric circles` |
+   | M05 | circle–circle margin early-out removed | `returns false just past the margin` |
+   | M06 | **`REF_BIAS = 0`** | `keeps A as the reference while B leads by less than 0.1 * linearSlop` |
+   | M07 | bias flipped towards B | `has distinct feature ids…` (4 fail) |
+   | M08 | polygon–polygon normal flipped | `is a 2-point manifold with n = (0,1)…` (8 fail) |
+   | M10 | `fid` `refIsB` bit dropped | `describes the same geometry with the normal flipped and refIsB set` |
+   | M11b | `fid` shift 6→5 | `circle above a box face` (9 fail) |
+   | M13 | per-point margin filter removed | `is a 1-point manifold: the second clipped point is past the margin` |
+   | M14 | circle–polygon vertex region removed | `circle off a box corner` (4 fail) |
+   | M15 | on-vertex degenerate guard removed | `returns false with the centre exactly on a vertex` |
+   | M16 | circle–polygon `refIsB` flip removed | `circle/polygon: the circle is A…` (4 fail) |
+   | M17 | circle–polygon point on polygon surface | `circle above a box face` (6 fail) |
+   | M18 | face/vertex tag dropped from `fid` | `circle off a box corner` (2 fail) |
+   | M20 | incident face most parallel, not anti-parallel | 13 fail |
+   | M21 | SAT support max instead of min | 13 fail |
+   | M22b | polygon point left on the incident surface | `reads the angle columns…` (6 fail) |
+   | M25 | circle–circle `fid` constant 1 | `two unit circles 1.5 apart` |
+   | M26 | `fid` `refEdge` → constant 0 | `has distinct feature ids…` |
+   | M28 | circle–polygon `refFeature` → constant 0 | `circle above a box face` (6 fail) |
+   | M29 | reference edge direction `t` flipped | 13 fail |
+   | M31 | `sep` stored negated | 9 fail |
+   | M32 | `collidePair` reject always fires | 9 fail |
+
+   The four defects the brief named specifically — flipped normal, bias disabled, broken `fid`
+   packing, margin early-out removed — are all caught, except as noted in finding 2a below.
+
+   **2a. The one survivor that matters: `M09` — the incident half of `fid` built from array order
+   instead of the vertex index survives all 53 tests.** This is precisely what the contract
+   forbids ("never from a counter, a hash of floats, or array order"). Replacing
+   `packFid(refIsB, refEdge, ie)` / `(…, ie2)` at `src/core/collide/narrowphase.ts:334,341` with
+   `packFid(refIsB, refEdge, c)` — the output slot counter — is invisible, because every
+   `fid`-asserting test is a configuration where `ie = 0, ie2 = 1`, which the counter reproduces
+   exactly (`:81-82`, `:115`, `:148`). The implementation is correct; the tests cannot tell.
+   It is not an equivalent mutant — I found concrete counterexamples by sweep (400 A-angles ×
+   40 B-angles × 30 offsets, unit boxes, `by = 0.85`), all 1-point manifolds whose surviving
+   point is the *second* incident endpoint:
+
+   ```
+   aang=0.00000 bang=0.31416 b=(0.890,0.85)  fid=4290 = (1<<12)|(2<<6)|2   incident vertex 2
+   aang=0.00000 bang=0.47124 b=(-1.000,0.85) fid=4099 = (1<<12)|(3<<6)|3   incident vertex 3
+   ```
+
+   A counter would report incident `0` for both. The failure mode is the exact one `fid` exists to
+   prevent: as a rocking box drops from a 2-point to a 1-point manifold, the id of the surviving
+   point would change and warm starting would reset. Not blocking — the shipped code is right —
+   but the regression test for the engine's most load-bearing packing rule is missing, and a
+   future "simplification" to `c` would pass the suite. **A test at one of the configurations
+   above, asserting `m.fid[0] & 63` equals the incident vertex index, closes it.**
+
+   **2b. `M19` — `collidePair`'s bounding-circle reject losing `+ MARGIN` survives**
+   (`narrowphase.ts:366`). Verified behaviourally different, not equivalent: two r=0.5 circles at
+   `(0,0)` and `(1.02,0)` give `collidePair = true, sep = 0.02` today and `false` with the margin
+   dropped, because `reach` falls from 1.04 to 1.00. Every `collidePair` test is either deeply
+   overlapping or 40 m apart, so the pair-level speculative band is untested — and ADR-010's
+   anti-tunnelling rests on that band existing. One assertion closes it.
+
+   **2c. `M24` — removing `m.count = 0` from `collidePair`'s reject path survives**
+   (`narrowphase.ts:368`). The handoff claims "every `false` path sets `m.count = 0` … so a caller
+   that ignores the return value cannot read a stale manifold as live". The claim is true of the
+   code but untested: `collide-pair.test.ts:31-34` asserts `m.count === 0` on a *fresh* manifold,
+   where the assertion is vacuous. Low severity (the contract's callers check the return value).
+
+   **2d. `M27` — removing the "both endpoints outside the side plane" rejection survives**
+   (`narrowphase.ts:296`). Without it the clip extrapolates (`f` outside `[0,1]`) and emits points
+   off the end of the incident edge, undetected. Reachability measured over 1,115,904
+   box/box, box/thin and thin/thin configurations whose independent SAT separation is within the
+   margin on every axis: the rejection fires 216 times (104 on the first side plane, 112 on the
+   second). See finding 4 for the behavioural consequence.
+
+   **Survivors I classify as equivalent, not coverage gaps:**
+   - `M12` (polygon–polygon `sepA > MARGIN` early-out removed, `:236`) is **provably
+     performance-only**. For any clipped point, `s ≥ sepA`, because a clipped endpoint is a convex
+     combination of two incident vertices and `sepA` is the minimum projection over all of them;
+     so `sepA > MARGIN` implies both per-point filters reject and `c = 0`. And `refIsB` would
+     require `sepB > sepA > MARGIN`, which the still-present second early-out catches. The
+     early-out cannot change a result, only the work done.
+   - `M23` (circle–polygon face argmax tie resolving to the higher index, `:107`) is equivalent
+     on the tie that matters: in a vertex region the two tying edges collapse onto the same vertex
+     feature, which is what `## Traps` claims and what I confirmed for c=(0.75,0.75) — `e` becomes
+     2, `u1 = -0.25 ≤ 0`, `first = true`, `feature = 2`, identical output. It differs only for a
+     circle centred exactly at a box's centre, where the answer is arbitrary either way.
+   - `M30` (the `maxSep < 0` centre-inside branch disabled, `:115`) is a defensive guard. Over 451
+     interior sample points across a box, a 3x0.1 plank, a flat triangle and a flat trapezoid,
+     **zero** project outside the argmax face's span, so the `else` branch's face sub-case
+     reproduces the result exactly. Keep the guard (if it were ever reached, the vertex branch
+     would return an inward normal), but it is not testable with convex 2D shapes I could find.
+
+3. **`circle-circle.test.ts:46` is a one-sided unit-length assertion.**
+   `expect(Math.hypot(m.nx, m.ny) - 1).toBeLessThan(1e-9)` passes for *any* normal shorter than
+   unit, including `(0,0)`. The missing `Math.abs` is present everywhere else
+   (`circle-polygon.test.ts:137,191`, `polygon-polygon.test.ts:223`, `collide-pair.test.ts:107`).
+   Not blocking: `collide-pair.test.ts:107-108` covers circle–circle two-sidedly through the
+   dispatch, and `:22-23` pins `nx` to exactly 1 in the hand case. Advisory.
+
+4. **Contract fidelity — one deviation worth recording, not blocking.** `collide.md` says the
+   function "returns `false` when every candidate separation exceeds the margin"; the clip-based
+   implementation can also return `false` for a pair whose SAT separation is *within* the margin
+   on every axis, when the incident edge lies entirely off the end of the reference face's span
+   (finding 2d: 216 of 1,115,904 in-margin configurations). I checked whether this can drop a real
+   overlap: over **1,057,433 genuinely penetrating configurations** (`max(sepA, sepB) < 0`),
+   **zero** returned `false`. So the deviation is confined to speculative, corner-glancing
+   contacts — a small weakening of ADR-010's margin, never a missed touch. It is inherent to
+   clip-based manifold generation (Box2D behaves the same) and the handoff does not claim
+   otherwise, but it is also not mentioned anywhere, and a later agent debugging "why did this
+   speculative contact not appear" would have to rediscover it.
+
+5. **The acceptance list's item 2 is wrong, and that is the orchestrator's cost, not the
+   specialist's.** The brief says "All five exported collide functions plus `collidePair`" = six;
+   `collide.md` declares four pair functions plus `collidePair` = five. The handoff flagged this
+   under `## Factory feedback` and built to the contract, which is the right call. Item 2 is
+   marked PASS against the contract. A specialist who had believed the brief would have invented a
+   sixth function to satisfy an unfalsifiable item.
+
+6. **Handoff honesty: verified, no overclaims found.** Spot-checked claims against the code and my
+   own measurements: the exact `sepA == sepB` bit-tie on axis-aligned boxes (confirmed), the
+   `-0.4243` figure for B's best face in the 45° case (I get `-0.4242641`), `0.04` not being a
+   representable double so "exactly at the margin" is untestable (confirmed —
+   `1.04 - 1 = 0.040000000000000036`), `fid` packing as stated, zero allocation after module load
+   (two module `Float64Array(64)` scratch buffers at `:185-186`, sized to `makeShape`'s real cap
+   of 64 at `src/core/shapes/shape.ts:27`, and two module scalars). `## What is not done` is
+   accurate and the three omissions are all contract-sanctioned (`raycast.ts` is MAY tier, no
+   `index.ts` is declared, angular tunnelling is ADR-010's). The `## Traps` section is the most
+   valuable artefact on this task file.
+
+**Blocking**: none.
+
+**Advisory**
+
+- **Promote to `factory/state/TRAPS.md`** (the invariant-engineer and `solver-surgeon` both need
+  these and they will otherwise die here): the `-0`-on-axis-aligned-normals consequence for
+  `toEqual(0)`; contact points are **mid-way between the two surfaces, not on A's surface** (a
+  solver assuming A's surface is off by `sep/2`); `findMaxSeparation` is non-reentrant through
+  module scalars; the circle's `fid` half is a region tag and the polygon's half is an edge index
+  in a face region but a **vertex** index in a vertex region; a `false` return means the pair is
+  not solved at all for that sub-step.
+- **Close the three coverage gaps (2a, 2b, 2c) in a follow-up**, ideally as oracle work rather
+  than by re-opening T003: an incident-vertex-index assertion at one of the `M09` configurations
+  above, a `collidePair` speculative-band assertion at `(0,0)/(1.02,0)`, and a stale-manifold
+  assertion that pre-loads `m.count = 2` before the reject. 2a is the one worth doing — it is the
+  regression test for the contract's most load-bearing rule.
+- Add `Math.abs` to `circle-circle.test.ts:46` (finding 3).
+- `circle-polygon.test.ts:168` is named "the highest legal feature index" but a 64-gon at angle 0
+  puts its top face at edge 15 or 16, not 63. The 13-bit budget assertion is still valid; the name
+  overclaims. Rotating the n-gon so edge 63 is the contact face would make it do what it says.
+- Record finding 4 in `STATUS.md` alongside the angular-tunnelling limitation, since both are
+  stated weakenings of ADR-010 rather than silent ones.
