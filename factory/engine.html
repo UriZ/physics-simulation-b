@@ -85,6 +85,14 @@
   .f-n { font-family:Archivo,sans-serif; font-size:11.5px; fill:var(--ink); }
   .f-lab { font-family:Archivo,sans-serif; font-size:11px; fill:var(--muted); }
   .f-val { font-family:var(--mono); font-size:12px; fill:var(--ink); }
+  .m-box { fill:var(--panel); stroke:var(--rule); stroke-width:1.25; }
+  .m-box.m-hl { stroke:var(--accent); stroke-width:2; }
+  .m-n { font-family:var(--mono); font-size:13px; font-weight:500; fill:var(--ink); }
+  .m-loc { font-family:var(--mono); font-size:10px; fill:var(--muted); opacity:0.7; }
+  .m-d { font-family:Archivo,sans-serif; font-size:11px; fill:var(--muted); }
+  .m-cap { font-family:Archivo,sans-serif; font-weight:700; font-size:10px; fill:var(--muted);
+           letter-spacing:0.1em; }
+  .m-dep { fill:none; stroke:var(--muted); stroke-width:1; stroke-dasharray:3 3; }
   .f-acc { fill:var(--accent); } .f-bad { fill:var(--stop); } .f-dim { fill:var(--muted); }
   table { border-collapse:collapse; width:100%; min-width:0; font-size:0.875rem;
     background:var(--panel); }
@@ -180,10 +188,80 @@
       <span>&ldquo;These two started touching&rdquo;, &ldquo;this one entered the goal&rdquo;,
       &ldquo;the score went up&rdquo;. The app listens if it wants to.</span></p></div>
   </dl>
-  <p>Inside, that work is divided among a handful of specialised parts &mdash; one that finds
-  likely collisions cheaply, one that works out exact contacts, one that does the pushing, one
-  for springs and hinges, one for wind and gravity wells, one that spots groups which have
-  stopped moving so they can be skipped entirely.</p>
+  <p>Inside, that work is split across <strong>eleven modules</strong>. Each one is allowed to use
+  only the modules below it &mdash; so nothing can call back upwards, and the whole engine can be
+  understood from the bottom up.</p>
+</div></section>
+
+<div class="band"><figure>
+  <div class="scroller">
+      <svg viewBox="0 0 940 470" role="img" aria-label="The eleven modules of the engine, layered by what depends on what">
+      <title>Engine modules</title>
+      <text class="m-cap" x="10" y="20">EACH LAYER USES ONLY THE ONES BELOW IT</text>
+      <text class="m-cap" x="886" y="20" text-anchor="end">LINES</text>
+      <rect class="m-box" x="10" y="34" width="876" height="57" rx="1"/>
+      <text class="m-n" x="22" y="57">world</text>
+      <text class="m-loc" x="874" y="57" text-anchor="end">2646</text>
+      <text class="m-d" x="22" y="76">runs the step in order, fires events, saves & loads</text>
+      <rect class="m-box m-hl" x="10" y="103" width="876" height="57" rx="1"/>
+      <text class="m-n" x="22" y="126">solver</text>
+      <text class="m-loc" x="874" y="126" text-anchor="end">739</text>
+      <text class="m-d" x="22" y="145">works out and applies every push</text>
+      <rect class="m-box" x="10" y="172" width="137" height="72" rx="1"/>
+      <text class="m-n" x="22" y="195">broadphase</text>
+      <text class="m-loc" x="135" y="195" text-anchor="end">281</text>
+      <text class="m-d" x="22" y="214">which pairs are</text>
+      <text class="m-d" x="22" y="229">worth checking</text>
+      <rect class="m-box" x="157" y="172" width="137" height="72" rx="1"/>
+      <text class="m-n" x="169" y="195">collide</text>
+      <text class="m-loc" x="282" y="195" text-anchor="end">430</text>
+      <text class="m-d" x="169" y="214">exactly where two</text>
+      <text class="m-d" x="169" y="229">shapes touch</text>
+      <rect class="m-box" x="304" y="172" width="137" height="72" rx="1"/>
+      <text class="m-n" x="316" y="195">islands</text>
+      <text class="m-loc" x="429" y="195" text-anchor="end">313</text>
+      <text class="m-d" x="316" y="214">groups, and who</text>
+      <text class="m-d" x="316" y="229">is asleep</text>
+      <rect class="m-box" x="451" y="172" width="137" height="72" rx="1"/>
+      <text class="m-n" x="463" y="195">joints</text>
+      <text class="m-loc" x="576" y="195" text-anchor="end">752</text>
+      <text class="m-d" x="463" y="214">springs, rods</text>
+      <text class="m-d" x="463" y="229">and hinges</text>
+      <rect class="m-box" x="598" y="172" width="137" height="72" rx="1"/>
+      <text class="m-n" x="610" y="195">fields</text>
+      <text class="m-loc" x="723" y="195" text-anchor="end">248</text>
+      <text class="m-d" x="610" y="214">gravity wells,</text>
+      <text class="m-d" x="610" y="229">wind, drag</text>
+      <rect class="m-box" x="745" y="172" width="137" height="72" rx="1"/>
+      <text class="m-n" x="757" y="195">rules</text>
+      <text class="m-loc" x="870" y="195" text-anchor="end">323</text>
+      <text class="m-d" x="757" y="214">when X hits Y,</text>
+      <text class="m-d" x="757" y="229">then&hellip;</text>
+      <rect class="m-box" x="10" y="256" width="876" height="57" rx="1"/>
+      <text class="m-n" x="22" y="279">bodies</text>
+      <text class="m-loc" x="874" y="279" text-anchor="end">418</text>
+      <text class="m-d" x="22" y="298">the arrays: position, speed, shape, mass</text>
+      <rect class="m-box" x="10" y="325" width="433" height="72" rx="1"/>
+      <text class="m-n" x="22" y="348">math</text>
+      <text class="m-loc" x="431" y="348" text-anchor="end">121</text>
+      <text class="m-d" x="22" y="367">vectors, rotation,</text>
+      <text class="m-d" x="22" y="382">the seeded random</text>
+      <rect class="m-box" x="453" y="325" width="433" height="72" rx="1"/>
+      <text class="m-n" x="465" y="348">shapes</text>
+      <text class="m-loc" x="874" y="348" text-anchor="end">223</text>
+      <text class="m-d" x="465" y="367">circles, polygons,</text>
+      <text class="m-d" x="465" y="382">mass properties</text>
+      <path class="m-dep" d="M912 40 L912 387"/>
+      <path d="M912 397 l-5 -10 h10 z" fill="var(--muted)"/>
+      <text class="m-cap" x="906" y="218.5" text-anchor="middle" transform="rotate(-90 906 218.5)">DEPENDS ON</text>
+      </svg>
+  </div>
+  <figcaption>Eleven modules. The outlined one, <code>solver</code>, does all the pushing.</figcaption>
+</figure></div>
+
+<section><div class="wrap">
+  <p><code>world</code> is the only module that knows the order of the five steps. Everything
+  below it is a specialist that answers one question and holds no opinion about when it is asked.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -365,7 +443,7 @@
       <rect class="f-box" x="10" y="424" width="196" height="64" rx="1"/>
       <text class="f-num" x="26" y="450">4</text>
       <text class="f-ttl" x="46" y="450">SOLVE</text>
-      <text class="f-d" x="226" y="446">the ground must cancel that fall: <tspan class='f-acc'>push of 5.0685 N&middot;s upward</tspan> = 1 kg &times; 5.0685 m/s</text>
+      <text class="f-d" x="226" y="446">the <tspan class='f-acc'>solver</tspan> cancels the fall with a <tspan class='f-acc'>5.0685 N&middot;s impulse</tspan>, applied to both bodies at once</text>
       <text class="f-lab" x="930" y="446" text-anchor="end">stopped</text>
       <text class="f-val" x="930" y="464" text-anchor="end">0.0000 m/s&nbsp;&nbsp;y 0.23288</text>
       <path class="f-flow" d="M108 488 L108 502"/>
@@ -386,14 +464,38 @@
   is not a bug &mdash; it is unavoidable. Time moves in jumps, and in the previous jump the ball
   travelled 8 cm. It was above the ground at the start of that jump and below it at the end. The
   engine never sees the moment of contact; it sees the overlap afterwards and fixes it.</p>
-  <p><strong>The push is exactly 5.0685 N&middot;s, which is 1 kg &times; 5.0685 m/s.</strong> The
-  ground works out precisely the push needed to cancel the fall, and no more. Had the ball been
-  bouncy, the push would have been larger &mdash; enough to reverse the speed rather than just
-  remove it.</p>
+  <p><strong>The push is exactly 5.0685 N&middot;s, which is 1 kg &times; 5.0685 m/s</strong>
+  &mdash; precisely enough to cancel the fall and no more. Had the ball been bouncy, the push
+  would have been larger: enough to reverse the speed rather than just remove it.</p>
   <p>Then pass 5 nudges it up 0.6 cm, chipping away at the overlap. It does not jump straight to
   the correct height, because snapping objects into place injects energy and makes stacks jitter.
   Over the next few frames the ball settles to its resting height and <strong>the whole thing
   goes to sleep</strong>, costing nothing until something disturbs it.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>So who actually pushes back?</h2>
+  <p>Not the ground. <strong>There is nothing in the code called &ldquo;the ground&rdquo;</strong>
+  &mdash; it is row 0 in those arrays, with a flag saying it never moves. It holds no code and
+  calculates nothing. And not the game loop either: the loop&rsquo;s only job is to call
+  <em>&ldquo;advance one step&rdquo;</em> sixty times a second. It has no idea a ball exists.</p>
+  <p><strong>The solver does it.</strong> One loop, over the list of contacts. For each contact it
+  asks one question &mdash; <em>how fast are these two closing on each other, along the direction
+  they touch?</em> &mdash; and computes the single number that makes that speed zero. Then it adds
+  that number to one body&rsquo;s speed and subtracts it from the other&rsquo;s.</p>
+  <p>Two consequences fall out of that, rather than being programmed:</p>
+  <ul>
+    <li><strong>Equal and opposite is not a rule in the code.</strong> It is what adding and
+    subtracting the same number means. Newton&rsquo;s third law is the shape of the loop.</li>
+    <li><strong>The ground doesn&rsquo;t move because of division, not an exception.</strong>
+    A push changes speed by <em>impulse &divide; mass</em>. The engine stores that as a
+    multiplication by <code>1/mass</code>, and for anything static it stores <code>0</code> there.
+    The ground receives its half of every push and multiplies it by zero. The solver never checks
+    whether something is static &mdash; there is no <code>if</code> for it.</li>
+  </ul>
+  <p>So the chain is: <strong>the loop</strong> says when, <strong>collide</strong> says where and
+  how deep, <strong>the solver</strong> decides how hard, and <strong>bodies</strong> is where the
+  numbers land. The ball and the ground are both just rows being written to.</p>
 </div></section>
 
 <section><div class="wrap">
