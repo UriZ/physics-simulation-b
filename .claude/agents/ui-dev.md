@@ -61,5 +61,13 @@ a thousand-step catch-up spike.
 ## Tests
 
 Component and logic tests under `test/app/`: camera round-trip, scene-file parsing and validation,
-tool state machine, inspector round-trip through the core API, keyboard mapping. Anything that needs
-a real browser belongs to `browser-qa` — do not write browser automation yourself.
+tool state machine, inspector round-trip through the core API, keyboard mapping.
+
+**The committed browser suite in `test/browser/` belongs to `browser-qa` — do not add to it.** But
+**throwaway verification scripts in your scratchpad are expected, not merely permitted**: drive a
+real browser while you build. The earlier wording here said "do not write browser automation
+yourself" and nearly cost two shipped defects, because the two most expensive bugs in this role's
+first task — a canvas silently stuck at its intrinsic 300x150, and a zoom-dependent pick slop
+selecting the body *above* the click — are invisible to every assertion that only talks to
+`window.__sim`, and to every unit test. Find them yourself; let `browser-qa` own the regression
+tests that stop them coming back.

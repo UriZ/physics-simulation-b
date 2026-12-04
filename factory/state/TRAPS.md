@@ -380,3 +380,44 @@ verified — reproduce it before you build on it.
   (`4/60`). **Correction to the T017 entry above**, which stated it as an upper bound of "one
   sub-step of travel" — true but weaker than the fact. Anything reasoning about this should use
   the identity and read the scene's own `fixedTimeStep` rather than assuming 1/60.
+
+## From the application, traps (T015) — the favicon one affects the `browser` gate directly
+
+- **Chrome requests `/favicon.ico` unprompted and a 404 on it IS a `console.error`.** It was the
+  only console error in an otherwise clean session, it has nothing to do with the app, and the
+  `browser` gate counts it against §7.3. An inline `data:` URI favicon in `index.html` answers the
+  request with no network round trip. Anyone shipping a page under that gate needs this.
+- **`position: absolute; inset: 0` does not resize a canvas.** A canvas is a *replaced* element, so
+  with `left`/`right` both 0 and `width: auto`, CSS resolves the width to the **intrinsic 300x150**
+  rather than to the containing block. T015's canvas drew into the top-left sixth of the viewport
+  for its entire first implementation — and it is nearly undetectable, because `worldToScreen`,
+  `screenToWorld`, the render transform and the pointer mapping were all perfectly consistent
+  *with each other* at 300x150, every round-trip test passed, and the performance numbers looked
+  excellent because the canvas was tiny. **`width: 100%; height: 100%` is mandatory.** The symptom
+  to watch for is `canvas().getBoundingClientRect()` returning exactly 300x150.
+- **A screen-space pick slop must not be applied in one pass.** `PICK_SLOP_PX = 4` is 0.31 m at
+  13 px/m, larger than half of `02-stack`'s 0.5 m boxes — so clicking the exact centre of a box
+  selected the box *above* it (matched on slop, topmost wins) while the hook reported the correct
+  pixel. Fix: an exact-containment pass over all bodies first, slop only as a fallback. **Any hit
+  test with a zoom-dependent tolerance has this bug.**
+- **An unclamped soft joint to the cursor is a catapult, not a drag.** §2's `distance` joint has no
+  `maxForce` (Box2D's mouse joint caps it at a multiple of mass), and a soft spring's impulse is
+  proportional to its error — so a cursor 20 m away produced **4.85 m of travel in one sub-step
+  (~290 m/s)** and passed through a static wall. Clamp the **target** to a fixed distance from the
+  grab point: it bounds the error and therefore the speed while leaving the whole constraint in the
+  solver. At `DRAG_MAX_PULL = 0.35 m` the drag still stops dead against walls 1 m, 0.3 m, 0.1 m and
+  even 0.05 m thick.
+- **`diagnostics()` is a cursorless read** — it returns the world's entire accumulated list on
+  every call, by design, so no reader can consume another's messages. Draining it naively per frame
+  turns one bad scene entry into a status line that never stops scrolling. The cursor belongs to
+  the caller and must reset when the world is replaced.
+- **`BodyEdit` cannot *clear* a per-body material override.** `editBody` tests
+  `edit.density !== undefined`, so `undefined` means "leave it alone". Since `resolveMaterial` is
+  per field with the body override first, **a body carrying an explicit `friction` is immune to a
+  `setMaterial` rule and to a name-only material change from the inspector.** Accepting `null` as
+  "remove this override" would fix both. T015's workaround: create tools write a material *name*
+  only (so rules can still address the body) and the inspector writes name *and* numbers (so the
+  edit visibly takes effect).
+- **A `-0` turns up immediately in UI arithmetic** too — `0 * strength` for an axis-aligned
+  normalised drag direction. `toEqual({ x: -0 })` and `toEqual({ x: 0 })` are different
+  assertions.

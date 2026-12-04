@@ -322,3 +322,35 @@ single thing I would change about the factory, with the evidence.
 
 Mitigation shipped instead: the check above in §4a, and the trap in `TRAPS.md` where every
 specialist reads it before starting.
+
+## 2026-12-04 — two brief-authoring defects, both found by `ui-dev`
+**Prompted by**: T015's `## Factory feedback`, which is the sharpest of the run.
+
+**1. A brief cited a spec section as scope while its boundary excluded a MUST in that section.**
+T015's brief said "`SPEC.md` §5 and §7 in full are your specification". §5 MUST includes the
+`README.md`; its `allowed:` globs were `src/app/**`, `index.html`, `test/app/**`. So I asked a
+specialist to satisfy a requirement it could not touch, and its own Acceptance list did not mention
+the file either. The only reason that is not a silent gap in the deliverable is that §1.6 made the
+agent go hunting for one and report it.
+
+`PROTOCOL.md` now carries the rule: **a brief citing a spec section owns every MUST in it** —
+widen the boundary, or name the exclusions and their owner. Both halves are the orchestrator's
+job; a specialist cannot be expected to notice that its scope and its boundary disagree.
+
+**2. "Do not write browser automation yourself" was too broad and nearly cost two shipped
+defects.** I wrote that line into the `ui-dev` role definition to keep the committed browser suite
+in one place. The effect was to discourage the only activity that could find the two most expensive
+bugs in the task: a canvas silently stuck at its intrinsic 300x150 (invisible, because the camera,
+the hook, the pointer mapping and every round-trip test were all perfectly consistent *with each
+other* at that size — and the performance numbers looked wonderful because the canvas was tiny),
+and a zoom-dependent pick slop that selected the body *above* the click while the hook reported the
+correct pixel. Neither is reachable by any assertion that only talks to `window.__sim`.
+
+It did the right thing anyway — throwaway Playwright scripts in its scratchpad — and then told me
+the rule had nearly stopped it. The role definition now says: the *committed* suite belongs to
+`browser-qa`; throwaway verification in a real browser is **expected**, not merely permitted.
+
+Both are the same authoring mistake: I wrote a boundary to keep ownership clean and did not check
+what it made impossible. The boundary mechanism is still right — it is why four agents could write
+in parallel all day without a collision — but a boundary is a statement about who owns a file, and
+I kept letting it become a statement about what work may happen.

@@ -246,3 +246,17 @@ a moving body.
 either `contacts()` or `contactCount` will fail for a correct engine. The touching set is the thing
 that persists across sleep, and it is not reachable from §2 — the event bus is the only way to
 observe it, which is what my mirror is for.
+
+**Dev-server verification (closing a gap in my own evidence).** Everything above was measured
+against the production bundle via `vite preview`. §7.1 requires the hook in the dev server *as
+well*, and `import.meta.glob` resolves completely differently there — lazy module requests rather
+than pre-built chunks — so "it works in the bundle" was not evidence for half of that acceptance
+criterion. Re-ran the §7 contract against `npm run dev` on :5173:
+
+- hook complete (0 of 14 members missing, `version === 1`), canvas 970x723, round-trip error 2.2e-15
+- all eight scenes load from `scene-menu`: 2, 11, 7, 2, 5, 5, 15, 303 bodies
+- `?scene=02-stack` loads 11 bodies
+- drag `box0` out of the 10-box stack: max **0.0931 m per sub-step (5.6 m/s)**, **9/9** boxes
+  pushed over — identical to the production figure, as it should be
+- all three overlay layers toggled, `loadScene(null)` and `loadScene({version: 3})` survived
+- **0 `console.error`, 0 uncaught, 0 failed network requests** (the inline favicon covers dev too)

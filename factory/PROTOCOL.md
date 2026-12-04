@@ -39,6 +39,19 @@ interface-heavy work).
 ## Gate — ... (appended by the gatekeeper)
 ```
 
+### A brief that cites a spec section owns every MUST in it
+
+Added after T015. Its brief quoted `SPEC.md` §5 as its scope, and §5 MUST includes
+"a `README.md` with: how to run it, a short architecture overview, and the status of every
+MUST/SHOULD item" — a file its `allowed:` globs excluded entirely. So the brief asked a specialist
+to satisfy a requirement it was structurally unable to touch, and the only reason that did not
+become a silent gap is that §1.6 made it go looking for one.
+
+**Rule: a brief that cites a spec section as scope must either widen the boundary to cover every
+MUST in that section, or name the excluded ones explicitly and say who owns them.** The
+orchestrator writes both halves; a specialist cannot be expected to notice that its scope and its
+boundary disagree.
+
 ### Rules about task files
 
 - The **orchestrator** is the only writer of frontmatter. Agents never change `status`, `owner`,
