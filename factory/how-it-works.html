@@ -449,6 +449,64 @@
   <div class="band">
     <figure>
       <div class="scroller">
+        <svg viewBox="0 0 968 300" role="img" aria-label="The ten roles, grouped by what they do">
+        <title>The ten roles</title>
+        <rect class="d-box" x="374" y="14" width="220" height="44" rx="1"/>
+        <text class="d-ttl" x="484" y="34" text-anchor="middle">coordinator</text>
+        <text class="d-sub" x="484" y="49" text-anchor="middle">splits up the work</text>
+        <path class="d-rule" d="M484 58 L484 74 M40 74 L928 74"/>
+        <path class="d-rule" d="M108 74 L108 86"/>
+        <text class="d-lbl t-accent" x="108" y="100" text-anchor="middle" style="letter-spacing:.14em">PLAN</text>
+        <rect class="d-box" x="20" y="112" width="176" height="42" rx="1"/>
+        <text class="d-chip" x="30" y="130">core-architect</text>
+        <text class="d-sub" x="30" y="144">designs the module seams</text>
+        <path class="d-rule" d="M296 74 L296 86"/>
+        <text class="d-lbl t-accent" x="296" y="100" text-anchor="middle" style="letter-spacing:.14em">BUILD</text>
+        <rect class="d-box" x="208" y="112" width="176" height="42" rx="1"/>
+        <text class="d-chip" x="218" y="130">physics-dev</text>
+        <text class="d-sub" x="218" y="144">the physics engine</text>
+        <rect class="d-box" x="208" y="162" width="176" height="42" rx="1"/>
+        <text class="d-chip" x="218" y="180">ui-dev</text>
+        <text class="d-sub" x="218" y="194">the app and its controls</text>
+        <rect class="d-box" x="208" y="212" width="176" height="42" rx="1"/>
+        <text class="d-chip" x="218" y="230">scene-author</text>
+        <text class="d-sub" x="218" y="244">the eight demo scenes</text>
+        <path class="d-rule" d="M484 74 L484 86"/>
+        <text class="d-lbl t-accent" x="484" y="100" text-anchor="middle" style="letter-spacing:.14em">TEST</text>
+        <rect class="d-box" x="396" y="112" width="176" height="54" rx="1"/>
+        <text class="d-chip" x="406" y="130">invariant-engineer</text>
+        <text class="d-sub" x="406" y="144">the physics tests</text>
+        <text class="d-lbl t-fail" x="406" y="158">&times; cannot change the code</text>
+        <rect class="d-box" x="396" y="174" width="176" height="54" rx="1"/>
+        <text class="d-chip" x="406" y="192">browser-qa</text>
+        <text class="d-sub" x="406" y="206">drives the real browser</text>
+        <text class="d-lbl t-fail" x="406" y="220">&times; reports, never fixes</text>
+        <path class="d-rule" d="M672 74 L672 86"/>
+        <text class="d-lbl t-accent" x="672" y="100" text-anchor="middle" style="letter-spacing:.14em">FIX</text>
+        <rect class="d-box" x="584" y="112" width="176" height="54" rx="1"/>
+        <text class="d-chip" x="594" y="130">solver-surgeon</text>
+        <text class="d-sub" x="594" y="144">tunes the engine</text>
+        <text class="d-lbl t-fail" x="594" y="158">&times; cannot change the tests</text>
+        <path class="d-rule" d="M860 74 L860 86"/>
+        <text class="d-lbl t-accent" x="860" y="100" text-anchor="middle" style="letter-spacing:.14em">CHECK</text>
+        <rect class="d-box" x="772" y="112" width="176" height="54" rx="1"/>
+        <text class="d-chip" x="782" y="130">gatekeeper</text>
+        <text class="d-sub" x="782" y="144">approves or rejects</text>
+        <text class="d-lbl t-fail" x="782" y="158">&times; cannot edit anything</text>
+        <rect class="d-box" x="772" y="174" width="176" height="42" rx="1"/>
+        <text class="d-chip" x="782" y="192">spec-auditor</text>
+        <text class="d-sub" x="782" y="206">audits the final claims</text>
+        </svg>
+      </div>
+      <figcaption>The ten roles. The three marked &times; are the separations that stop anyone
+      marking their own homework &mdash; each one is written into that agent&rsquo;s own
+      definition file.</figcaption>
+    </figure>
+  </div>
+
+  <div class="band">
+    <figure>
+      <div class="scroller">
 <svg viewBox="0 0 1080 400" role="img"
              aria-label="Pipeline schematic: the orchestrator writes a task file's frontmatter and assigns a specialist; the specialist appends one Handoff section; gate.mjs runs eleven fail-closed scripts; only an all-green result reaches the gatekeeper, which appends one Gate section and seals the files; a red script has no path to the gatekeeper at all. A plain FAIL returns to the specialist and increments the attempt; FAIL (not attributable) returns to the orchestrator without incrementing it. All three writers write into the same task file, which is the only legal handoff channel.">
 
@@ -588,6 +646,30 @@
       <p>So the tests are written by someone with no power to make them pass, and the engine is
       tuned by someone with no power to change what passing means. Without that split, the obvious
       way to fix a failing test is to loosen it, and nobody would ever know.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Where the rules actually live</h2>
+      <p>None of this is prompting. Every rule is a file in the repository.</p>
+      <dl class="gates">
+        <div><dt>.claude/agents/</dt><dd>nine files, one per role. Each says what that agent does
+          and what it is forbidden from touching</dd></div>
+        <div><dt>factory/PREAMBLE.md</dt><dd>the six rules every agent reads before starting</dd></div>
+        <div><dt>factory/PROTOCOL.md</dt><dd>how tasks move, what happens when a check fails,
+          how many attempts anyone gets</dd></div>
+        <div><dt>factory/gates/</dt><dd>the eleven checks, as ordinary Node scripts</dd></div>
+        <div><dt>factory/state/tasks/</dt><dd>one file per task &mdash; 23 of them</dd></div>
+        <div><dt>factory/contracts/</dt><dd>the module design the builders worked from</dd></div>
+        <div><dt>factory/state/TRAPS.md</dt><dd>things that misled someone, so the next agent is
+          warned</dd></div>
+        <div><dt>factory/CHANGELOG.md</dt><dd>every change made to these rules mid-project, and
+          why</dd></div>
+      </dl>
+      <p class="aside">The rules changed 18 times while the work was running. Each time an agent
+      hit a rule that was wrong, it said so in its report, and the rule was rewritten before the
+      next task started.</p>
     </div>
   </section>
 
