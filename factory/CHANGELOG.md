@@ -225,3 +225,27 @@ corrupted by mine, diagnosed the mechanism correctly including the exact commit 
 told me not to resolve it by reverting (which would have re-installed the mutant), declined to
 commit the fix itself since the file was outside its boundary, and asked me to audit the rest of
 the commit. That is the behaviour `PREAMBLE.md` rule 5 is trying to buy.
+
+## 2026-12-04 — a residual gap in `seals`, named rather than papered over
+**Noticed by**: me, while committing T011 with `dev-solver` still running.
+
+`seals` protects files that a gatekeeper has already verified. It therefore cannot protect a
+module during its **first** implementation window, because nothing is sealed yet. If `dev-solver`
+had mutated `src/core/solver/**` in the working tree rather than in a scratch copy, a commit of
+mine would have swept it in exactly as before and `seals` would have passed.
+
+So the swept-mutant hole is *narrowed*, not closed. What actually covers the first-implementation
+window is the instruction in every brief to mutate only in a scratch copy outside the repo — a
+convention, not a mechanism. T011 followed it properly (an `rsync` copy with `node_modules`
+symlinked, one mutation at a time by script, driver left behind for a gatekeeper to re-run) and
+said so explicitly in its handoff, which is the behaviour to expect; but a convention is only as
+good as the next agent's compliance.
+
+The real fix is per-agent worktree isolation, which `DESIGN.md` rejected and which I have now been
+wrong about twice. I am not switching to it mid-build — it would invalidate the eight existing
+seals and the remaining tasks are mostly single-owner — but it goes in `STATUS.md` as a known
+limitation of the factory rather than being quietly left out. If I were starting again, worktrees
+would be in from the first commit.
+
+Narrower practice adopted now: commit with `--task TNNN` scoping rather than broad path lists, so
+an in-flight module is not swept even when `seals` would permit it.

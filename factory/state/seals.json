@@ -169,6 +169,43 @@
         "test/core/islands/build.test.ts": "8fb55988f14d8a40",
         "test/core/islands/sleep.test.ts": "8acde3b342f1b177"
       }
+    },
+    "T011": {
+      "attempt": "1",
+      "note": "orchestrator-verified; gatekeeper pending",
+      "globs": [
+        "test/core/collide/**",
+        "test/core/broadphase/**",
+        "src/core/broadphase/**",
+        "test/core/rules/**",
+        "test/core/fields/**",
+        "test/core/joints/**"
+      ],
+      "files": {
+        "src/core/broadphase/aabbs.ts": "c3927d03e6304512",
+        "src/core/broadphase/sap.ts": "a76b530f8104e28d",
+        "src/core/broadphase/tuning.ts": "578346d4f0ac4eba",
+        "test/core/broadphase/aabbs.test.ts": "a0664834dd14d56d",
+        "test/core/broadphase/helpers.ts": "c04e9b2dc0c21260",
+        "test/core/broadphase/sap.test.ts": "32b598eb5fd0c9d9",
+        "test/core/collide/circle-circle.test.ts": "60fbe5797adc14b6",
+        "test/core/collide/circle-polygon.test.ts": "20cc6b12a8530b12",
+        "test/core/collide/collide-pair.test.ts": "902b351eaedba71e",
+        "test/core/collide/exports.test.ts": "7f5618b0d029b715",
+        "test/core/collide/manifold.test.ts": "2696a7dd4f50ab12",
+        "test/core/collide/polygon-polygon.test.ts": "4e56a999595c7a35",
+        "test/core/fields/apply.test.ts": "fc1997ca3540ae7e",
+        "test/core/fields/harness.ts": "58484949b88580ad",
+        "test/core/fields/region.test.ts": "4974bed05030b691",
+        "test/core/fields/store.test.ts": "bea1de7e3f4d92d3",
+        "test/core/joints/distance.test.ts": "fcb5233845ae1485",
+        "test/core/joints/harness.ts": "d82287353f68bd4a",
+        "test/core/joints/revolute.test.ts": "ab96d946358b2e95",
+        "test/core/joints/store.test.ts": "c08d1c60b7f90703",
+        "test/core/rules/evaluate.test.ts": "eb71543931321ede",
+        "test/core/rules/harness.ts": "dac00c61d85a87d0",
+        "test/core/rules/store.test.ts": "f1ef6d5914de6731"
+      }
     }
   }
 }
