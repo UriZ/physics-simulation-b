@@ -168,19 +168,109 @@
   </div></section>
 
   <section><div class="wrap">
-    <h2>The one rule everything else follows</h2>
-    <p><strong>Time advances in fixed, identical slices.</strong> Never "however long the last
-    frame took". Always exactly 1/60 of a second, however fast or slow the computer is.</p>
-    <p>That one choice buys the property the whole thing rests on: <strong>the same scene run
-    twice produces identical results, to the last decimal place.</strong> Not nearly identical
-    &mdash; bit for bit the same. Save a scene mid-flight, reload it, and it carries on exactly as
-    if nothing happened.</p>
-    <p>It also costs something. Nothing inside the engine may read the clock, use a random number,
-    or depend on the order a list happened to be in. Those are all banned, and a script checks on
-    every change.</p>
-    <p class="note">A screen refreshing at 144 Hz does not get smaller slices. It gets the same
-    1/60 slices, just drawn more often &mdash; and a slow frame runs several slices back to back
-    to catch up.</p>
+    <h2>The loop</h2>
+    <p>The whole program is one loop that never stops. Every time the screen is ready to draw
+    &mdash; usually about sixty times a second &mdash; it does the same three things:</p>
+    <dl class="rows">
+      <div><dt>1 &nbsp;how long?</dt><dd>ask how much real time has passed since the last
+        frame</dd></div>
+      <div><dt>2 &nbsp;catch up</dt><dd>move the physics forward by that much &mdash; but
+        <b>only in fixed, equal steps</b></dd></div>
+      <div><dt>3 &nbsp;draw</dt><dd>paint everything wherever it now is</dd></div>
+    </dl>
+    <p>Step 2 is the one that matters, and it is where most engines go wrong.</p>
+
+    <h3>Why the physics does not use the real frame time</h3>
+    <p>The obvious thing would be: 18 milliseconds passed, so move the physics forward 18
+    milliseconds. <strong>Do that and the simulation changes depending on how busy the computer
+    is.</strong> A stutter becomes a big jump, a fast-moving object jumps straight through a wall,
+    and the same scene played twice gives two different results.</p>
+    <p>So the physics refuses to take a variable amount of time. It only ever moves in slices of
+    exactly <strong>one sixtieth of a second</strong>.</p>
+
+    <h3>So what happens to the leftover time?</h3>
+    <p>It is kept. The loop holds a running total of real time that has arrived but not yet been
+    simulated, and each frame it spends as much of that total as it can in whole slices.</p>
+    <ul style="margin:0 0 1.4rem 0; padding-left:1.25rem">
+      <li>Enough saved up for one slice &rarr; run one, keep the remainder.</li>
+      <li>Not enough yet &rarr; run none this frame, and draw the same positions again.</li>
+      <li>A slow frame built up a lot &rarr; run two or three back to back to catch up.</li>
+    </ul>
+    <p>So the picture on screen and the physics are on <strong>two different clocks</strong>. The
+    screen draws whenever it can. The physics advances in identical steps regardless.</p>
+  </div></section>
+
+  <div class="band"><figure>
+    <div class="scroller">
+      <svg viewBox="0 0 900 318" role="img" aria-label="Frames happen at irregular times; physics advances in fixed equal slices">
+        <title>Frames versus slices</title>
+        <text class="e-cap" x="24" y="28">THE SCREEN &mdash; whenever it is ready</text>
+        <path class="e-rule" d="M24 76 L876 76"/>
+        <path class="e-flow" d="M60 46 L60 76"/>
+        <circle cx="60" cy="44" r="4" fill="currentColor"/>
+        <path class="e-flow" d="M190 46 L190 76"/>
+        <circle cx="190" cy="44" r="4" fill="currentColor"/>
+        <path class="e-flow" d="M300 46 L300 76"/>
+        <circle cx="300" cy="44" r="4" fill="currentColor"/>
+        <path class="e-flow" d="M372 46 L372 76"/>
+        <circle cx="372" cy="44" r="4" fill="currentColor"/>
+        <path class="e-flow" d="M560 46 L560 76"/>
+        <circle cx="560" cy="44" r="4" fill="currentColor"/>
+        <path class="e-flow" d="M676 46 L676 76"/>
+        <circle cx="676" cy="44" r="4" fill="currentColor"/>
+        <path class="e-flow" d="M800 46 L800 76"/>
+        <circle cx="800" cy="44" r="4" fill="currentColor"/>
+        <text class="e-sub" x="24" y="94">gaps vary &mdash; a slow frame leaves a bigger gap</text>
+        <text class="e-cap" x="24" y="152">THE PHYSICS &mdash; always the same size</text>
+        <path class="e-rule" d="M24 200 L876 200"/>
+        <path class="e-loop" d="M48 176 L48 200"/>
+        <path class="e-loop" d="M102 176 L102 200"/>
+        <path class="e-loop" d="M156 176 L156 200"/>
+        <path class="e-loop" d="M210 176 L210 200"/>
+        <path class="e-loop" d="M264 176 L264 200"/>
+        <path class="e-loop" d="M318 176 L318 200"/>
+        <path class="e-loop" d="M372 176 L372 200"/>
+        <path class="e-loop" d="M426 176 L426 200"/>
+        <path class="e-loop" d="M480 176 L480 200"/>
+        <path class="e-loop" d="M534 176 L534 200"/>
+        <path class="e-loop" d="M588 176 L588 200"/>
+        <path class="e-loop" d="M642 176 L642 200"/>
+        <path class="e-loop" d="M696 176 L696 200"/>
+        <path class="e-loop" d="M750 176 L750 200"/>
+        <path class="e-loop" d="M804 176 L804 200"/>
+        <path class="e-loop" d="M858 176 L858 200"/>
+        <path class="e-rule" d="M48 216 L102 216"/>
+        <text class="e-acc" x="112" y="220">each gap = 1/60 s, always</text>
+        <path class="e-rule" d="M24 240 L876 240"/>
+        <text class="e-cap" x="24" y="262">SLICES RUN BY THAT FRAME</text>
+        <text class="e-ttl" x="60" y="290" text-anchor="middle" fill="currentColor">1</text>
+        <text class="e-ttl" x="190" y="290" text-anchor="middle" fill="currentColor">1</text>
+        <text class="e-ttl" x="300" y="290" text-anchor="middle" fill="var(--muted)">0</text>
+        <text class="e-ttl" x="372" y="290" text-anchor="middle" fill="currentColor">2</text>
+        <text class="e-ttl" x="560" y="290" text-anchor="middle" fill="currentColor">1</text>
+        <text class="e-ttl" x="676" y="290" text-anchor="middle" fill="currentColor">1</text>
+        <text class="e-ttl" x="800" y="290" text-anchor="middle" fill="currentColor">2</text>
+        <text class="e-sub" x="300" y="310" text-anchor="middle">not enough</text>
+        <text class="e-sub" x="372" y="310" text-anchor="middle">catching up</text>
+        <text class="e-sub" x="800" y="310" text-anchor="middle">catching up</text>
+        </svg>
+    </div>
+    <figcaption>Frames arrive whenever the computer manages it. Slices are always the same size.
+    The number under each frame is how many slices it ran &mdash; sometimes none, sometimes
+    several.</figcaption>
+  </figure></div>
+
+  <section><div class="wrap">
+    <h3>What this buys</h3>
+    <p>Because every slice is identical, <strong>the same scene run twice gives exactly the same
+    result</strong> &mdash; not nearly the same, but matching to the last decimal place, on any
+    machine, fast or slow. Save a scene halfway through and reload it, and it carries on as though
+    nothing happened.</p>
+    <p>The price is that nothing inside the physics may look at the clock, use a random number, or
+    depend on the order a list happened to be in. All banned, and automatically checked.</p>
+    <p class="note">There is a limit on catching up. If the computer stalls badly &mdash; or you
+    switch to another tab for a minute &mdash; the loop does not try to run four thousand slices at
+    once. It runs a few, drops the rest, and carries on. Better to lose a moment than to freeze.</p>
   </div></section>
 
   <div class="band"><figure>
