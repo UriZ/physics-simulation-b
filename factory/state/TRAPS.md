@@ -421,3 +421,10 @@ verified — reproduce it before you build on it.
 - **A `-0` turns up immediately in UI arithmetic** too — `0 * strength` for an axis-aligned
   normalised drag direction. `toEqual({ x: -0 })` and `toEqual({ x: 0 })` are different
   assertions.
+
+- **`reset()` re-baselines on a user edit made while the step count still matches the baseline.**
+  So "delete a body, press reset, expect it back" **fails by design**: the baseline moved with the
+  edit, because otherwise the first press of reset would silently discard everything a user placed
+  while paused. To exercise reset as intended: load a scene, *run* it, then edit — reset discards
+  the edit. `Sim.baseline()` is readable if you want to assert the mechanism. A judgement call, not
+  a spec requirement.
