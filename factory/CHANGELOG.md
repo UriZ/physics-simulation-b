@@ -418,3 +418,52 @@ to notice, because they are the ones who hit the wall. `PREAMBLE.md` rule 2 alre
 So the mitigation stays human-plus-`seals`, and I am recording the failed attempt rather than
 quietly removing it, because "I tried to automate this and the tool was too noisy to keep" is
 useful information for anyone deciding whether to try again.
+
+## 2026-12-04 — the closing finding: the factory had a shaped blind spot
+**From**: `spec-auditor`'s T023 handoff. The most valuable factory feedback of the run, and it
+arrived from the only role that saw the whole output at once.
+
+Every `partial` it filed for **absent evidence** rather than **absent feature** sat at the same
+seam: *a well-tested pure function with an untested DOM adapter in front of it*. `tools.ts` has 40
+tests and `items-ui.ts` has none. `shortcuts.ts` tests the matcher; nothing tests the panel.
+`history.ts` is tested through real sim state; nothing clicks undo. `rules-ui.ts` is the extreme
+case — 315 lines, zero tests, sitting in front of a rules engine with nine oracle tests.
+
+It appeared in three places independently, which is what makes it a property of the factory rather
+than of an agent. Its three causes, which I accept in full:
+
+1. **The DOM-free split was rewarded and the DOM half was not.** "Keep logic DOM-free so it can be
+   unit-tested in bare Node" is a good rule and `ui-dev` followed it well. But the `unit` gate
+   counts tests, `boundaries` counts ownership, and **nothing counts adapters**. The rule made the
+   testable half easy and silently licensed the other half.
+2. **`testids` is a static-surface gate, so coverage stops exactly where §7.2's list stops.** All
+   twenty required ids are on §5 **MUST** controls. The rule editor and the field/joint panels are
+   §5 **SHOULD** features, so they have no ids — so `browser-qa` could not reach them even if it
+   tried. **The §5 SHOULD tier was structurally untestable in a browser from the moment §7.2 was
+   the only id contract**, and I never noticed because every gate I wrote was green.
+3. **No role owned "the UI does what the logic says".** `ui-dev` owns the app, `browser-qa` owns
+   §7, `invariant-engineer` owns the core oracle. The §5 SHOULD features fall between all three,
+   and `ui-dev` reasonably read its own unit tests as discharging its duty.
+
+**The fix for the next one of these**, which is cheap and which I would do from the start:
+*extend the id contract to every feature with a status row.* Anything that will appear in
+`STATUS.md` as a §5 MUST **or** SHOULD gets a `data-testid` by rule, and the `testids` gate takes
+its list from the requirement list rather than from §7.2. That converts four "nobody knows" rows
+into either `done` or a filed defect.
+
+Two smaller findings, both mine:
+
+- **My brief told it `DEFECTS.md` had 37 entries; it had 38.** D038 was filed in the commit
+  immediately before. Harmless because it counted them itself — but the brief also called the task
+  file authoritative, so an agent that trusted me would have missed the newest and most relevant
+  defect in the file. **Cite the file, not a count of it.** A count of a mutable artifact is stale
+  the moment it is written, and this is the same class as the acceptance line where I wrote "13
+  probe checks" from memory when there were 11.
+- **What changed its output was adversarial, not procedural.** Its words: *"The instruction that
+  actually changed my output was 'for each item, ask what command proves it', plus your own list
+  of six prior errors. The list was more useful than the method, because it told me where to spend
+  scepticism. Four of my six downgrades came from probing items you flagged."*
+
+That last point is the one I would carry to any future factory. The single highest-leverage thing
+in an auditor's brief was not a procedure, a checklist or a gate — it was **a written list of the
+orchestrator's own known errors, used as a map of where to look.**
