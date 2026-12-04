@@ -1,0 +1,775 @@
+<title>Architect Design</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+
+<style>
+  :root {
+    --paper:#EDEEEA; --panel:#F8F9F6; --ink:#151B18; --muted:#5D665F;
+    --rule:#CBD0C9; --accent:#1E6B4F; --shade:rgba(30,107,79,0.08);
+    --disp:Archivo,"Helvetica Neue",Arial,sans-serif;
+    --body:"Source Serif 4",Georgia,serif;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#0E1311; --panel:#161D1A; --ink:#DEE5E0; --muted:#8A968E;
+      --rule:#27322C; --accent:#4FB98C; --shade:rgba(79,185,140,0.13);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#0E1311; --panel:#161D1A; --ink:#DEE5E0; --muted:#8A968E;
+    --rule:#27322C; --accent:#4FB98C; --shade:rgba(79,185,140,0.13);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--body); font-size:0.975rem; line-height:1.62; }
+  header { border-bottom:1px solid var(--rule); padding:3rem 1.5rem 1.5rem; }
+  .hw { max-width:72rem; margin:0 auto; }
+  .kicker { font-family:var(--mono); font-size:0.68rem; letter-spacing:0.15em;
+    text-transform:uppercase; color:var(--accent); margin:0 0 0.8rem; }
+  h1 { font-family:var(--disp); font-weight:700; font-size:clamp(1.9rem,5vw,2.5rem);
+    margin:0; letter-spacing:-0.02em; }
+  .sub { margin:0.9rem 0 0; color:var(--muted); max-width:62ch; }
+  .shell { max-width:72rem; margin:0 auto; display:grid;
+    grid-template-columns:15rem minmax(0,1fr); gap:2.5rem; padding:0 1.5rem; }
+  nav { position:sticky; top:0; align-self:start; max-height:100vh; overflow-y:auto;
+    padding:2rem 0 3rem; font-family:var(--disp); font-size:0.8rem; }
+  .navh { font-family:var(--mono); font-size:0.65rem; letter-spacing:0.13em;
+    text-transform:uppercase; color:var(--accent); margin:1.4rem 0 0.5rem; }
+  .navh:first-child { margin-top:0; }
+  nav a { display:block; color:var(--muted); text-decoration:none; padding:0.2rem 0; }
+  nav a:hover, nav a:focus-visible { color:var(--accent); }
+  main { padding:2rem 0 5rem; min-width:0; }
+  article { padding:0 0 3rem; border-bottom:1px solid var(--rule); margin-bottom:3rem; }
+  article:last-child { border-bottom:0; }
+  .src { font-family:var(--mono); font-size:0.7rem; color:var(--muted);
+    letter-spacing:0.04em; margin:0 0 1rem; }
+  h1+.src { margin-top:0; }
+  article h1 { font-family:var(--disp); font-weight:700; font-size:1.5rem;
+    margin:0 0 1rem; letter-spacing:-0.01em; }
+  article h2 { font-family:var(--disp); font-weight:700; font-size:0.78rem;
+    letter-spacing:0.14em; text-transform:uppercase; color:var(--accent);
+    margin:2rem 0 0.8rem; padding-top:0.7rem; border-top:1px solid var(--rule); }
+  article h3 { font-family:var(--disp); font-weight:600; font-size:1rem; margin:1.5rem 0 0.5rem; }
+  p { margin:0 0 1rem; }
+  ul, ol { margin:0 0 1rem; padding-left:1.3rem; }
+  li { margin-bottom:0.45rem; }
+  strong { font-weight:600; }
+  code { font-family:var(--mono); font-size:0.82em; background:var(--shade);
+    padding:0.08em 0.3em; }
+  pre.code { font-family:var(--mono); font-size:0.78rem; line-height:1.6;
+    background:var(--panel); border:1px solid var(--rule); padding:0.9rem 1rem;
+    overflow-x:auto; margin:0 0 1rem; white-space:pre; }
+  pre.code code { background:none; padding:0; }
+  .tw { overflow-x:auto; border:1px solid var(--rule); margin:0 0 1rem; }
+  table { border-collapse:collapse; width:100%; min-width:30rem; font-size:0.875rem;
+    background:var(--panel); }
+  th, td { text-align:left; padding:0.45rem 0.7rem; border-bottom:1px solid var(--rule);
+    vertical-align:top; }
+  th { font-family:var(--disp); font-weight:600; font-size:0.68rem; letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--muted); }
+  tbody tr:last-child td { border-bottom:0; }
+  hr { border:0; border-top:1px solid var(--rule); margin:1.6rem 0; }
+  a { color:var(--accent); text-underline-offset:2px; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media (max-width:60rem) {
+    .shell { grid-template-columns:1fr; gap:0; }
+    nav { position:static; max-height:none; border-bottom:1px solid var(--rule);
+      padding-bottom:1.5rem; }
+  }
+</style>
+
+<header><div class="hw">
+  <p class="kicker">sim-arm-b &middot; task T001</p>
+  <h1>Architect Design</h1>
+  <p class="sub">The complete design the <code>core-architect</code> agent produced before any
+  engine code existed: ten module contracts and thirteen decision records. Reproduced verbatim
+  from the repository, including the amendments added later when measurements contradicted
+  them.</p>
+</div></header>
+
+<div class="shell">
+<nav><p class="navh">Contracts</p><a href="#bodies">bodies</a><a href="#broadphase">broadphase</a><a href="#collide">collide</a><a href="#fields">fields</a><a href="#foundation">foundation</a><a href="#islands">islands</a><a href="#joints">joints</a><a href="#rules">rules</a><a href="#solver">solver</a><a href="#world">world</a><p class="navh">Decisions</p><a href="#ADR-001-stack-and-scope">ADR 001 stack and scope</a><a href="#ADR-002-solver-family">ADR 002 solver family</a><a href="#ADR-003-timestep-semantics">ADR 003 timestep semantics</a><a href="#ADR-004-determinism-and-ordering">ADR 004 determinism and ordering</a><a href="#ADR-005-broadphase">ADR 005 broadphase</a><a href="#ADR-006-sleep-policy">ADR 006 sleep policy</a><a href="#ADR-007-islands">ADR 007 islands</a><a href="#ADR-008-id-allocation">ADR 008 id allocation</a><a href="#ADR-009-storage-layout">ADR 009 storage layout</a><a href="#ADR-010-anti-tunnelling">ADR 010 anti tunnelling</a><a href="#ADR-011-serialisation-exactness">ADR 011 serialisation exactness</a><a href="#ADR-012-step-time-clock">ADR 012 step time clock</a><a href="#ADR-013-solver-order-and-restitution-energy">ADR 013 solver order and restitution energy</a></nav><main><article id="bodies"><p class="src">factory/contracts/bodies.md</p><h1>Contract — bodies: storage, identity, material resolution, integration</h1>
+<p>The body store is the one piece of mutable state every other system reads. It is a struct-of- arrays (ADR-009), index-addressed, and its index order <strong>is</strong> the deterministic iteration order the rest of the engine relies on (ADR-004).</p>
+<h2>Exports</h2>
+<pre class="code">// src/core/bodies/store.ts
+export const BodyFlag = { Static: 1, Sensor: 2, Asleep: 4, NeverSleep: 8 } as const
+
+export interface BodyStore {
+  count: number
+  capacity: number
+  uid: Int32Array                  // monotonic creation ordinal, never reused
+  id: string[]                     // §2 body id, unique within the world
+  cx: Float64Array; cy: Float64Array        // world position of the centre of mass
+  angle: Float64Array
+  vx: Float64Array; vy: Float64Array        // linear velocity of the centre of mass
+  w: Float64Array                           // angular velocity, CCW positive
+  fx: Float64Array; fy: Float64Array        // force accumulator, cleared every sub-step
+  torque: Float64Array
+  mass: Float64Array; inertia: Float64Array            // Infinity for static bodies
+  invMass: Float64Array; invInertia: Float64Array      // 0 for static bodies
+  localCx: Float64Array; localCy: Float64Array         // centroid in the body's local frame
+  density: Float64Array; restitution: Float64Array; friction: Float64Array
+  flags: Uint8Array
+  sleepTimer: Float64Array         // seconds spent below the sleep thresholds
+  shape: Shape[]
+  desc: BodyDesc[]                 // the desc as supplied, for serialize fidelity
+  tags: string[][]
+  byId: Map&lt;string, number&gt;        // lookup only — never iterated
+}
+
+export function createBodyStore(capacity?: number): BodyStore   // default 256, grows by doubling
+export function pushBody(s: BodyStore, desc: BodyDesc, id: string, uid: number,
+                         mat: ResolvedMaterial): number         // returns the new index
+export function removeBodyAt(s: BodyStore, i: number): void     // order-preserving, see Invariants
+export function indexOf(s: BodyStore, id: string): number       // -1 when absent
+export function isStatic(s: BodyStore, i: number): boolean
+export function isSensor(s: BodyStore, i: number): boolean
+export function isAsleep(s: BodyStore, i: number): boolean
+
+// src/core/bodies/state.ts
+export function readBodyState(s: BodyStore, i: number): BodyState   // §2 projection
+export function originOf(s: BodyStore, i: number): Vec2             // c - R(angle)*localC
+export function setOrigin(s: BodyStore, i: number, p: Vec2): void   // c = p + R(angle)*localC
+
+// src/core/bodies/material.ts
+export interface ResolvedMaterial { density: number; restitution: number; friction: number
+                                    missing: string | null }
+export function resolveMaterial(desc: BodyDesc, table: MaterialTable | undefined): ResolvedMaterial
+export function recomputeMass(s: BodyStore, i: number): void   // from shape + density + static flag
+
+// src/core/bodies/integrate.ts
+export function integrateVelocities(s: BodyStore, gravity: Vec2, h: number): void
+export function integratePositions(s: BodyStore, h: number): void
+export function clearForces(s: BodyStore): void
+export function applyImpulseAt(s: BodyStore, i: number, ix: number, iy: number,
+                               px: number, py: number): void   // p = world point of application</pre>
+<h2>Invariants</h2>
+<ul><li><code>pushBody</code> appends: the new body's index is <code>count - 1</code>, and for every surviving body <code>uid[i] &lt; uid[i+1]</code>. <strong>Index order is creation order, always, in every world</strong> — including one produced by <code>loadScene</code>. <code>removeBodyAt</code> therefore shifts the tail down by one (an order- preserving splice) and rebuilds <code>byId</code>; swap-with-last is forbidden because it would reorder <code>bodies()</code> and break the §3 round-trip.</li><li>Index-held references elsewhere (contacts, warm-start cache, joints, islands) are invalid after any <code>removeBodyAt</code>. The world must rebuild or remap them in the same sub-step; nothing may cache a body index across a removal.</li><li>For a static body: <code>mass === Infinity</code>, <code>inertia === Infinity</code>, <code>invMass === 0</code>, <code>invInertia === 0</code>, and <code>integrateVelocities</code>/<code>integratePositions</code> leave it untouched.</li><li>For a dynamic body: <code>mass &gt; 0 &amp;&amp; Number.isFinite(mass)</code>, <code>invMass === 1/mass</code> and <code>inertia &gt; 0</code>. <code>mass</code> is authoritative for reporting, <code>invMass</code> for the step path.</li><li><code>readBodyState(s, i).position</code> equals <code>originOf(s, i)</code>; for circles and boxes (<code>localC === (0,0)</code>) it is bit-identical to <code>cx, cy</code>.</li><li><code>integrateVelocities</code> applies gravity as an acceleration: <code>vx += gx*h</code>, never <code>fx/mass*h</code> for gravity, so a heavy and a light body fall identically.</li><li>After <code>clearForces</code>, every <code>fx</code>, <code>fy</code>, <code>torque</code> is exactly <code>0</code>.</li><li><code>applyImpulseAt</code> on a static or sleeping body is a no-op on the <em>static</em> body and must not produce <code>NaN</code>; waking is the caller's job (<code>factory/contracts/islands.md</code>).</li></ul>
+<h2>Conventions</h2>
+<ul><li><strong><code>Infinity</code> mass vs zero inverse mass.</strong> The §2 surface reports <code>Infinity</code>; the step path must only ever use <code>invMass</code>/<code>invInertia</code>, which are <code>0</code>. Never write <code>mass <em> x</code> in the step path: with a static body that is <code>Infinity </em> 0 === NaN</code>, and one <code>NaN</code> poisons the whole world in a single step. There is no exception to this rule.</li><li><strong>Material resolution order</strong>, per field, first match wins:</li><li>the per-body override (<code>desc.density</code>, <code>desc.restitution</code>, <code>desc.friction</code>),</li><li>the named material's field, if <code>desc.material</code> names an entry in the table,</li><li>the §2 default: <code>density 1</code>, <code>restitution 0.2</code>, <code>friction 0.3</code>. Resolution is per field, so a body may take <code>friction</code> from its material and <code>restitution</code> from its own override.</li><li><strong>A missing material never throws and never logs.</strong> Scene JSON is untrusted and §7.3 forbids console noise. <code>resolveMaterial</code> returns the defaults and sets <code>missing</code> to the unresolved name; the world collects those into <code>diagnostics()</code> (<code>factory/contracts/world.md</code>). <code>desc.material</code> is preserved verbatim so <code>serialize()</code> round-trips the author's intent.</li><li><strong>Density is per-area</strong> (kg/m², §2): <code>mass = density <em> area</code>, <code>inertia = density </em> unitInertia</code> about the centre of mass. <code>static: true</code> overrides both to <code>Infinity</code> whatever the density is.</li><li><strong>The body's <code>position</code> is its origin, not its centre of mass.</strong> Authoritative state is the COM (<code>cx, cy</code>); the origin is derived. They differ only for a polygon whose point list is not centred on its own centroid.</li><li><strong>Sensors are ordinary bodies here.</strong> <code>BodyFlag.Sensor</code> is set and nothing else changes: they have mass, they integrate, they fall. Exclusion from contact response happens in the pipeline (<code>factory/contracts/world.md</code>), not in this module.</li><li><code>sleepTimer</code> and <code>BodyFlag.Asleep</code> are <em>stored</em> here and <em>decided</em> in <code>factory/contracts/islands.md</code>. This module never sets or clears <code>Asleep</code> on its own.</li></ul>
+<h2>Ownership</h2>
+<ul><li><code>src/core/bodies/**</code></li><li><code>test/core/bodies/**</code></li></ul>
+<h2>Dependencies</h2>
+<ul><li><code>factory/contracts/foundation.md</code></li></ul>
+<h2>Out of scope</h2>
+<ul><li>Broadphase AABBs (<code>factory/contracts/broadphase.md</code>) — this store holds no AABB arrays.</li><li>Sleep policy, island membership, waking rules (<code>factory/contracts/islands.md</code>).</li><li>Id <em>allocation</em> and uid assignment: the world allocates and passes them in (ADR-008).</li><li>Composite bodies (stretch). Hook: <code>shape: Shape[]</code> per index plus a per-shape local transform; the rest of this contract is unchanged because mass properties already sum.</li></ul></article><article id="broadphase"><p class="src">factory/contracts/broadphase.md</p><h1>Contract — broadphase: AABBs and candidate pairs</h1>
+<p>Turns <code>count</code> bodies into a sorted list of candidate index pairs. Stateless by design (ADR-005): it keeps nothing between steps, so there is no acceleration structure to serialise and no history that could make two identical worlds disagree.</p>
+<h2>Exports</h2>
+<pre class="code">// src/core/broadphase/aabbs.ts
+export interface AabbArrays {
+  minX: Float64Array; minY: Float64Array; maxX: Float64Array; maxY: Float64Array
+  capacity: number
+}
+export function createAabbArrays(capacity?: number): AabbArrays
+export function computeAabbs(s: BodyStore, h: number, out: AabbArrays): void
+
+// src/core/broadphase/sap.ts
+export interface PairList {
+  count: number
+  a: Int32Array            // body index, a[k] &lt; b[k]
+  b: Int32Array
+}
+export function createPairList(capacity?: number): PairList
+export function findPairs(s: BodyStore, aabbs: AabbArrays, out: PairList): void
+
+// src/core/broadphase/tuning.ts
+export const BROAD = {
+  margin: 0.01,            // metres of static fattening on every side
+  sweepFactor: 1.0,        // fraction of v*h added to the swept extent (ADR-010)
+  maxPairs: 1 &lt;&lt; 16,
+} as const</pre>
+<h2>Invariants</h2>
+<ul><li><code>findPairs</code> output is <strong>sorted ascending by <code>(a, b)</code></strong> and contains no duplicates. This ordering is the engine's contact order (ADR-004), so a reordering here changes simulation results and is a defect even if the pair <em>set</em> is right.</li><li>The pair set is a pure function of <code>(aabbs, flags)</code>. Calling <code>findPairs</code> twice with the same inputs gives identical output, and no internal state survives the call.</li><li>Every pair with overlapping fattened AABBs is reported, except pairs excluded below. False positives are allowed (the narrowphase rejects them); false negatives are a tunnelling bug.</li><li>Excluded pairs, checked in this order: both static; both asleep; a body paired with itself. <strong>Sensor pairs are included</strong> — sensors need overlap detection (<code>factory/contracts/world.md</code> removes them from contact response, not from detection).</li><li><code>computeAabbs(s, h, out)</code> yields an AABB that contains the body's shape at its current transform <em>and</em> at the transform it would reach after <code>h</code> seconds of its current linear velocity, plus <code>BROAD.margin</code>. Conservative over-approximation only.</li><li>A body whose fattened AABB spans more than <code>1e7</code> metres (an escaped or exploding body) still produces finite bounds; <code>computeAabbs</code> must never emit <code>NaN</code> or <code>Infinity</code>.</li></ul>
+<h2>Conventions</h2>
+<ul><li>Axis-aligned bounds are in <strong>world space, +Y up</strong>, so <code>minY &lt; maxY</code> always.</li><li>The sweep axis is <strong>X</strong>. Sort key is <code>(minX[i], i)</code>, so the ordering is total even when two bodies share an exact <code>minX</code>. Use an explicit insertion sort or a comparator-stable sort on a scratch <code>Int32Array</code> of indices — never <code>Array.prototype.sort</code> on objects, and never a sort whose tie-break is unspecified.</li><li>Sweep then prune on Y: for each <code>i</code> in sort order, walk forward while <code>minX[j] &lt;= maxX[i]</code>, reject on the Y interval, then emit <code>(min(i,j), max(i,j))</code>. Emitting in this order does <strong>not</strong> give <code>(a,b)</code> ascending, so sort the emitted pairs by the packed key <code>a * count + b</code> (or sort indices by <code>(a,b)</code>) before returning. The sort is part of the contract, not an optimisation.</li><li>Sleeping bodies keep their AABBs computed and keep participating in pair finding, because a new pair with an awake body is exactly how a sleeping island gets woken.</li><li>Rotation is handled by bounding the <em>rotated</em> shape (<code>shapeAabb</code>), not by padding with <code>boundingRadius</code>, except that angular motion within the step is covered by <code>BROAD.margin</code>.</li></ul>
+<h2>Ownership</h2>
+<ul><li><code>src/core/broadphase/**</code></li><li><code>test/core/broadphase/**</code></li></ul>
+<h2>Dependencies</h2>
+<ul><li><code>factory/contracts/foundation.md</code></li><li><code>factory/contracts/bodies.md</code></li></ul>
+<h2>Out of scope</h2>
+<ul><li>Any manifold, normal, depth or contact point: that is <code>factory/contracts/collide.md</code>.</li><li>Persistent/incremental SAP, grids, BVH. An incremental implementation is permitted later only if it produces a bit-identical pair list in the same order (ADR-005 explains why the stateless version was chosen).</li><li>Island construction: this module produces pairs, not connectivity (<code>factory/contracts/islands.md</code>).</li><li>Collision layers and masks (MAY tier). Hook: one <code>Uint16Array</code> pair of <code>layer</code>/<code>mask</code> consulted inside the exclusion test above.</li><li>One-way platforms (stretch): the filter belongs in <code>factory/contracts/solver.md</code>, not here, because it depends on the contact normal.</li></ul></article><article id="collide"><p class="src">factory/contracts/collide.md</p><h1>Contract — collide: narrowphase and contact manifolds</h1>
+<p>Pure geometry. Given two shapes and two transforms, produce a manifold. This module reads no body state beyond what it is handed and mutates nothing, so every function in it is directly unit-testable by the invariant-engineer without a world.</p>
+<h2>Exports</h2>
+<pre class="code">// src/core/collide/manifold.ts
+export interface Manifold {
+  a: number                 // body index of A; the caller guarantees a &lt; b
+  b: number
+  nx: number; ny: number    // unit contact normal, pointing FROM A TOWARDS B
+  count: number             // 0, 1 or 2
+  px: Float64Array          // length 2: world contact points
+  py: Float64Array
+  sep: Float64Array         // length 2: signed separation along the normal, see Conventions
+  fid: Int32Array           // length 2: feature id, for warm-start matching
+}
+export function createManifold(): Manifold
+export function resetManifold(m: Manifold): void     // count = 0, leaves buffers allocated
+
+// src/core/collide/narrowphase.ts
+export function collideCircleCircle(sa: Shape, ax: number, ay: number,
+                                    sb: Shape, bx: number, by: number, m: Manifold): boolean
+export function collidePolygonCircle(sa: Shape, ax: number, ay: number, aang: number,
+                                     sb: Shape, bx: number, by: number, m: Manifold): boolean
+export function collideCirclePolygon(sa: Shape, ax: number, ay: number,
+                                     sb: Shape, bx: number, by: number, bang: number,
+                                     m: Manifold): boolean
+export function collidePolygonPolygon(sa: Shape, ax: number, ay: number, aang: number,
+                                      sb: Shape, bx: number, by: number, bang: number,
+                                      m: Manifold): boolean
+/** Dispatches on shape kind, fills m.a/m.b, and returns false when further apart than
+ *  COLLIDE.speculativeMargin. Positions are the bodies' centres of mass. */
+export function collidePair(s: BodyStore, ia: number, ib: number, m: Manifold): boolean
+
+// src/core/collide/tuning.ts
+export const COLLIDE = {
+  speculativeMargin: 0.04,   // metres; manifolds are produced up to this separation (ADR-010)
+  linearSlop: 0.005,         // metres of allowed overlap; shared with the solver
+  polygonRadius: 0.0,        // no shape skin
+} as const</pre>
+<h2>Invariants</h2>
+<ul><li><strong><code>(nx, ny)</code> is a unit vector pointing from A to B</strong> — the direction that would push B away from A. <code>|n| - 1 &lt; 1e-9</code>. This is the direction §2 <code>SimEvent.normal</code> reports (<code>a -&gt; b</code>), so no flip happens anywhere downstream.</li><li><code>count === 1</code> for circle–circle and circle–polygon, and <code>1</code> or <code>2</code> for polygon–polygon (vertex–face or face–face). Never more than 2, never 0 with a <code>true</code> return.</li><li><code>sep[k] &lt;= COLLIDE.speculativeMargin</code> for every returned point, and the function returns <code>false</code> when every candidate separation exceeds the margin.</li><li><code>collidePair(s, ia, ib, m)</code> and <code>collidePair(s, ib, ia, m)</code> describe the same geometry: the normal flips sign and the roles swap. The caller always passes <code>ia &lt; ib</code>, so the stored manifold is canonical.</li><li>Determinism: the manifold is a pure function of the shapes and the six transform numbers. No tolerance may depend on iteration count, time, or previous frames.</li><li><code>fid[k]</code> is stable across steps for a persisting feature pair and distinct for the two points of a 2-point manifold. Exact packing, required because the solver's warm-start key depends on the bound: <code>fid = (refIsB ? 1 &lt;&lt; 12 : 0) | ((refFeature &amp; 63) &lt;&lt; 6) | (incidentFeature &amp; 63)</code>, so <code>0 &lt;= fid &lt; 2**13</code>. Build it from feature indices only — never from a counter, a hash of floats, or array order.</li><li>No function here allocates on a hot path: all output goes into the caller's <code>Manifold</code>.</li><li>Degenerate inputs produce <code>false</code>, never <code>NaN</code>: exactly concentric circles, a contact point exactly on a vertex, a zero-length edge normal (rejected at <code>makeShape</code> time).</li></ul>
+<h2>Conventions</h2>
+<ul><li><strong>Separation is signed, negative when overlapping.</strong> <code>sep[k] &lt; 0</code> means the shapes interpenetrate by <code>-sep[k]</code> metres; <code>sep[k] &gt; 0</code> means they are apart and the contact is <em>speculative</em> (ADR-010). "Penetration depth", when it appears in debug output or a defect report, means <code>-sep[k]</code>. The engine stores separation and only separation; there is no second field with the opposite sign anywhere, because that is how two modules end up disagreeing about the sign.</li><li>Contact points are in <strong>world space</strong> and lie on the surface of A, mid-way along the normal between the two surfaces. Both points of a 2-point manifold share one normal.</li><li>Polygon–polygon uses SAT over both bodies' edge normals, picks the reference face by greatest separation (biased towards keeping A's face when the two are within <code>0.1 * linearSlop</code>, to stop the reference face flapping between frames and destroying warm starting), then clips the incident edge against the reference face's side planes.</li><li>Circle–polygon returns the polygon's outward normal for a face region and the vertex-to-centre direction for a vertex region, then orients it A→B.</li><li><code>collidePair</code> takes centre-of-mass positions, which is what <code>BodyStore.cx/cy</code> holds. The shape's vertices are already centroid-relative (<code>factory/contracts/foundation.md</code>), so no origin correction is needed here.</li></ul>
+<h2>Ownership</h2>
+<ul><li><code>src/core/collide/**</code></li><li><code>test/core/collide/**</code></li></ul>
+<h2>Dependencies</h2>
+<ul><li><code>factory/contracts/foundation.md</code></li><li><code>factory/contracts/bodies.md</code></li></ul>
+<h2>Out of scope</h2>
+<ul><li>Deciding <em>which</em> pairs to test (<code>factory/contracts/broadphase.md</code>) and what to do with a manifold (<code>factory/contracts/solver.md</code>).</li><li>Sensor semantics: a sensor manifold is geometrically identical to any other; the pipeline routes it (<code>factory/contracts/world.md</code>).</li><li>Warm-start storage and impulse values: the <code>Manifold</code> carries no impulses, only geometry.</li><li>Raycast (MAY tier). Hook: <code>src/core/collide/raycast.ts</code>, same manifold-free style.</li><li>Time-of-impact / conservative advancement. ADR-010 chose speculative contacts instead.</li></ul></article><article id="fields"><p class="src">factory/contracts/fields.md</p><h1>Contract — fields: uniform, radial and drag, each restrictable to a region</h1>
+<p>Small, self-contained, and the only module that writes to the body force accumulators besides gravity. One pass per sub-step, before the solver.</p>
+<h2>Exports</h2>
+<pre class="code">// src/core/fields/store.ts
+export interface FieldStore {
+  count: number
+  id: string[]                  // §2 handle id
+  desc: FieldDesc[]             // the desc as supplied; serialize re-emits it verbatim
+}
+export function createFieldStore(): FieldStore
+export function pushField(fs: FieldStore, desc: FieldDesc, id: string): number
+export function removeFieldAt(fs: FieldStore, k: number): void   // order-preserving
+
+// src/core/fields/apply.ts
+/** Applies every field to every eligible body, in field insertion order, then body index
+ *  order. Writes velocities directly (fields are accelerations, not forces — see Conventions). */
+export function applyFields(fs: FieldStore, s: BodyStore, h: number): void
+
+// src/core/fields/region.ts
+export function regionContains(region: Region | undefined, x: number, y: number): boolean
+
+// src/core/fields/tuning.ts
+export const FIELD = {
+  minRadius: 1e-3,        // metres; radial falloff distance floor, stops a 1/0 at the centre
+  maxDragFactor: 1.0,     // drag can remove at most all of the velocity in one sub-step
+} as const</pre>
+<h2>Invariants</h2>
+<ul><li><code>regionContains(undefined, x, y)</code> is <code>true</code>: an omitted region means the whole world, as does <code>{kind:'all'}</code>.</li><li>A field is applied to a body iff the body is dynamic, awake, and <code>regionContains(region, ...)</code> holds for the body's <strong>centre of mass</strong>. Static and sleeping bodies are never affected.</li><li>Fields never wake a sleeping body (<code>factory/contracts/islands.md</code> states why).</li><li><code>applyFields</code> never produces a non-finite velocity. Specifically: a radial field at exactly its own centre uses <code>FIELD.minRadius</code>, and a drag field with a huge <code>linear</code> is clamped so the velocity reaches zero rather than reversing.</li><li>Applying the same <code>FieldStore</code> to the same <code>BodyStore</code> twice gives bit-identical results; the iteration order (field insertion order outer, body index inner) is fixed and is part of the contract because float addition is not associative.</li><li>A sensor body <em>is</em> affected by fields — a sensor is excluded from contact response only.</li></ul>
+<h2>Conventions</h2>
+<ul><li><strong><code>uniform.force</code> is a force per unit mass</strong> (§2), i.e. an acceleration in m/s². Apply it as <code>vx += force.x <em> h</code>, with no mass term. This is deliberate: a uniform field is a second gravity, and multiplying by mass then by <code>invMass</code> would be both slower and, for a static body, <code>Infinity </em> 0 = NaN</code>.</li><li><strong><code>radial.strength &gt; 0</code> attracts</strong> (§2) — the acceleration points from the body towards <code>center</code>. Magnitude by <code>falloff</code>, with <code>r = max(distance, FIELD.minRadius)</code>:</li><li><code>'none'</code> (the default when <code>falloff</code> is omitted) → <code>strength</code></li><li><code>'linear'</code> → <code>strength / r</code></li><li><code>'inverseSquare'</code> → <code>strength / (r * r)</code> Scene <code>06-attractor.json</code> uses <code>inverseSquare</code>; the orbit period it produces is the check that the sign and the falloff are both right.</li><li><strong><code>drag</code> is a linear damping rate in 1/s</strong>, not a force: <code>vx <em>= 1 - min(linear </em> h, FIELD.maxDragFactor)</code> and <code>w <em>= 1 - min((angular ?? 0) </em> h, FIELD.maxDragFactor)</code>. Multiplying rather than subtracting means drag cannot push a body backwards at a large <code>linear * h</code>. A negative <code>linear</code> is clamped to 0 rather than becoming an accelerator.</li><li><strong>Gravity is not a field.</strong> <code>WorldOptions.gravity</code> is applied by <code>integrateVelocities</code> (<code>factory/contracts/bodies.md</code>); the default <code>{0, -9.81}</code> must not appear in the field store, or a <code>serialize()</code> round-trip would gain a spurious field entry and then double gravity.</li><li>Region tests use the centre of mass, not the AABB, so a large body is either fully in or fully out. This is the cheap and predictable choice; partial-overlap weighting is out of scope.</li><li><code>pushField</code> stores the desc by reference-free copy (structured clone by hand, no <code>JSON.parse</code> of a stringify in the step path) so a caller mutating its desc afterwards cannot change the simulation.</li></ul>
+<h2>Ownership</h2>
+<ul><li><code>src/core/fields/**</code></li><li><code>test/core/fields/**</code></li></ul>
+<h2>Dependencies</h2>
+<ul><li><code>factory/contracts/foundation.md</code></li><li><code>factory/contracts/bodies.md</code></li></ul>
+<h2>Out of scope</h2>
+<ul><li>Gravity (<code>factory/contracts/bodies.md</code>) and handle-id allocation (<code>factory/contracts/world.md</code>).</li><li>Buoyancy / fluid regions (stretch, ADR-001). Hook: a fourth <code>FieldDesc</code> kind <code>{kind:'buoyancy', surfaceY, density, drag, region?}</code> handled in the same <code>applyFields</code> switch; it needs submerged-area integration, which is why it is not in the committed scope.</li><li>Explosion fields and wind noise (MAY tier). An explosion is a one-shot radial field; if it lands, it lands as a field kind here, not as a new system.</li></ul></article><article id="foundation"><p class="src">factory/contracts/foundation.md</p><h1>Contract — foundation: public types, vector math, PRNG, shapes, mass properties</h1>
+<p>The bottom of the DAG. Pure functions and type declarations only: no mutable module state, no per-step logic. Every other contract imports from here and nothing here imports from them.</p>
+<h2>Exports</h2>
+<pre class="code">// src/core/types.ts — a verbatim transcription of SPEC §2. Do not improve it, do not widen it.
+// Vec2 ShapeDesc BodyDesc BodyState Region FieldDesc JointDesc RuleAction RuleDesc
+// EventName SimEvent WorldOptions WorldStats World        (exact §2 shapes; checked by the
+//                                                          api gate against api.conformance.ts)
+export interface Material { density?: number; restitution?: number; friction?: number }
+export type MaterialTable = Record&lt;string, Material&gt;
+// Extension (SPEC §2 allows extra exports). The UI injects a clock; the core has none (§1.4).
+export interface WorldOptions { /* §2 fields */ clock?: () =&gt; number }
+
+// src/core/math/vec2.ts — pure, allocating; for API boundaries, not inner loops.
+export function vec(x: number, y: number): Vec2
+export function add(a: Vec2, b: Vec2): Vec2
+export function sub(a: Vec2, b: Vec2): Vec2
+export function scale(a: Vec2, s: number): Vec2
+export function dot(a: Vec2, b: Vec2): number
+export function cross(a: Vec2, b: Vec2): number            // a.x*b.y - a.y*b.x
+export function length(a: Vec2): number
+export function lengthSq(a: Vec2): number
+export function normalize(a: Vec2): Vec2                   // zero vector -&gt; {x:0,y:0}
+export function perpLeft(a: Vec2): Vec2                    // (-y,  x)
+export function perpRight(a: Vec2): Vec2                   // ( y, -x)
+
+// src/core/math/rot.ts — rotation by angle in radians, CCW positive.
+export function rotate(p: Vec2, angle: number): Vec2       // R(angle) * p
+export function unrotate(p: Vec2, angle: number): Vec2     // R(-angle) * p
+export function toWorld(local: Vec2, origin: Vec2, angle: number): Vec2
+export function toLocal(world: Vec2, origin: Vec2, angle: number): Vec2
+export function normalizeAngle(a: number): number          // wrapped to (-PI, PI]
+
+// src/core/math/aabb.ts
+export interface Aabb { minX: number; minY: number; maxX: number; maxY: number }
+export function aabbOverlap(a: Aabb, b: Aabb): boolean     // touching counts as overlap
+export function aabbContainsPoint(a: Aabb, x: number, y: number): boolean
+
+// src/core/math/rng.ts — the only entropy in the core (§1.4). Integer ops only, so the stream
+// is bit-identical on every platform. mulberry32.
+export interface Rng { nextU32(): number; nextFloat(): number; state(): number; setState(s: number): void }
+export function createRng(seed: number): Rng               // seed coerced with (seed &gt;&gt;&gt; 0)
+
+// src/core/shapes/shape.ts — the internal, normalised shape. One per body.
+export interface Shape {
+  kind: 'circle' | 'polygon'            // a §2 'box' becomes a 'polygon' here
+  radius: number                        // circle radius; 0 for polygons
+  vx: Float64Array; vy: Float64Array    // polygon vertices, local frame, CCW, centroid-relative
+  nx: Float64Array; ny: Float64Array    // outward unit edge normals, nx[i] for edge i -&gt; i+1
+  count: number                         // vertex count; 0 for circles
+  boundingRadius: number                // max |vertex| (circle: radius). Used for swept AABBs.
+}
+export function makeShape(desc: ShapeDesc): Shape          // throws RangeError on a bad desc
+export function shapeAabb(s: Shape, cx: number, cy: number, angle: number): Aabb
+
+// src/core/shapes/massprops.ts
+export interface MassProps { area: number; cx: number; cy: number; unitInertia: number }
+export function massProps(desc: ShapeDesc): MassProps      // cx,cy = centroid in desc coords;
+                                                           // unitInertia = I about the centroid
+                                                           // for unit density (multiply by density)</pre>
+<h2>Invariants</h2>
+<ul><li><code>makeShape</code> is a pure function of its argument: equal descs (by value) give bit-identical <code>Shape</code> contents, on every call and every machine.</li><li>Polygon vertices come out <strong>counter-clockwise</strong> and <strong>centroid-relative</strong>: <code>sum(area-weighted vertices) == 0</code> to within 1e-12, and <code>cross(v[i+1]-v[i], v[i+2]-v[i+1]) &gt;= 0</code> for every i.</li><li><code>nx[i], ny[i]</code> is a unit vector (<code>|n| - 1 &lt; 1e-12</code>) and points out of the polygon.</li><li><code>massProps(desc).area &gt; 0</code> for every accepted desc; a polygon with &lt; 3 or &gt; 64 points, a non-convex point list, a zero/negative radius, or a non-finite number is rejected by <code>makeShape</code> with a <code>RangeError</code> and never reaches the simulation. The 64-vertex cap is not arbitrary: the solver's warm-start key packs a 6-bit feature index (<code>factory/contracts/collide.md</code>).</li><li><code>normalize</code> of the zero vector is <code>{x:0,y:0}</code> — it never produces NaN. This is relied on by the narrowphase for the exactly-concentric circle case.</li><li><code>createRng(s)</code> with the same <code>s</code> yields the same stream; <code>setState(r.state())</code> restores it exactly. <code>nextFloat()</code> is in [0, 1).</li></ul>
+<h2>Conventions</h2>
+<ul><li><strong>Units</strong> metres, kilograms, seconds, radians. <strong>+Y is up.</strong> Angles are CCW-positive.</li><li><strong>Polygon winding is counter-clockwise</strong> (SPEC §2). <code>makeShape</code> reverses a clockwise point list rather than rejecting it, because scene JSON is untrusted input. The outward normal of the edge from <code>p</code> to <code>q</code> is <code>normalize(q.y - p.y, -(q.x - p.x))</code> — the <em>right</em> perpendicular. With CCW winding that points away from the interior; get this backwards and every contact normal in the engine inverts.</li><li><strong>A box becomes a polygon</strong> with vertices in this exact order, before centroid-shifting: <code>(-w/2,-h/2) (w/2,-h/2) (w/2,h/2) (-w/2,h/2)</code>. It keeps <code>kind:'box'</code> in its <code>BodyDesc</code>, so <code>serialize()</code> re-emits a box and never a 4-point polygon.</li><li><strong>Polygon points are body-local offsets from the body's <code>position</code>.</strong> They are not required to be centred: <code>makeShape</code> shifts them by <code>-centroid</code> and the caller (see <code>factory/contracts/bodies.md</code>) keeps the centroid as the body's <code>localC</code>. The shift is derived from the point list alone, never from the body's position, which is what makes a <code>serialize()</code> round-trip bit-exact.</li><li><strong>Float accumulation order is part of the contract.</strong> <code>massProps</code> sums the polygon's triangle fan in vertex-index order starting at vertex 0. Never reorder a sum for accuracy.</li><li>Hot loops (narrowphase, solver) must use scalar locals (<code>ax</code>, <code>ay</code>), not <code>Vec2</code> objects. The allocating helpers above are for API boundaries, scene loading and tests.</li><li><code>isolatedModules</code> is on: no <code>const enum</code>. Use <code>export const X = { ... } as const</code>. <code>noUnusedLocals</code> and <code>noUnusedParameters</code> are on too.</li></ul>
+<h2>Ownership</h2>
+<ul><li><code>src/core/math/**</code></li><li><code>src/core/shapes/**</code></li><li><code>test/core/foundation/**</code></li></ul>
+<h2>Dependencies</h2>
+<p>None. This contract is the root of the DAG. It must import nothing — not even from elsewhere in <code>src/core</code>.</p>
+<h2>Out of scope</h2>
+<ul><li><strong><code>src/core/types.ts</code> — ownership transferred to <code>factory/contracts/world.md</code>.</strong> <em>Orchestrator amendment, 2026-12-04, after T002.</em> This contract originally owned the file and listed §2's types in its Exports. That could not work: §2's <code>World</code> interface declares <code>serialize(): Scene</code>, and <code>Scene</code> is owned by <code>world.md</code> — the DAG <em>sink</em> — so the file could not compile until the last slice, and the slice-1 implementer was forced to omit <code>World</code> entirely. <code>types.ts</code> now belongs to <code>world.md</code>, which appends <code>Scene</code>, <code>SceneState</code> and <code>World</code> to the file T002 created. The §2 type surface is one coherent block and splitting it across two contracts was the mistake.</li><li>Transform caching, SIMD, or object pooling. Correctness and determinism first.</li><li><code>Scene</code>, <code>SceneState</code> and material <em>resolution</em>: scene types belong to <code>factory/contracts/world.md</code>, resolution to <code>factory/contracts/bodies.md</code>.</li><li>Ray/shape intersection (stretch: raycast API). Hook: add <code>rayCast(shape, ...)</code> beside <code>shapeAabb</code>, same file, when the orchestrator asks.</li><li>Composite shapes (stretch). Hook: <code>Shape</code> stays per-body; a composite would become a <code>Shape[]</code> on the body, not a new <code>Shape</code> kind.</li></ul></article><article id="islands"><p class="src">factory/contracts/islands.md</p><h1>Contract — islands: connectivity, solve partitioning, sleep</h1>
+<p>An island is a maximal set of dynamic bodies connected by non-sensor contacts and joints. Two reasons it exists: the solver converges better on small groups, and sleeping is only sound at island granularity — a box resting on a box that is still moving must not sleep (ADR-006/007).</p>
+<h2>Exports</h2>
+<pre class="code">// src/core/islands/build.ts
+export interface IslandSet {
+  count: number
+  bodyStart: Int32Array      // index into `bodies` for island k
+  bodyCount: Int32Array
+  bodies: Int32Array         // body indices, grouped by island, ascending within an island
+  contactStart: Int32Array   // index into `contacts` for island k
+  contactCount: Int32Array
+  contacts: Int32Array       // indices into the ContactArray, ascending within an island
+  jointStart: Int32Array
+  jointCount: Int32Array
+  joints: Int32Array         // indices into the JointStore, ascending within an island
+  islandOf: Int32Array       // per body index: island id, or -1 for static bodies
+}
+export function createIslandSet(capacity?: number): IslandSet
+/** contactA/contactB are the body indices of each live contact, in ContactArray order.
+ *  jointA/jointB likewise, with -1 for a world anchor. Static bodies are never unioned. */
+export function buildIslands(s: BodyStore,
+                             contactA: Int32Array, contactB: Int32Array, contactCount: number,
+                             jointA: Int32Array, jointB: Int32Array, jointCount: number,
+                             out: IslandSet): void
+
+// src/core/islands/sleep.ts
+export function updateSleep(s: BodyStore, islands: IslandSet, h: number): void
+export function wakeBody(s: BodyStore, i: number): void      // clears Asleep, zeroes sleepTimer
+export function wakeIsland(s: BodyStore, islands: IslandSet, island: number): void
+export function sleepCandidate(s: BodyStore, i: number): boolean
+
+// src/core/islands/tuning.ts — solver-surgeon owns these numbers.
+export const SLEEP = {
+  linearTolerance: 0.05,     // m/s
+  angularTolerance: 0.05,    // rad/s
+  timeToSleep: 0.5,          // seconds continuously below both tolerances
+} as const</pre>
+<h2>Invariants</h2>
+<ul><li>Partition: every dynamic body appears in exactly one island; every static body appears in <code>islandOf</code> as <code>-1</code> and in no island's <code>bodies</code> list. A static body therefore never links two islands — ten boxes on one ground plane are ten separate islands when they are not touching each other.</li><li>Every contact and joint whose dynamic endpoints are in island k is listed under island k exactly once. A contact between a dynamic body and a static body belongs to the dynamic body's island. A contact between two static bodies is never produced.</li><li><strong>Island order</strong>: islands are numbered in ascending order of their lowest member body index, so island 0 contains the lowest-indexed dynamic body. Members, contacts and joints are each ascending within an island. This is the solve order (ADR-004) and changing it changes results.</li><li>An island sleeps only when <em>every</em> dynamic member satisfies <code>sleepCandidate</code> and has <code>sleepTimer &gt;= SLEEP.timeToSleep</code>. Sleeping is all-or-nothing per island.</li><li>On sleep: every member gets <code>BodyFlag.Asleep</code> set and <code>vx = vy = w = 0</code> exactly. On wake: the flag is cleared and <code>sleepTimer = 0</code>; velocities are left as they are.</li><li><code>buildIslands</code> is a pure function of its arguments. Union-find must iterate edges in the given array order and bodies in index order; the resulting partition is unique but the <em>numbering</em> is not, which is why the ordering rule above is mandatory rather than cosmetic.</li><li>A sleeping body's state is bit-stable: after an island sleeps, its members' positions, angles and velocities must not change by a single bit until something wakes it.</li></ul>
+<h2>Conventions</h2>
+<ul><li><code>sleepCandidate(s, i)</code> is <code>|v| &lt; SLEEP.linearTolerance &amp;&amp; |w| &lt; SLEEP.angularTolerance</code> and <code>BodyFlag.NeverSleep</code> unset. It does not look at contacts. Static bodies return <code>false</code> and report <code>asleep: false</code> in §2 <code>BodyState</code> — "asleep" describes a dynamic body that stopped, and reporting a static body as asleep would make the UI's sleep overlay meaningless.</li><li><code>updateSleep</code> runs <strong>after</strong> the solve and position integration of a sub-step, so the timer measures post-solve velocity. Per dynamic body: candidate → <code>sleepTimer += h</code>, otherwise <code>sleepTimer = 0</code>. Then per island, sleep or do nothing.</li><li><strong>What wakes a body</strong> (this list is exhaustive and the pipeline must implement all of it): a new broadphase pair with an awake body; a contact or joint whose other end is awake; removal of a body it was touching; any §2 mutation aimed at it — <code>applyImpulse</code> from a rule, <code>setMaterial</code>, an inspector edit routed through the world, the mouse drag joint.</li><li><strong>What does not wake a body</strong>: gravity, any force field, a sensor overlap, a <code>score</code> or <code>emit</code> rule action, or <code>stats()</code>. Fields must not wake sleepers — a world-sized drag field would otherwise keep all 300 bodies awake forever and <code>08-stress-300</code> would never hold 60 fps.</li><li>Sleeping bodies skip velocity and position integration and are skipped by the solver, but they keep their AABBs and stay in the broadphase (<code>factory/contracts/broadphase.md</code>).</li><li><code>sleepTimer</code> and the <code>Asleep</code> flag live in <code>BodyStore</code> and are serialised, because §3 requires sleep state to survive the round-trip exactly.</li></ul>
+<h2>Ownership</h2>
+<ul><li><code>src/core/islands/**</code></li><li><code>test/core/islands/**</code></li></ul>
+<h2>Dependencies</h2>
+<ul><li><code>factory/contracts/foundation.md</code></li><li><code>factory/contracts/bodies.md</code></li></ul>
+<h2>Out of scope</h2>
+<ul><li>Solving anything. This module partitions and decides wakefulness; <code>factory/contracts/solver.md</code> does the arithmetic.</li><li>Persistent islands across steps. Islands are rebuilt every sub-step from scratch — a persistent structure would be state that <code>serialize()</code> has to round-trip for no gain at 300 bodies.</li><li>Per-island sub-stepping or per-island iteration counts.</li></ul></article><article id="joints"><p class="src">factory/contracts/joints.md</p><h1>Contract — joints: distance (rigid and soft) and revolute (motor and limits)</h1>
+<p>Two joint kinds, one store, solved inside the solver's iteration loop. The hard part is not the constraint algebra — it is that §2 gives anchors in <strong>world coordinates as of the moment the joint is created</strong>, which means what is stored and what <code>serialize()</code> emits are different things.</p>
+<h2>Exports</h2>
+<pre class="code">// src/core/joints/store.ts
+export const JointKind = { Distance: 0, Revolute: 1 } as const
+
+export interface JointStore {
+  count: number
+  kind: Int32Array
+  a: Int32Array; b: Int32Array           // body indices; b = -1 means the world anchor
+  id: string[]                            // §2 handle id
+  lax: Float64Array; lay: Float64Array   // anchor in A's local frame (relative to A's centroid)
+  lbx: Float64Array; lby: Float64Array   // anchor in B's local frame, or the world point if b=-1
+  length: Float64Array                   // distance joints: rest length
+  stiffness: Float64Array                // Hz; 0 means rigid
+  damping: Float64Array                  // ratio; 1 is critical
+  refAngle: Float64Array                 // revolute: angleA - angleB at creation
+  motorSpeed: Float64Array               // revolute: rad/s of A relative to B, CCW positive
+  maxMotorTorque: Float64Array           // N*m; 0 means the motor is off
+  lowerLimit: Float64Array; upperLimit: Float64Array
+  flags: Uint8Array                      // JointFlag
+  // accumulated impulses, warm-started across sub-steps
+  jAxial: Float64Array                   // distance: along the axis. revolute: point x
+  jPointY: Float64Array                  // revolute: point y
+  jMotor: Float64Array
+  jLower: Float64Array; jUpper: Float64Array
+}
+export const JointFlag = { HasLimits: 1, HasMotor: 2, Soft: 4 } as const
+
+export function createJointStore(capacity?: number): JointStore
+/** Converts the §2 world-space anchors to local anchors using the bodies' CURRENT transforms.
+ *  Returns the new index. Throws RangeError if a named body is absent. */
+export function pushJoint(js: JointStore, s: BodyStore, desc: JointDesc, id: string): number
+export function removeJointAt(js: JointStore, k: number): void          // order-preserving
+export function remapBodyIndices(js: JointStore, removedIndex: number): void
+export function jointToDesc(js: JointStore, s: BodyStore, k: number): SceneJoint
+
+// src/core/joints/solve.ts
+export function prepareJoints(js: JointStore, s: BodyStore, h: number): void
+export function warmStartJoints(js: JointStore, s: BodyStore): void
+export function solveJointVelocities(js: JointStore, s: BodyStore, h: number,
+                                     list: Int32Array, from: number, count: number): void
+export function solveJointPositions(js: JointStore, s: BodyStore,
+                                    list: Int32Array, from: number, count: number): number</pre>
+<h2>Invariants</h2>
+<ul><li>A joint with <code>b === -1</code> constrains A to a fixed world point; the world end has infinite mass and is never moved.</li><li><code>pushJoint</code> stores local anchors only. Re-reading them through <code>jointToDesc</code> after the bodies have moved yields <em>different</em> world anchors — the joint follows the bodies, which is the point.</li><li>Distance joint, rigid (<code>stiffness === 0</code>): after the position pass the anchor distance is within <code>SOLVER.linearSlop</code> of <code>length</code> for a converged solve. Soft (<code>stiffness &gt; 0</code>): it oscillates at approximately <code>stiffness</code> Hz with the given damping ratio, and the oscillation decays for <code>damping &gt; 0</code>. A rigid joint is not a soft joint with a large stiffness; it is a separate code path with full bias.</li><li><code>length</code> defaults to the distance between the two world anchors at creation time, so a pendulum built from two points is at rest length on step 0.</li><li>Revolute: the anchor points of A and B coincide to within <code>SOLVER.linearSlop</code> after a converged solve, independent of the motor and the limits.</li><li>Motor torque is clamped so <code>|jMotor| &lt;= maxMotorTorque * h</code> every sub-step. With <code>maxMotorTorque === 0</code> the motor contributes exactly zero impulse.</li><li>Limits: the relative angle <code>(angleA - angleB - refAngle)</code> stays within <code>[lowerLimit, upperLimit]</code> to within <code>0.01 rad</code> for a converged solve, and the limit impulses are one-sided (<code>jLower &gt;= 0</code>, <code>jUpper &lt;= 0</code>).</li><li>Determinism: joints are solved in the order given by the island's <code>joints</code> list (ascending store index). Accumulated impulses are warm-started and are part of the serialised state.</li><li>No joint ever produces <code>NaN</code>: a zero-length distance constraint uses the stored axis from the previous sub-step rather than normalising a zero vector, and two coincident revolute anchors are fine because the revolute constraint does not normalise anything.</li></ul>
+<h2>Conventions</h2>
+<ul><li><strong>Anchors in, anchors out.</strong> §2 <code>JointDesc.anchorA</code>/<code>anchorB</code>/<code>anchor</code> are <strong>world coordinates at creation time</strong>. They are converted once, at <code>pushJoint</code>, with <code>toLocal(anchor, originOf(s, i), angle[i])</code> and then expressed relative to the body's centroid, matching <code>BodyStore.cx/cy</code>. Omitted anchors default to the body's current origin; for <code>b: null</code> an omitted <code>anchorB</code> defaults to A's world anchor at creation (giving <code>length 0</code> unless <code>length</code> is supplied).</li><li><strong>What <code>serialize()</code> emits.</strong> <code>jointToDesc</code> emits the §2 desc with <code>anchorA</code>/<code>anchorB</code>/<code>anchor</code> recomputed from the current transforms — correct for a human reading the file — <strong>plus</strong> the extension fields <code>localA</code>, <code>localB</code> and <code>refAngle</code> (see <code>SceneJoint</code> in <code>factory/contracts/world.md</code>). <code>loadScene</code> prefers the extension fields when present, because the world → local → world float round-trip is not bit-exact and §3 demands exactness. A hand-authored scene has no extension fields and takes the world-anchor path.</li><li><code>motorSpeed</code> and <code>limits</code> describe <strong>A relative to B</strong>, positive counter-clockwise (§2). Sign errors here are invisible until a motor runs the wrong way, so state the sign in a test.</li><li><code>stiffness</code> is in <strong>Hz</strong> and <code>damping</code> is a ratio where 1 is critical (§2). Use exactly this soft-constraint conversion, computed once per joint in <code>prepareJoints</code> at the fixed sub-step <code>h</code>, so nobody invents a second one: <code>omega = 2*PI*stiffness</code>, <code>a1 = 2*damping + h*omega</code>, <code>a2 = h*omega*a1</code>, <code>a3 = 1/(1 + a2)</code>, <code>biasRate = omega/a1</code>, <code>massScale = a2*a3</code>, <code>impulseScale = a3</code>. The per-iteration impulse is <code>-massScale <em> effMass </em> (cDot + biasRate <em> c) - impulseScale </em> jAxial</code>, where <code>c</code> is the constraint error in metres. <code>damping</code> defaults to 0 and <code>stiffness</code> omitted means rigid.</li><li>Body index remapping: after <code>removeBodyAt(i)</code> the world calls <code>remapBodyIndices(js, i)</code>, which decrements every stored index above <code>i</code> and deletes joints that referenced <code>i</code>. Deleting a joint fires no event (§2 has no <code>jointRemoved</code>).</li></ul>
+<h2>Ownership</h2>
+<ul><li><code>src/core/joints/**</code></li><li><code>test/core/joints/**</code></li></ul>
+<h2>Dependencies</h2>
+<ul><li><code>factory/contracts/foundation.md</code></li><li><code>factory/contracts/bodies.md</code></li></ul>
+<h2>Out of scope</h2>
+<ul><li>The mouse drag constraint: the UI builds it from a <code>revolute</code>-style joint through the §2 API, so no new joint kind is needed (<code>ui-dev</code>'s brief, not this contract).</li><li>Weld, prismatic, pulley, gear, rope joints and breakable joints (MAY tier, declined by ADR-001).</li><li>Island assignment of joints (<code>factory/contracts/islands.md</code>) and the iteration loop that calls <code>solveJointVelocities</code> (<code>factory/contracts/solver.md</code>).</li></ul></article><article id="rules"><p class="src">factory/contracts/rules.md</p><h1>Contract — rules: declarative interactions, evaluated in the core</h1>
+<p>SPEC §4 calls rules "the main interactions between objects surface — treat them as a first-class feature". All six §2 actions must work. The design problem is that two of the actions (<code>destroy</code>, <code>spawn</code>) mutate the body store while the rule evaluator is iterating it, so mutation is queued, not immediate.</p>
+<h2>Exports</h2>
+<pre class="code">// src/core/rules/store.ts
+export interface RuleStore {
+  count: number
+  id: string[]                  // §2 handle id; desc.id when supplied
+  desc: RuleDesc[]              // copied, serialize re-emits verbatim
+  timer: Float64Array           // interval rules: seconds accumulated, serialised
+}
+export function createRuleStore(): RuleStore
+export function pushRule(rs: RuleStore, desc: RuleDesc, id: string): number
+export function removeRuleAt(rs: RuleStore, k: number): void      // order-preserving
+
+// src/core/rules/evaluate.ts
+/** What the evaluator may do to the world. Implemented by the world (factory/contracts/world.md);
+ *  declared here so this module does not depend on the world and the DAG stays acyclic. */
+export interface RuleContext {
+  tagsOf(bodyIndex: number): string[]
+  idOf(bodyIndex: number): string
+  queueDestroy(bodyIndex: number): void
+  queueSpawn(desc: BodyDesc, x: number, y: number): void
+  applyImpulse(bodyIndex: number, ix: number, iy: number): void   // wakes the body
+  setMaterial(bodyIndex: number, material: string): void          // wakes the body
+  addScore(amount: number): void
+  emit(name: string): void
+  fired(ruleId: string, a: number, b: number): void               // -&gt; a 'ruleFired' event
+}
+/** Contact-triggered rules. `events` are this sub-step's begin-contacts in contact order. */
+export interface TriggerPair { a: number; b: number; px: number; py: number; sensor: boolean }
+export function evaluateContactRules(rs: RuleStore, ctx: RuleContext,
+                                     events: TriggerPair[], n: number): void
+/** Interval rules. Call once per fixed sub-step with the sub-step length. */
+export function evaluateIntervalRules(rs: RuleStore, ctx: RuleContext, h: number): void
+export function matchesTags(tags: string[], want: string): boolean</pre>
+<h2>Invariants</h2>
+<ul><li>A <code>contact</code> rule fires on <code>contactBegin</code> only, never on every step of a persisting contact, and never for a sensor pair. A <code>sensor</code> rule fires on <code>sensorEnter</code> only. Neither fires on <code>contactEnd</code>/<code>sensorExit</code>.</li><li>Orientation: a <code>contact</code> rule with tags <code>(ta, tb)</code> fires when A has <code>ta</code> and B has <code>tb</code>, <strong>or</strong> A has <code>tb</code> and B has <code>ta</code>. It fires <strong>once</strong> per contact-begin, and the <code>target: 'a' | 'b'</code> of its actions refers to the rule's <code>when.a</code>/<code>when.b</code> roles, not to the manifold's A/B. For a <code>sensor</code> rule, <code>when.a</code> is the sensor's tag, so <code>target:'a'</code> is always the sensor body.</li><li>A rule whose tags both match the same single body does not fire (no self-contact).</li><li><code>interval</code> rules: <code>timer += h</code>; while <code>timer &gt;= everySeconds</code>, fire once and <code>timer -= everySeconds</code>, capped at <strong>one firing per sub-step</strong> (so <code>everySeconds</code> smaller than the sub-step degrades to one per sub-step rather than spinning). <code>everySeconds &lt;= 0</code> is treated as the sub-step length. The timer is serialised.</li><li>Evaluation order, fixed: rules in store index order (outer), triggering events in contact-array order (inner), actions in <code>then</code> array order. Every action of a rule runs even if an earlier action queued the destruction of its target — <code>destroy</code> is queued, so the body is still valid.</li><li><code>destroy</code> and <code>spawn</code> only queue; the world applies the queue at one defined point per sub-step (<code>factory/contracts/world.md</code>). Destroying the same body twice in one sub-step is idempotent.</li><li>Every firing produces exactly one <code>ruleFired</code> event carrying the rule's handle id.</li><li><code>score</code> is cumulative and signed; <code>World.score()</code> returns the running total and it is serialised.</li><li>A rule referencing a tag no body carries is not an error and produces no event.</li><li>No <code>Math.random</code> anywhere: <code>spawn</code> uses the desc as given. If a scene wants scatter, the UI supplies the numbers, or a later version reads the world PRNG explicitly.</li></ul>
+<h2>Conventions</h2>
+<ul><li><strong>Tag matching is exact string equality</strong>, no wildcards, no case folding. <code>matchesTags</code> exists so the semantics live in one place.</li><li><code>spawn.at</code> resolves to: <code>'contact'</code> → the contact point of the triggering event (for an interval rule, which has no contact, <code>'contact'</code> falls back to the desc's own <code>position</code>); <code>'a'</code>/<code>'b'</code> → that body's <strong>origin</strong> at the time the action runs. Omitted <code>at</code> means the spawned desc's own <code>position</code> is used unchanged.</li><li>A spawned body with an explicit <code>id</code> that is already taken gets the world's de-duplicating suffix (ADR-008); the rule does not fail.</li><li><code>setMaterial</code> re-resolves density, restitution and friction from the world's material table through <code>resolveMaterial</code>, which <strong>changes the body's mass</strong> (density × area). It wakes the body. A material name that is not in the table leaves the body's properties unchanged and is recorded in <code>diagnostics()</code>.</li><li><code>applyImpulse</code> is an impulse in N·s applied at the body's centre of mass, so it induces no spin. It wakes the body.</li><li>Rule handle ids: <code>desc.id</code> when supplied and free, otherwise <code>r&lt;n&gt;</code> from the world's counter (ADR-008). <code>remove(handleId)</code> with a rule id removes the rule and leaves its effects in place.</li><li>The evaluator must not read the clock, the step count, or <code>stats()</code>. Its only time source is the <code>h</code> it is handed.</li></ul>
+<h2>Ownership</h2>
+<ul><li><code>src/core/rules/**</code></li><li><code>test/core/rules/**</code></li></ul>
+<h2>Dependencies</h2>
+<ul><li><code>factory/contracts/foundation.md</code></li><li><code>factory/contracts/bodies.md</code></li></ul>
+<h2>Out of scope</h2>
+<ul><li>The event bus and the §2 <code>on()</code> surface (<code>factory/contracts/world.md</code>). This module reports through <code>RuleContext</code>, which the world turns into events.</li><li>Sensor overlap <em>detection</em> and begin/end bookkeeping (<code>factory/contracts/world.md</code>); rules are handed the begin events.</li><li>Applying the destroy/spawn queue, id allocation, and the material table itself.</li><li>A rule <em>editor</em>, rule validation UI, or JSON schema checking — <code>ui-dev</code> owns that. This module must tolerate a malformed <code>RuleDesc</code> by ignoring the parts it cannot read, never by throwing inside <code>step()</code>.</li></ul></article><article id="solver"><p class="src">factory/contracts/solver.md</p><h1>Contract — solver: contact constraints, friction, restitution, warm starting</h1>
+<p>Sequential impulses with warm starting and a pseudo-velocity position pass (ADR-002). This is the module that decides whether a ten-box stack stands still, so it is also the module whose constants are owned by <code>solver-surgeon</code> and live in exactly one file.</p>
+<h2>Exports</h2>
+<pre class="code">// src/core/solver/contacts.ts
+export interface ContactPoint {
+  px: number; py: number        // world contact point
+  rax: number; ray: number      // point - A.com, captured at prepare time
+  rbx: number; rby: number
+  sep: number                   // signed separation from the manifold
+  normalMass: number            // 1 / (effective mass along n)
+  tangentMass: number
+  bias: number                  // velocity bias: restitution and speculation, see Conventions
+  jn: number                    // accumulated normal impulse (warm-started)
+  jt: number                    // accumulated tangent impulse (warm-started)
+  fid: number
+}
+export interface ContactConstraint {
+  a: number; b: number          // body indices
+  nx: number; ny: number        // from A to B
+  friction: number; restitution: number
+  count: number
+  points: [ContactPoint, ContactPoint]
+}
+export interface ContactArray { count: number; items: ContactConstraint[] }
+
+export function createContactArray(capacity?: number): ContactArray
+/** Converts manifolds to constraints, pulling warm-start impulses from the cache by
+ *  (uidA, uidB, fid). Non-contact pairs (sensor, both-static, both-asleep) must already be
+ *  filtered out by the caller. */
+export function prepareContacts(s: BodyStore, manifolds: Manifold[], n: number,
+                                cache: WarmStartCache, out: ContactArray): void
+export function warmStartContacts(s: BodyStore, c: ContactArray): void
+export function solveContactVelocities(s: BodyStore, c: ContactArray, h: number,
+                                       useBias: boolean): void
+export function solveContactPositions(s: BodyStore, c: ContactArray): number  // max remaining overlap
+export function storeImpulses(s: BodyStore, c: ContactArray, cache: WarmStartCache): void
+
+// src/core/solver/warmstart.ts
+export interface WarmStartEntry { ua: number; ub: number; fid: number; jn: number; jt: number }
+export interface WarmStartCache { map: Map&lt;number, WarmStartEntry&gt;; }   // key: see Conventions
+export function createWarmStartCache(): WarmStartCache
+export function pruneWarmStartCache(cache: WarmStartCache, liveKeys: Set&lt;number&gt;): void
+export function exportWarmStart(cache: WarmStartCache): WarmStartEntry[]   // sorted, see below
+export function importWarmStart(cache: WarmStartCache, entries: WarmStartEntry[]): void
+
+// src/core/solver/tuning.ts — solver-surgeon owns these numbers. Nobody else edits them.
+export const SOLVER = {
+  velocityIterations: 8,
+  positionIterations: 3,
+  baumgarte: 0.2,              // position-pass fraction of the overlap removed per iteration
+  linearSlop: 0.005,           // metres of overlap left alone, matches COLLIDE.linearSlop
+  maxLinearCorrection: 0.2,    // metres per position iteration
+  restitutionThreshold: 0.5,   // m/s of approach below which restitution is dropped
+} as const</pre>
+<h2>Invariants</h2>
+<ul><li><code>jn &gt;= 0</code> after every iteration: contacts push, never pull. <code>|jt| &lt;= friction * jn</code> after every iteration (the Coulomb cone), which is what makes static and dynamic friction a single mechanism rather than two cases.</li><li>A static body's velocity is never changed by this module (its <code>invMass</code>/<code>invInertia</code> are 0, so the impulse application is a no-op by construction — do not special-case it with <code>mass</code>).</li><li>No <code>NaN</code> and no <code>Infinity</code> reaches a velocity: <code>normalMass</code> and <code>tangentMass</code> are set to 0 when the effective mass is 0 (two static bodies, which the caller should not have passed anyway), and the impulse is then skipped.</li><li>Determinism: constraints are solved in <code>ContactArray</code> index order, points in <code>0..count-1</code> order, and that order comes from the sorted pair list (ADR-004). Warm-start values are read from a <code>Map</code> by key but <strong>never iterated</strong> during the step.</li><li><code>exportWarmStart</code> returns entries sorted ascending by <code>(ua, ub, fid)</code>, so the serialised form is canonical and two equal worlds serialise byte-identically.</li><li><code>solveContactPositions</code> returns the largest remaining overlap in metres, so the oracle can assert a penetration bound without reaching inside the solver.</li><li>Energy: with <code>restitution 0</code> and <code>friction 0</code>, total kinetic energy after a sub-step never exceeds the pre-step value plus the work done by gravity. The position pass must use pseudo-velocities that are discarded, never add to <code>vx/vy/w</code>, which is the usual way a Baumgarte solver injects energy and launches a stack.</li></ul>
+<h2>Conventions</h2>
+<ul><li><strong>Velocity bias.</strong> Per point, computed once in <code>prepareContacts</code>:</li><li>approaching faster than <code>restitutionThreshold</code> → <code>bias = -e * vRelNormal</code> (restitution);</li><li>otherwise if <code>sep &gt; 0</code> (speculative, ADR-010) → <code>bias = sep / h</code>, which permits exactly enough approach to close the gap this sub-step and no more;</li><li>otherwise → <code>bias = 0</code>. Overlap is removed by the position pass, not by a velocity push. <code>useBias</code> is false on the final velocity iteration pass only if <code>solver-surgeon</code> adds a relax pass; the default pipeline passes <code>true</code> throughout.</li><li><strong>Combination rules</strong>: <code>friction = sqrt(fa * fb)</code> (geometric mean), <code>restitution = max(ea, eb)</code>. Both are fixed here so no caller re-derives them differently.</li><li><strong>Solve order inside one iteration</strong>: friction (tangent) first using the <em>current</em> <code>jn</code>, then the normal impulse. Both points of a manifold are solved point-by-point, not as a block.</li><li><strong>Warm-start key</strong>: <code>key = ua * 2**32 + ub * 2<strong>13 + fid</code>, with <code>ua &lt; 2</strong>19</code>, <code>ub &lt; 2<strong>19</code> and <code>fid &lt; 2</strong>13</code> asserted at insert. The maximum is below <code>2<strong>52</code>, so the key is an exact double and no hashing or string concatenation is needed. <code>ua</code>/<code>ub</code> are body </strong>uids**, never body indices — indices shift when a lower-indexed body is removed.</li><li>Impulses are applied with scalar locals; no <code>Vec2</code> allocation inside the iteration loops.</li><li><code>restitution</code> of a resting contact is dropped by the threshold, which is what stops a stack of boxes with <code>restitution 0.2</code> from buzzing forever. Changing the threshold is a tuning decision and belongs in a <code>solver-surgeon</code> handoff with a before/after number.</li></ul>
+<h3>Orchestrator amendment, 2026-12-04 — ADR-013</h3>
+<p>Three corrections, all from T009's measurements. See <code>factory/decisions/ADR-013-solver-order-and-restitution-energy.md</code> for the reasoning.</p>
+<ol><li><strong><code>bias</code> is the minimum admissible normal velocity.</strong> The original Conventions block gave <code>bias = -e * vRelNormal</code> for restitution and <code>bias = sep / h</code> for speculation, which cannot both be literal with one field and one solve expression. Restitution is as written; speculation is <strong><code>-sep / h</code></strong> — the stated magnitude, negated. ADR-010 is unaffected: it fixes the magnitude.</li><li><strong>Constraint order is normal first, then friction</strong> (was friction first). Friction-first makes <code>|jt| &lt;= friction * jn</code> only approximately true, because the normal pass that follows lowers <code>jn</code> after <code>jt</code> was clamped — measured at 7.9e-5 relative worst case. Normal-then-friction makes the §4 MUST cone invariant exact, and matches Box2D 2.4/3.x.</li><li><strong>Joints are solved before contacts, per island</strong> — <code>world.md</code> step 9 is the pipeline authority and this contract disagreed with it. Related, and accepted: <code>solveContactVelocities</code> needs <strong>no</strong> island range. Islands share no dynamic body, and a static body shared across islands cannot carry coupling because every write to it is multiplied by a zero inverse mass, so all-joints- then-all-contacts in ascending index order is bit-identical to a per-island loop. Do not "fix" the missing range.</li></ol>
+<h3>Orchestrator amendment 2, 2026-12-04 — after the T016 stability pass</h3>
+<ol><li><strong><code>SOLVER</code> tuning values are now <code>velocityIterations: 24</code> and <code>relaxIterations: 4</code></strong> (new field). The original starting values (8 / none) are stale. Chosen from a measured table at 200 and 300 bodies against the §5 60 fps budget; see T016's handoff.</li><li><strong><code>applyRestitution(s: BodyStore, c: ContactArray): void</code> is a new export</strong>, and the solve is now three-stage: <code>velocityIterations</code> biased sweeps → <code>relaxIterations</code> sweeps with <code>useBias: false</code> → <code>applyRestitution</code> once (Box2D 3.x's scheme).</li><li><strong><code>useBias: false</code> drops the restitution target ONLY — the speculative limit survives it.</strong> The original sentence said it drops both. That is wrong here and the reason is specific to ADR-002's choice of a pseudo-position pass: because the position pass writes no velocity, the only velocity biases that exist are restitution and speculation. Dropping speculation in the relax sweeps lets a fast body pass through the surface it was meant to stop at; dropping restitution is the whole point of relaxing.</li><li><strong>The cone invariant is now exact and needs no qualification</strong>: <code>|jt| &lt;= friction * jn</code> after every iteration, including after <code>applyRestitution</code>. Measured 0 excursion over 400 seeded scenes, against 22.29 relative under the old friction-first order.</li></ol>
+<h2>Ownership</h2>
+<ul><li><code>src/core/solver/**</code></li><li><code>test/core/solver/**</code></li></ul>
+<h2>Dependencies</h2>
+<ul><li><code>factory/contracts/foundation.md</code></li><li><code>factory/contracts/bodies.md</code></li><li><code>factory/contracts/collide.md</code></li><li><code>factory/contracts/islands.md</code></li><li><code>factory/contracts/joints.md</code></li></ul>
+<h2>Out of scope</h2>
+<ul><li>Deciding which bodies are awake or which island a contact belongs to (<code>factory/contracts/islands.md</code>); the solver is handed a contact range and solves it.</li><li>Joint equations (<code>factory/contracts/joints.md</code>). The solver <em>calls</em> the joint solve functions inside its iteration loop; it does not contain them.</li><li>Sensor contacts. The solver must never receive one; if it does, that is a pipeline defect in <code>factory/contracts/world.md</code> and the solver should not defend against it.</li><li>Conveyor surfaces and one-way platforms (stretch). Hooks: a per-constraint <code>tangentSpeed</code> added to the tangent bias, and a normal-direction filter applied in <code>prepareContacts</code>.</li></ul></article><article id="world"><p class="src">factory/contracts/world.md</p><h1>Contract — world: the §2 façade, the step pipeline, events, serialisation</h1>
+<p>The only module that knows about all the others. It owns the §2 public surface, the fixed-step pipeline order, id allocation, the event bus and <code>serialize</code>/<code>loadScene</code>. Everything numeric lives elsewhere; what lives here is <strong>order</strong>, and order is what determinism is made of.</p>
+<h2>Exports</h2>
+<pre class="code">// src/core/index.ts — the §2 surface and nothing surprising. Checked by the api gate.
+export type { Vec2, ShapeDesc, BodyDesc, BodyState, Region, FieldDesc, JointDesc, RuleAction,
+  RuleDesc, EventName, SimEvent, WorldOptions, WorldStats, World, Material, MaterialTable } from './types'
+export type { Scene, SceneWorld, SceneJoint, SceneState } from './world/scene-types'
+export function createWorld(options?: WorldOptions): World
+export function loadScene(scene: Scene, options?: WorldOptions): World
+
+// src/core/world/scene-types.ts — SPEC §3 plus the extension that makes the round-trip exact.
+export interface SceneWorld { gravity?: Vec2; fixedTimeStep?: number; seed?: number }
+export type SceneJoint = JointDesc &amp; { id?: string; localA?: Vec2; localB?: Vec2; refAngle?: number }
+export interface Scene {
+  version: 1; name?: string; world?: SceneWorld; materials?: MaterialTable
+  bodies?: BodyDesc[]; fields?: FieldDesc[]; joints?: SceneJoint[]; rules?: RuleDesc[]
+  state?: SceneState          // absent in hand-authored scenes; always present from serialize()
+}
+export interface BodyRuntimeState { uid: number; cx: number; cy: number; angle: number
+  vx: number; vy: number; w: number; asleep: boolean; sleepTimer: number
+  density: number; restitution: number; friction: number }   // last three: setMaterial may change them
+export interface JointRuntimeState { jAxial: number; jPointY: number; jMotor: number; jLower: number; jUpper: number }
+export interface SceneState {
+  steps: number; score: number; accumulator: number; rng: number
+  nextUid: number; nextBody: number; nextField: number; nextJoint: number; nextRule: number
+  bodies: BodyRuntimeState[]    // parallel to scene.bodies, same index order
+  joints: JointRuntimeState[]   // parallel to scene.joints
+  ruleTimers: number[]          // parallel to scene.rules
+  touching: number[]            // flat uid pairs currently in contact
+  sensing: number[]             // flat uid pairs currently overlapping a sensor
+  warmStart: WarmStartEntry[]   // sorted by (ua, ub, fid)
+}
+
+// src/core/events/bus.ts
+export interface EventBus {          // flush() dispatches in queue order, then clears
+  on(event: EventName, cb: (e: SimEvent) =&gt; void): () =&gt; void   // returns an idempotent unsub
+  queue(e: SimEvent): void; flush(): void; clear(): void
+}
+export function createEventBus(): EventBus
+
+// src/core/world/world.ts
+export function createWorldImpl(options?: WorldOptions): WorldInternal
+export interface WorldInternal extends World {
+  diagnostics(): string[]       // extension: unresolved materials, duplicate ids, dropped time
+}</pre>
+<h2>Invariants</h2>
+<ul><li><code>bodies()</code> returns one <code>BodyState</code> per live body in <strong>body-store index order</strong>, which is creation order, which is <code>serialize()</code> order, which is <code>loadScene()</code> insertion order. The cycle closes; that is what makes the §3 round-trip bit-exact.</li><li><code>step()</code> with no argument runs <strong>exactly one</strong> fixed sub-step. <code>step(dt)</code> runs <code>floor((accumulator + dt) / h)</code> sub-steps, capped at 8, remainder kept in <code>accumulator</code>; dropped time is recorded in <code>diagnostics()</code>. <code>dt &lt;= 0</code> or non-finite runs zero sub-steps and leaves the accumulator untouched (ADR-003).</li><li><code>stats().steps</code> counts fixed sub-steps, not <code>step()</code> calls. <code>stats().stepTimeMs</code> comes from the injected <code>options.clock</code>, is <code>0</code> when none is injected, and never influences state (§1.4 bans a real clock in the core).</li><li>A <code>serialize()</code> → <code>loadScene()</code> round-trip gives a world whose <code>bodies()</code>, <code>score()</code> and subsequent stepping are <strong>bit-identical</strong> to the original's. That requires every mutable number in <code>SceneState</code>: COM, velocities, sleep flags and timers, warm-start impulses, joint impulses, joint local anchors, rule timers, the contact and sensor touching sets, the PRNG state, the accumulator, the step count and all five id counters.</li><li>Event callbacks run only inside <code>flush()</code>, never mid-solve. A callback that mutates the world takes effect in the next sub-step; a callback that throws is caught, recorded in <code>diagnostics()</code>, and the remaining callbacks still run (§7.3 — nothing escapes <code>step()</code>).</li><li><code>addBody</code> assigns the id, returns it and queues <code>bodyAdded</code>. <code>removeBody</code> and <code>remove</code> are silent no-ops for an unknown id; <code>remove(handleId)</code> searches field, then joint, then rule.</li></ul>
+<h2>Conventions</h2>
+<ul><li><strong>The fixed sub-step pipeline, in this exact order.</strong> This is contract, not implementation detail, because any reordering changes results:</li><li><code>clearForces</code>  2. <code>integrateVelocities(gravity, h)</code> (awake dynamic only)  3. <code>applyFields(h)</code></li><li><code>computeAabbs(h)</code>, <code>findPairs</code></li><li>narrowphase over the pair list <strong>in order</strong> → manifolds, partitioned into <strong>sensor</strong> manifolds (either body has <code>BodyFlag.Sensor</code>) and <strong>contact</strong> manifolds; drop a contact pair in which neither body is awake-and-dynamic</li><li>wake pass: a contact manifold with exactly one sleeping side wakes that side</li><li><code>buildIslands</code> over the contact and joint endpoints</li><li><code>prepareContacts</code>, <code>prepareJoints</code>, <code>warmStartContacts</code>, <code>warmStartJoints</code></li><li><code>SOLVER.velocityIterations</code> × (joint velocities, then contact velocities) per island</li><li><code>integratePositions(h)</code>  11. <code>SOLVER.positionIterations</code> × (joint, then contact positions)</li><li><code>storeImpulses</code>, <code>pruneWarmStartCache</code>  13. <code>updateSleep(h)</code></li><li>diff the touching and sensing sets against the previous sub-step → queue <code>contactBegin</code> / <code>contactEnd</code> / <code>sensorEnter</code> / <code>sensorExit</code> in contact-array order. A contact pair counts as <strong>touching</strong> only when <code>sep &lt;= 0</code> on some point or its normal impulse is non-zero — a speculative contact (ADR-010) is not a touch and must not fire <code>contactBegin</code> early</li><li><code>evaluateContactRules</code>, then <code>evaluateIntervalRules</code></li><li>apply the destroy/spawn queue in order → <code>bodyRemoved</code> / <code>bodyAdded</code>  17. <code>steps++</code>, <code>flush()</code></li><li><strong>Sensors are excluded at step 5 and nowhere else.</strong> They are broadphased and narrowphased, never islanded, never solved — including when the other body is not a sensor. A sensor manifold reaching the solver is a defect here, not there.</li><li><strong><code>SimEvent.normal</code> points from <code>a</code> to <code>b</code></strong>, and <code>SimEvent.a</code> is the body at the manifold's lower index, matching <code>factory/contracts/collide.md</code>. <code>impulse</code> is the summed normal impulse magnitude over the manifold's points and appears only on <code>contactBegin</code>.</li><li><strong>Id allocation</strong> (ADR-008): bodies <code>b0, b1, …</code>; fields <code>f&lt;n&gt;</code>, joints <code>j&lt;n&gt;</code>, rules <code>r&lt;n&gt;</code>. A supplied id is used verbatim unless taken, in which case <code>#2</code>, <code>#3</code>, … is appended, the actual id is returned and the collision goes into <code>diagnostics()</code>. Counters are monotonic, never reused, and serialised.</li><li><strong><code>serialize()</code> emits §3 for authoring fidelity plus <code>state</code> for exactness.</strong> Body entries re-emit the original <code>BodyDesc</code> (a box stays a box) with <code>position</code> set to the current origin; <code>state.bodies[i]</code> carries the exact doubles, which <code>loadScene</code> prefers when present.</li><li><code>loadScene</code> never throws on bad input: a wrong <code>version</code>, a non-array <code>bodies</code> or an unparseable desc means skip that entry, record it in <code>diagnostics()</code>, load the rest (§7.3).</li><li><code>WorldOptions</code> defaults exactly: <code>gravity {x:0, y:-9.81}</code>, <code>fixedTimeStep 1/60</code>, <code>seed 0</code>.</li></ul>
+<h2>Ownership</h2>
+<ul><li><code>src/core/types.ts</code></li><li><code>src/core/index.ts</code></li><li><code>src/core/world/**</code></li><li><code>src/core/events/**</code></li><li><code>test/core/world/**</code></li></ul>
+<h3>Orchestrator amendment, 2026-12-04 (after T002)</h3>
+<p><code>src/core/types.ts</code> is now owned here, not by <code>foundation.md</code>. T002 created it with every §2 type except <code>World</code>, which it could not declare because <code>serialize(): Scene</code> needs <code>Scene</code> from this contract. The implementer of this contract must <strong>append</strong> to the existing file:</p>
+<pre class="code">import type { Scene } from './world/scene-types'
+// then the §2 World interface, verbatim, with serialize(): Scene</pre>
+<p>Do not rewrite the file and do not duplicate <code>Scene</code> — <code>factory/gates/fixtures/api.conformance.ts</code> imports both <code>Scene</code> and <code>World</code> from <code>src/core/index</code>, so both must be re-exported there.</p>
+<h3>Orchestrator amendment 2, 2026-12-04 — sub-stepping (T021)</h3>
+<p>A sub-step is now internally <strong><code>n</code> micro-steps</strong>, where <code>n</code> is derived per step by <code>src/core/world/substep.ts</code> from the fastest awake body against the smallest relevant extent (<code>TUNING.tunnelSafeFraction = 0.25</code>, <code>maxMicroSteps = 16</code>). This was needed for §4's anti-tunnelling SHOULD: speculative contacts alone covered only 0.04 m of approach, which is 2.4 m/s of per-sub-step travel.</p>
+<p>Two corrections to the text above:</p>
+<ul><li>The invariant <em>"<code>step()</code> with no argument runs exactly one fixed sub-step"</em> remains true of everything observable — <code>stats().steps</code>, <code>state.steps</code>, one <code>flush()</code> per <code>step()</code> — but a sub-step is no longer atomic internally.</li><li>The Conventions pipeline list should be read as **"the order below is one <em>micro</em>-step"**.</li></ul>
+<p><code>n</code> is a pure function of world state (§1.4), and the §3 round-trip stays bit-exact: all 11 <code>runtime-probe</code> checks pass. Cost measured at +10% solver time at 200 and 300 bodies.</p>
+<h2>Dependencies</h2>
+<p>Every other contract. In DAG terms this is the single sink: <code>factory/contracts/foundation.md</code>, <code>factory/contracts/bodies.md</code>, <code>factory/contracts/broadphase.md</code>, <code>factory/contracts/collide.md</code>, <code>factory/contracts/islands.md</code>, <code>factory/contracts/joints.md</code>, <code>factory/contracts/solver.md</code>, <code>factory/contracts/fields.md</code>, <code>factory/contracts/rules.md</code>.</p>
+<h2>Out of scope</h2>
+<ul><li>Any numeric physics. A constant here other than the §2 defaults and the sub-step cap is in the wrong file.</li><li>Rendering, the <code>window.__sim</code> hook, the scene <em>files</em> (<code>ui-dev</code>, <code>scene-author</code>).</li><li>Time scaling (stretch). Hook: scale <code>dt</code> on entry to <code>step()</code>; <code>h</code> stays fixed, so time scaling is an accumulator trick and never a variable sub-step.</li><li>Undo/redo and rewind: the UI snapshots with <code>serialize()</code>; the core keeps no history.</li></ul></article><article id="ADR-001-stack-and-scope"><p class="src">factory/decisions/ADR-001-stack-and-scope.md</p><h1>ADR-001 — Stack, UI framework, and committed scope</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: orchestrator · <strong>Date</strong>: 2026-12-04</p>
+<h2>Context</h2>
+<p><code>SPEC.md</code> §1 fixes TypeScript + Vite + Node 22 and bans every runtime library that could help with the physics. Everything above the core API, including the UI framework, is ours. §4 and §5 each have MUST / SHOULD / MAY tiers, and the scope decision — what we commit to versus what we let go — belongs to the orchestrator, not to a specialist, because only the orchestrator can trade one area off against another.</p>
+<h2>Decision 1 — Vanilla TypeScript for the UI, no framework</h2>
+<p>No React, Svelte or Vue. Reasons, in order of weight:</p>
+<ol><li><strong>Zero runtime dependencies makes §1.2 trivially safe.</strong> With <code>dependencies: {}</code> the banned- library constraint cannot be violated by a transitive dep, and the <code>constraints</code> gate becomes an assertion about an empty set rather than a search through a tree.</li><li>The app is one canvas plus one panel. A virtual DOM buys nothing for a <code>requestAnimationFrame</code> loop painting imperatively to Canvas2D; every framework would be bypassed in the hot path.</li><li>§5 requires 60 fps with 200 bodies. Reactive frameworks make per-frame state churn easy to create by accident, and the panel only needs to update on selection change, not per frame.</li></ol>
+<p>Cost accepted: the inspector's two-way binding and the tool state machine are hand-written. That is perhaps 150 lines we would otherwise get free, against a dependency surface of zero.</p>
+<h2>Decision 2 — Committed scope</h2>
+<p>Everything in §4 MUST and §5 MUST is committed; those are not negotiable. For the SHOULD tiers:</p>
+<div class="tw"><table><thead><tr><th>Tier</th><th>Committed</th><th>Stretch (do if the budget holds)</th><th>Declined</th></tr></thead><tbody><tr><td>§4 SHOULD</td><td>revolute joint w/ motor+limits · anti-tunnelling · 10-box stack standing · warm starting + islands</td><td>composite bodies · one-way platforms + conveyor · buoyancy region</td><td>—</td></tr><tr><td>§5 SHOULD</td><td>rule editor (§4 calls rules first-class, so the editor is not optional in spirit) · undo/redo · field &amp; joint placement</td><td>rewind/scrub · trajectory trails · touch support</td><td>—</td></tr><tr><td>MAY</td><td>raycast API (needed internally for one-way platforms anyway) · time scaling</td><td>collision layers/masks · energy graph</td><td>breakable joints · rope · soft bodies · webm capture · split viewports · tutorial</td></tr></tbody></table></div>
+<p>Anything that ends the session un-built is reported as <code>not done</code> with what is missing, per §1.6. Scope cuts are recorded in <code>factory/JOURNAL.md</code> at the moment they are made, never silently.</p>
+<h2>Decision 3 — Sleeping is in, not omitted</h2>
+<p>§4 MUST allows omitting sleeping if <code>STATUS.md</code> says why. We are not taking that exemption: without sleeping, <code>08-stress-300</code> cannot hold 60 fps and the "resting bodies stay at rest" requirement has no mechanism behind it. Sleeping is therefore a committed feature with an oracle.</p>
+<h2>Consequences</h2>
+<ul><li><code>package.json</code> <code>dependencies</code> must stay empty for the life of the project. The <code>constraints</code> gate enforces this on every handoff.</li><li>The UI has no component model, so <code>ui-dev</code> needs an explicit module layout; that is part of its brief rather than something it invents per file.</li><li>Declining soft bodies and rope means the <code>MAY</code> section of <code>STATUS.md</code> will be mostly <code>not done</code>, which is correct and expected — they are explicitly optional.</li></ul></article><article id="ADR-002-solver-family"><p class="src">factory/decisions/ADR-002-solver-family.md</p><h1>ADR-002 — Solver family: sequential impulses with warm starting</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: core-architect · <strong>Date</strong>: 2026-12-04 · <strong>Task</strong>: T001</p>
+<h2>Context</h2>
+<p>§4 MUST requires impulse-based contact resolution with restitution and Coulomb friction, and "penetration correction that produces neither visible sinking nor jitter". §4 SHOULD adds warm starting and a ten-box stack that stays standing and still. Those two sentences are the whole difficulty of this project: a stack is a stiff, highly coupled constraint system, and most solvers either sink into it or buzz on it.</p>
+<h2>Decision</h2>
+<p><strong>Velocity-level sequential impulses (projected Gauss-Seidel), warm-started, followed by a position pass using pseudo-velocities.</strong> Per fixed sub-step:</p>
+<ol><li>integrate velocities (gravity, fields)</li><li>prepare contacts, pulling last step's accumulated impulses from the warm-start cache</li><li>apply the warm-start impulses</li><li><code>SOLVER.velocityIterations = 8</code> iterations: friction first (clamped to the Coulomb cone around the <em>current</em> accumulated normal impulse), then the normal impulse clamped to <code>jn &gt;= 0</code></li><li>integrate positions</li><li><code>SOLVER.positionIterations = 3</code> iterations of a separate position solve that moves bodies using temporary pseudo-velocities which are then discarded, correcting <code>baumgarte * (overlap - linearSlop)</code> per iteration, capped at <code>maxLinearCorrection</code></li><li>store the accumulated impulses back into the cache</li></ol>
+<p>Restitution is applied as a velocity bias computed once, from the approach speed captured at prepare time, and dropped entirely below <code>restitutionThreshold = 0.5 m/s</code>.</p>
+<h2>Alternatives rejected</h2>
+<ul><li><strong>Baumgarte bias folded into the velocity constraint only</strong> (no position pass). Simplest, and it is what most hobby engines do. Rejected: the bias adds energy that stays in the velocity state, so a ten-box stack creeps and buzzes. The pseudo-velocity pass removes overlap without leaving momentum behind, which is precisely the §4 "neither sinking nor jitter" requirement.</li><li><strong>Soft-step / TGS "relax" solvers</strong> (Box2D 3.x style substep-soft constraints). Better convergence per unit work, but it couples the solver to a sub-step count we have already fixed at one and makes the tuning surface bigger for <code>solver-surgeon</code> to reason about. Reconsider only if the stack cannot be made to settle; the hook is <code>useBias</code> on <code>solveContactVelocities</code>.</li><li><strong>Block solver for the two points of a manifold.</strong> Converges faster on box-on-box, costs a 2x2 inverse and a fallback path. Not committed; the position pass covers the same failure at less implementation risk. A later optimisation, not a redesign.</li><li><strong>Projected Jacobi.</strong> Parallelisable and order-independent, which would have been pleasant for determinism, but converges far too slowly for a stack at 8 iterations.</li></ul>
+<h2>Consequences</h2>
+<ul><li>Solve order matters to the result, so ADR-004 must name it. Gauss-Seidel is order-dependent by construction; that is a determinism obligation, not a flaw.</li><li>Warm starting requires a persistent, keyed impulse cache, which <code>serialize()</code> must round-trip (ADR-011) or the first step after a scene load differs from the first step before the save.</li><li>All six tunables live in <code>src/core/solver/tuning.ts</code> and are owned by <code>solver-surgeon</code>. <code>physics-dev</code> must not scatter a second copy of <code>linearSlop</code> anywhere.</li></ul></article><article id="ADR-003-timestep-semantics"><p class="src">factory/decisions/ADR-003-timestep-semantics.md</p><h1>ADR-003 — <code>step(dt)</code> semantics and the accumulator</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: core-architect · <strong>Date</strong>: 2026-12-04 · <strong>Task</strong>: T001</p>
+<h2>Context</h2>
+<p>§1.4 requires a fixed timestep and bit-identical state for "the same scene plus the same number of <code>step()</code> calls". §2 exposes <code>step(dt?: number)</code> and says an explicit <code>dt</code> must still advance deterministically — "accumulate and run whole fixed sub-steps rather than integrating a variable dt, or document your choice". The UI will call <code>step(frameDelta)</code> from <code>requestAnimationFrame</code>, where the delta is wall-clock and therefore different on every machine.</p>
+<h2>Decision</h2>
+<p><strong>Accumulate whole fixed sub-steps. The simulation never sees a variable <code>dt</code>.</strong></p>
+<ul><li><code>h = options.fixedTimeStep ?? 1/60</code>, fixed for the world's lifetime.</li><li><code>step()</code> with no argument runs <strong>exactly one</strong> sub-step and does not touch the accumulator. This is the path every test, oracle and <code>stepOnce()</code> call uses.</li><li><code>step(dt)</code> sets <code>accumulator += dt</code>, then runs <code>n = floor(accumulator / h)</code> sub-steps, <code>accumulator -= n * h</code>.</li><li><code>n</code> is capped at <code>MAX_SUBSTEPS = 8</code>. Beyond that the excess accumulator is dropped (the accumulator is set to the post-cap remainder modulo <code>h</code>) and the dropped amount is appended to <code>diagnostics()</code>. A stalled tab must not produce a 4-second catch-up spike.</li><li><code>dt &lt;= 0</code>, <code>NaN</code> or <code>Infinity</code> runs zero sub-steps and leaves the accumulator unchanged.</li><li><code>stats().steps</code> counts <strong>sub-steps</strong>, so <code>step(1/30)</code> at <code>h = 1/60</code> advances it by 2.</li></ul>
+<h2>Alternatives rejected</h2>
+<ul><li><strong>Integrating the supplied <code>dt</code> directly.</strong> One line of code, and it makes determinism impossible across machines: the same scene with the same number of <code>step()</code> calls would depend on frame timing. §1.4 forbids it in effect.</li><li><strong>Interpolating render state between sub-steps.</strong> Correct for smooth rendering and out of scope for the core: the UI can interpolate from two <code>bodies()</code> snapshots if it wants to.</li><li><strong>Clamping <code>dt</code> instead of capping the sub-step count.</strong> Equivalent in the common case, less explicit about what was dropped.</li></ul>
+<h2>Consequences</h2>
+<ul><li>The oracle must use <code>step()</code> with no argument for anything asserting bit-identity; <code>step(dt)</code> with a <code>dt</code> that is not a multiple of <code>h</code> leaves a residue in the accumulator, which is itself part of the serialised state (ADR-011).</li><li><code>stats().stepTimeMs</code> needs a clock the core is forbidden to have (§1.4 bans <code>performance.now</code> in <code>src/core</code>). Resolved by an optional <code>WorldOptions.clock</code> the UI injects; it defaults to a function returning 0 and may only be read for stats, never for state.</li><li>Time scaling (a stretch item) multiplies <code>dt</code> on entry and nothing else. <code>h</code> never varies.</li></ul></article><article id="ADR-004-determinism-and-ordering"><p class="src">factory/decisions/ADR-004-determinism-and-ordering.md</p><h1>ADR-004 — Determinism: the PRNG and every named ordering</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: core-architect · <strong>Date</strong>: 2026-12-04 · <strong>Task</strong>: T001</p>
+<h2>Context</h2>
+<p>§1.4: no <code>Math.random</code>, no <code>Date.now</code>, no iteration over unordered collections in the step path, and the same scene plus the same number of steps must be bit-identical across runs and machines. Our solver is Gauss-Seidel (ADR-002), so the <em>result</em> depends on the order constraints are solved in. "Deterministic" therefore cannot be a review finding; every ordering has to be named in advance or two implementers will pick different ones and both will be defensible.</p>
+<h2>Decision</h2>
+<p><strong>The PRNG</strong>: mulberry32 over a single <code>Uint32Array(1)</code>, seeded <code>(options.seed ?? 0) &gt;&gt;&gt; 0</code>. Integer operations only, so the stream is identical on every platform. It is the only entropy source in the core, its state is serialised, and nothing in the committed scope actually consumes it — it exists so that the first feature that needs randomness cannot reach for <code>Math.random</code>.</p>
+<p><strong>The orderings.</strong> Each of these is contract, enforced by the oracle, not left to taste:</p>
+<div class="tw"><table><thead><tr><th>What</th><th>Order</th></tr></thead><tbody><tr><td>body iteration</td><td>body-store index, ascending; index order <em>is</em> creation order</td></tr><tr><td><code>bodies()</code> output</td><td>the same, so the §2 "stable, deterministic order" is creation order</td></tr><tr><td>broadphase pairs</td><td>ascending <code>(a, b)</code> with <code>a &lt; b</code>, re-sorted after the sweep</td></tr><tr><td>narrowphase</td><td>pair-list order</td></tr><tr><td>contact solve</td><td><code>ContactArray</code> index order, which inherits pair order; points <code>0</code> then <code>1</code></td></tr><tr><td>island numbering</td><td>ascending lowest member body index</td></tr><tr><td>island members / contacts / joints</td><td>ascending index within the island</td></tr><tr><td>joint solve</td><td>joint-store index order within an island</td></tr><tr><td>field application</td><td>field-store insertion order (outer), body index (inner)</td></tr><tr><td>rule evaluation</td><td>rule-store index (outer), triggering event in contact order (inner), <code>then</code> order</td></tr><tr><td>event dispatch</td><td>queue order within a sub-step; subscribers in subscription order</td></tr><tr><td>warm-start serialisation</td><td>ascending <code>(ua, ub, fid)</code></td></tr></tbody></table></div>
+<p><strong>Float discipline</strong>: sums are accumulated in the index order above and never reordered for accuracy. <code>Map</code> and <code>Set</code> are permitted for <em>lookup</em> only — iterating one in the step path is a defect even when it happens to work, because insertion order then leaks into the result. No <code>Object.keys</code> over a scene's material table inside the step path.</p>
+<h2>Alternatives rejected</h2>
+<ul><li><strong>Sorting contacts by a geometric key</strong> (e.g. by contact point) for order-independence. More robust against upstream ordering bugs, but it adds a sort of 300+ contacts per step and hides exactly the bug it protects against.</li><li><strong>Fixed-point arithmetic.</strong> The only way to be bit-identical across <em>compilers</em>; vastly overkill for one JS engine on one target browser, and it would make every tolerance in the contracts a different kind of number.</li><li><strong><code>Math.fround</code>/Kahan summation.</strong> Changes the values without making them more reproducible.</li></ul>
+<h2>Consequences</h2>
+<ul><li><code>removeBodyAt</code> must preserve index order (ADR-009), because <code>bodies()</code> order is creation order and the round-trip depends on it.</li><li>Any later parallelism (workers, SIMD) breaks Gauss-Seidel ordering and is therefore off the table without a new ADR.</li><li>The oracle's determinism test is <code>Object.is</code> on raw doubles of two independently built worlds, and a second test on a <code>serialize()</code> round-trip. Both are expected to pass exactly, not within a tolerance.</li></ul></article><article id="ADR-005-broadphase"><p class="src">factory/decisions/ADR-005-broadphase.md</p><h1>ADR-005 — Broadphase: stateless sort-and-sweep on X</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: core-architect · <strong>Date</strong>: 2026-12-04 · <strong>Task</strong>: T001</p>
+<h2>Context</h2>
+<p>§4 MUST requires a broadphase, algorithm our choice. §5 MUST requires 60 fps with 200 dynamic bodies, and <code>08-stress-300.json</code> pours 300 bodies into a container. The constraint that actually decides this is §1.4 plus §3: whatever structure we use must either be stateless or be part of the serialised state, because <code>serialize()</code> → <code>loadScene()</code> must step identically afterwards.</p>
+<h2>Decision</h2>
+<p><strong>Rebuild-every-step sort-and-sweep on the X axis.</strong> Each sub-step: compute fattened swept AABBs for all bodies, sort body indices by <code>(minX, index)</code>, sweep forward emitting pairs whose X intervals overlap and whose Y intervals also overlap, then sort the emitted pairs ascending by <code>(a, b)</code>. Nothing survives the call.</p>
+<p>Exclusions, in order: both static, both asleep, self-pairs. Sensor pairs are kept — sensors need detection and are excluded from <em>response</em> later (see <code>factory/contracts/world.md</code>).</p>
+<h2>Alternatives rejected</h2>
+<ul><li><strong>Uniform grid / spatial hash.</strong> Fastest to write and genuinely good for the stress scene, but it needs a cell size tuned to body size (the scenes mix 0.3 m circles with 30 m ground planes) and the natural implementation iterates a hash map of cells, which is an ordering hazard (ADR-004). Deterministic variants exist; none is simpler than a sort.</li><li><strong>Incremental / persistent SAP</strong> (Box2D's old <code>b2BroadPhase</code>). Near-O(n) per step by keeping the sorted axis between frames. Rejected because the kept order is history-dependent: a world loaded from <code>serialize()</code> would have a freshly sorted axis and could emit pairs in a different order than the world it was saved from, which ADR-004 makes a correctness bug, not a perf detail. Permitted later only if it provably emits the identical sorted pair list.</li><li><strong>Dynamic AABB tree (BVH).</strong> The right answer at 10,000 bodies and the wrong answer here: tree shape depends on insertion history, so it is state, and it would have to be serialised or rebuilt — at which point a sort is cheaper.</li></ul>
+<h2>Consequences</h2>
+<ul><li>O(n log n) per sub-step plus the sweep. At 300 bodies that is a few thousand comparisons, far below the budget; the solver dominates. Measured numbers belong in the <code>physics-dev</code> handoff.</li><li>The pair list is a pure function of the AABBs, so the invariant-engineer can test the broadphase against a brute-force O(n²) reference and demand set <em>and</em> order equality.</li><li>Anti-tunnelling leans on this: the AABB is swept by <code>v * h</code> before fattening (ADR-010).</li><li>Collision layers/masks (MAY tier) land as one extra test in the exclusion list.</li></ul></article><article id="ADR-006-sleep-policy"><p class="src">factory/decisions/ADR-006-sleep-policy.md</p><h1>ADR-006 — Sleep policy</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: core-architect · <strong>Date</strong>: 2026-12-04 · <strong>Task</strong>: T001</p>
+<h2>Context</h2>
+<p>§4 MUST: "resting bodies come to rest and stay at rest", with sleeping named as the usual mechanism and an explicit exemption if we say why in <code>STATUS.md</code>. ADR-001 declines that exemption: without sleeping, <code>08-stress-300</code> will not hold 60 fps and the requirement has no mechanism behind it. §3 additionally requires sleep state to survive a <code>serialize()</code> round-trip exactly, which makes sleeping part of the state model rather than an optimisation.</p>
+<h2>Decision</h2>
+<p><strong>Per-island sleeping with a velocity-and-time threshold.</strong></p>
+<ul><li>A dynamic body is a <em>candidate</em> when <code>|v| &lt; 0.05 m/s</code> and <code>|w| &lt; 0.05 rad/s</code>.</li><li><code>sleepTimer += h</code> while it is a candidate, <code>= 0</code> the moment it is not.</li><li>An <strong>island</strong> sleeps when every dynamic member is a candidate with <code>sleepTimer &gt;= 0.5 s</code>. All members sleep together and their velocities are set to exactly 0.</li><li>Sleeping bodies skip velocity and position integration and are skipped by the solver. They keep their AABBs and stay in the broadphase, which is how they get woken.</li><li><strong>Waking is exhaustively listed</strong> in <code>factory/contracts/islands.md</code>: a new pair with an awake body, a contact or joint whose other end is awake, removal of a touching body, or any §2 mutation aimed at the body (<code>applyImpulse</code>, <code>setMaterial</code>, an inspector edit, the drag joint).</li><li><strong>Fields and gravity never wake anything.</strong> A world-sized drag field would otherwise keep all 300 bodies awake forever, which is the exact failure sleeping exists to prevent.</li><li>Static bodies are never asleep and report <code>asleep: false</code>.</li></ul>
+<p>The three numbers live in <code>src/core/islands/tuning.ts</code> and belong to <code>solver-surgeon</code>.</p>
+<h2>Alternatives rejected</h2>
+<ul><li><strong>Per-body sleeping.</strong> Simpler and wrong: the top box of a settling stack dips below the threshold while the boxes under it are still moving, so it sleeps, stops pushing down, and the stack settles into a different configuration than it would have. Island granularity is the minimum correct unit.</li><li><strong>No sleeping, with a velocity-clamp "freeze" instead.</strong> Cheaper to implement, but a clamp is a lie about the physics that shows up as bodies that refuse to be nudged gently, and it gives the sleep-state debug overlay (§5 MUST) nothing to display.</li><li><strong>Sleeping by kinetic-energy threshold.</strong> Mass-dependent, so a heavy body sleeps at a higher speed than a light one. Velocity thresholds are what a user actually perceives as "stopped".</li></ul>
+<h2>Consequences</h2>
+<ul><li><code>asleep</code> is observable in §2 <code>BodyState</code> and in the §5 debug overlay, so a sleep bug is visible rather than silent — which is why it is worth having an oracle test per wake cause.</li><li>Sleep state and <code>sleepTimer</code> are serialised (ADR-011). A round-trip that forgets the timer produces a world that sleeps up to 0.5 s later than the original and then diverges.</li><li><code>08-stress-300</code> becomes a sleep test as much as a performance test: if the pile never sleeps, the frame budget is gone and the defect is here, not in the solver.</li></ul></article><article id="ADR-007-islands"><p class="src">factory/decisions/ADR-007-islands.md</p><h1>ADR-007 — Island construction</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: core-architect · <strong>Date</strong>: 2026-12-04 · <strong>Task</strong>: T001</p>
+<h2>Context</h2>
+<p>§4 SHOULD lists island-based solving, and ADR-001 commits to it. Two independent needs: the Gauss-Seidel solver converges better on small coupled groups than on one undifferentiated list, and sleeping is only sound at island granularity (ADR-006).</p>
+<h2>Decision</h2>
+<p><strong>Rebuilt every sub-step by union-find over dynamic bodies.</strong></p>
+<ul><li>Edges are non-sensor contacts and joints. Both endpoints must be dynamic to union; a static body is never a member and never links two islands.</li><li>Islands are numbered by <strong>ascending lowest member body index</strong>; members, contacts and joints are listed ascending within an island (ADR-004).</li><li>Each island carries its body, contact and joint index ranges; the solver iterates islands in order and solves each island's constraints in the island's order.</li><li>Union-find with path compression and union-by-index (lower index becomes the root) — not union-by-rank, because the root choice must not depend on traversal history.</li></ul>
+<h2>Alternatives rejected</h2>
+<ul><li><strong>Persistent islands maintained incrementally</strong> across steps. Standard in mature engines and strictly more state: it would have to be serialised and would make the round-trip depend on the <em>history</em> of how an island formed, not just its current shape. At 300 bodies the rebuild is a few thousand array operations.</li><li><strong>No islands, one global constraint list.</strong> Permitted by the SPEC (islands are a SHOULD) and it loses per-island sleeping, which ADR-006 needs. Also measurably worse convergence on the ten-box stack, because the solver spends iterations on bodies that are already settled.</li><li><strong>Static bodies as island members.</strong> Would merge every body resting on the same ground plane into one giant island that can never sleep until the last body stops. Excluding them is not an optimisation, it is the difference between sleeping working and not.</li></ul>
+<h2>Consequences</h2>
+<ul><li>A body's island id is valid only within the sub-step that built it; nothing may cache it.</li><li>Island counts are a useful debug number: <code>physics-dev</code> should expose them through <code>diagnostics()</code> or the stats path for the §5 overlay.</li><li>The oracle can assert the partition directly (every dynamic body in exactly one island, every contact listed once, numbering monotone in lowest member index) without touching the solver.</li></ul></article><article id="ADR-008-id-allocation"><p class="src">factory/decisions/ADR-008-id-allocation.md</p><h1>ADR-008 — Id allocation for bodies, fields, joints and rules</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: core-architect · <strong>Date</strong>: 2026-12-04 · <strong>Task</strong>: T001</p>
+<h2>Context</h2>
+<p>§2: <code>addBody</code> returns a string id and assigns one when <code>BodyDesc.id</code> is omitted; <code>addField</code>, <code>addJoint</code> and <code>addRule</code> return handle ids that <code>remove(handleId)</code> consumes; <code>RuleDesc.id</code> is optional. §3 requires an exact <code>serialize()</code> → <code>loadScene()</code> round-trip, and §1.4 requires determinism. So ids must be deterministic, stable across a round-trip, and collision-free even though scene JSON is untrusted and may contain duplicates.</p>
+<h2>Decision</h2>
+<ul><li><strong>Four monotonic counters plus one uid counter</strong>, all in the world, all serialised: <code>nextBody</code>, <code>nextField</code>, <code>nextJoint</code>, <code>nextRule</code>, <code>nextUid</code>.</li><li>Generated ids are <code>b&lt;n&gt;</code>, <code>f&lt;n&gt;</code>, <code>j&lt;n&gt;</code>, <code>r&lt;n&gt;</code> with <code>n</code> from the matching counter. Counters never reset and never reuse a number, so a destroyed <code>b7</code> is never resurrected as a different body — which matters because rules and the UI hold ids.</li><li><strong>A supplied id is used verbatim when free.</strong> When it is taken, <code>#2</code>, <code>#3</code>, … is appended until it is free; the actual id is returned from <code>addBody</code>/<code>addJoint</code>/<code>addRule</code> and the collision is appended to <code>diagnostics()</code>. No throw, no <code>console.error</code> (§7.3).</li><li><code>RuleDesc.id</code>, when present and free, <em>is</em> the rule's handle id. <code>remove(handleId)</code> resolves by exact string against the field, then joint, then rule tables; the letter prefixes are a convention for generated ids, never a dispatch mechanism.</li><li><strong><code>uid</code> is separate from <code>id</code></strong>: a monotonic integer per body, never reused, used for the warm-start cache key and the contact/sensor touching sets. Body <em>indices</em> shift when a lower-indexed body is removed; uids do not.</li></ul>
+<h2>Alternatives rejected</h2>
+<ul><li><strong>Throwing on a duplicate id.</strong> Defensible for <code>addBody</code> (a programmer error) and wrong for <code>loadScene</code>, where the input is a user's file. Two behaviours for the same situation is worse than one slightly surprising one, and <code>diagnostics()</code> keeps it honest rather than silent.</li><li><strong>UUIDs or hashes.</strong> Need entropy (§1.4 bans it) or a hash of mutable state, and they make every scene file unreadable for a human author.</li><li><strong>Index-as-id</strong> (<code>id = String(index)</code>). Breaks the moment a body is removed, because indices shift and a held id would silently refer to a different body.</li><li><strong>One shared counter for all four handle kinds.</strong> Makes <code>remove()</code> unambiguous but makes a scene diff noisy and loses the at-a-glance "<code>j3</code> is a joint" readability.</li></ul>
+<h2>Consequences</h2>
+<ul><li><code>serialize()</code> must emit the counters, or a loaded world would re-issue <code>b0</code> and collide with a body that already exists under that name (ADR-011).</li><li>The uid cap matters: the warm-start key packs <code>ua</code>, <code>ub</code> and <code>fid</code> into one double, so uids must stay below <code>2**19</code>. That is half a million bodies in one world's lifetime; the solver asserts it at insert rather than silently aliasing two contacts.</li></ul></article><article id="ADR-009-storage-layout"><p class="src">factory/decisions/ADR-009-storage-layout.md</p><h1>ADR-009 — Storage layout: struct-of-arrays, order-preserving removal</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: core-architect · <strong>Date</strong>: 2026-12-04 · <strong>Task</strong>: T001</p>
+<h2>Context</h2>
+<p>§5 MUST requires 60 fps with 200 interacting dynamic bodies, and <code>08-stress-300</code> runs 300. §1.4 bans iteration over unordered collections in the step path. ADR-001 and the core-architect role both push towards flat, index-addressed arrays. The remaining real decision is what <em>removal</em> does, because that is where layout and determinism meet.</p>
+<h2>Decision</h2>
+<p><strong>Struct-of-arrays in <code>Float64Array</code>/<code>Int32Array</code>/<code>Uint8Array</code>, index-addressed, grown by doubling.</strong> One array per attribute (<code>cx</code>, <code>cy</code>, <code>angle</code>, <code>vx</code>, …) rather than an array of body objects. Reference-typed per-body data (<code>Shape</code>, <code>BodyDesc</code>, <code>tags</code>, <code>id</code>) sits in plain parallel arrays at the same index. <code>byId: Map&lt;string, number&gt;</code> exists for lookup and is never iterated.</p>
+<p><strong>Removal is an order-preserving splice.</strong> <code>removeBodyAt(i)</code> shifts every array's tail down by one and rebuilds <code>byId</code>. Swap-with-last is explicitly forbidden.</p>
+<p>Consequences of that, which every implementer must honour: body indices are stable only until a <em>lower</em> index is removed, so nothing may cache an index across a removal. Joints hold indices and are remapped (<code>remapBodyIndices</code>); the warm-start cache and the touching sets are keyed by uid, not index, so they need no remapping.</p>
+<h2>Alternatives rejected</h2>
+<ul><li><strong>Swap-with-last removal</strong>, the usual choice, O(1) instead of O(n). Rejected because it reorders the body array, and index order is <code>bodies()</code> order is <code>serialize()</code> order (ADR-004). After a swap-remove, a round-tripped world would load its bodies in a different order than the world it came from, solve its contacts in a different order, and diverge. The O(n) shift happens on body removal only — a rule destroying a domino, a user pressing delete — never per step.</li><li><strong>Free list with slot reuse.</strong> Keeps indices stable and deterministic, but a reused slot puts a newly created body in the middle of the iteration order, so creation order and index order diverge and the round-trip argument above collapses.</li><li><strong>Array of body objects.</strong> Far more pleasant to write and the layout the UI would prefer. Rejected on the 300-body budget and on determinism hygiene: an object graph invites <code>Object.entries</code> iteration in exactly the places §1.4 forbids it.</li><li><strong>Tombstones with periodic compaction.</strong> Deterministic only if compaction is deterministic, and it introduces a second, rarer code path for index invalidation — the worst kind of bug to find later.</li></ul>
+<h2>Consequences</h2>
+<ul><li><code>BodyState</code> is a projection built on demand, so <code>bodies()</code> allocates one object per body per call. That is the UI's cost, not the step path's; the step path never touches <code>BodyState</code>.</li><li>Growth by doubling means every typed array can be reallocated on <code>addBody</code>. No module may hold a reference to a typed array across an <code>addBody</code> — always read <code>store.cx</code> fresh.</li><li>The oracle gets a cheap, strong test: after any sequence of adds and removes, <code>uid[i] &lt; uid[i+1]</code> for every i.</li></ul></article><article id="ADR-010-anti-tunnelling"><p class="src">factory/decisions/ADR-010-anti-tunnelling.md</p><h1>ADR-010 — Anti-tunnelling: speculative contacts with swept broadphase bounds</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: core-architect · <strong>Date</strong>: 2026-12-04 · <strong>Task</strong>: T001</p>
+<h2>Context</h2>
+<p>§4 SHOULD: "anti-tunnelling for small fast bodies (continuous collision, speculative contacts, or sub-stepping)", committed by ADR-001. A 0.3 m circle at 30 m/s moves 0.5 m per sub-step at 1/60 s, so discrete collision detection can miss a 0.1 m wall entirely. The scenes that expose it are <code>01-projectile</code> and <code>08-stress-300</code>.</p>
+<h2>Decision</h2>
+<p><strong>Speculative contacts, plus swept AABBs in the broadphase.</strong></p>
+<ul><li>The broadphase expands each body's AABB by its linear motion over the sub-step (<code>v * h</code>) before fattening by <code>BROAD.margin</code>. A pair that <em>will</em> overlap is therefore found before it does.</li><li>The narrowphase produces manifolds for separated pairs up to <code>COLLIDE.speculativeMargin = 0.04 m</code>, with a positive <code>sep</code>.</li><li>The solver turns a positive separation into a velocity bias of <code>sep / h</code>: the contact permits exactly enough approach to close the gap within this sub-step and refuses any more. A body arriving at 30 m/s therefore stops at the surface instead of passing through it, with no restitution artefact and no position correction, because it never penetrated.</li></ul>
+<h2>Alternatives rejected</h2>
+<ul><li><strong>Conservative advancement / time-of-impact.</strong> The accurate answer and a large amount of machinery: a TOI solve per pair, sub-step rewinding, and a separate "bullet body" pass. Also history-dependent in ways that complicate the determinism argument.</li><li><strong>Global sub-stepping</strong> (run 4 sub-steps per frame). A 4x cost on every scene to fix a problem that appears in two, and it changes <code>h</code>, which ADR-003 fixes for the world's lifetime.</li><li><strong>Velocity clamping</strong> (<code>|v| &lt;= 0.5 * minExtent / h</code>). Two lines, and it silently lies about the physics: a projectile scene would cap out at a speed the user did not ask for.</li></ul>
+<h2>Consequences</h2>
+<ul><li><code>sep</code> is signed everywhere in the engine, negative when overlapping (<code>factory/contracts/collide.md</code>). Every module must agree on this sign; a module that stores "penetration depth" as a positive number reintroduces the bug this ADR exists to avoid.</li><li>A speculative contact exists while bodies are still apart, so <code>contactBegin</code> must fire on <em>touching</em> (<code>sep &lt;= 0</code> or a non-zero normal impulse), not on manifold existence — otherwise <code>07-domino-rules</code> fires its rules a few centimetres early.</li><li>The speculative margin is a tunable; too large and resting bodies acquire phantom contacts, too small and fast bodies tunnel. <code>solver-surgeon</code> owns the number, with a measurement.</li><li>Angular tunnelling (a thin plank spinning fast) is <strong>not</strong> covered. Accepted, and it must be reported as such in <code>STATUS.md</code> rather than claimed.</li></ul>
+<hr>
+<h2>Amendment, 2026-12-04 (T021) — speculative contacts were not sufficient</h2>
+<p><strong>This ADR's conclusion was wrong, and the oracle proved it.</strong> The claim that "a body arriving at 30 m/s therefore stops at the surface instead of passing through it" is false as written: measured, a 0.1 m circle at 30 m/s passed a 0.1 m wall on <strong>11 of 24 start phases</strong>, and tunnelling began at <strong>9 m/s</strong> — <em>below</em> the speed at which the body crosses the obstacle in one step.</p>
+<p>The reason is arithmetic the original decision did not do. The swept broadphase AABB worked correctly and always had; but <code>collidePair</code> then produces a manifold only up to <code>COLLIDE.speculativeMargin = 0.04 m</code> of separation, <strong>and that margin does not scale with closing speed</strong>. So a speculative contact could only catch a body whose per-sub-step travel was under 0.04 m — <strong>2.4 m/s</strong>. Above that, the body was stopped only when a sample happened to land inside the wall, which is ordinary discrete detection and is exactly what this ADR set out to replace.</p>
+<p><strong>Resolution:</strong> §4 SHOULD sanctions three mechanisms — "continuous collision, speculative contacts, or sub-stepping" — and this ADR implemented one. T021 added <strong>adaptive sub-stepping</strong> (<code>src/core/world/substep.ts</code>): a sub-step is now <code>n</code> micro-steps, <code>n</code> derived from the fastest awake body against the smallest relevant extent. Measured result: tunnelling moves from 9 m/s to clean up to <strong>150 m/s</strong>, at a cost of <strong>+10% solver time</strong> at 200 and 300 bodies.</p>
+<p>Speculative contacts are retained — they are what makes a resting contact behave well — but they are no longer the anti-tunnelling mechanism. <strong>Angular sweeping remains absent</strong> and is still reported rather than claimed: a fast-spinning thin plank can tunnel.</p></article><article id="ADR-011-serialisation-exactness"><p class="src">factory/decisions/ADR-011-serialisation-exactness.md</p><h1>ADR-011 — Serialisation: §3 fidelity and bit-exact round-trips in one file</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: core-architect · <strong>Date</strong>: 2026-12-04 · <strong>Task</strong>: T001</p>
+<h2>Context</h2>
+<p>§3 fixes the scene file format and then demands something the format cannot express: "<code>serialize()</code> followed by <code>loadScene()</code> must reproduce the exact simulation state, including velocities, sleep state and score, such that both worlds then step identically." The §3 keys describe a scene at rest — <code>BodyDesc</code> has no sleep timer, <code>JointDesc</code> has world anchors, and a warm-started solver's accumulated impulses appear nowhere. Meanwhile §6 requires the eight benchmark scenes to be hand-authorable JSON, and §2 permits extra exports.</p>
+<h2>Decision</h2>
+<p><strong><code>serialize()</code> emits the §3 format for authoring fidelity, plus one optional <code>state</code> block carrying the exact internal doubles. <code>loadScene()</code> prefers <code>state</code> when it is present and derives everything from the descs when it is not.</strong></p>
+<p>In <code>state</code> (see <code>SceneState</code> in <code>factory/contracts/world.md</code>): per body the uid, centre of mass, angle, velocities, sleep flag, sleep timer and the resolved density/restitution/friction; per joint the accumulated impulses; per rule its interval timer; the sorted warm-start impulse cache; the contact and sensor touching sets as uid pairs; the PRNG state; the accumulator; the step count; the score; and the five id counters (ADR-008).</p>
+<p>Descs keep their authored shape: a box stays <code>{kind:'box'}</code> and never becomes a 4-point polygon, <code>material</code> names are preserved even when unresolved, and joint entries carry recomputed world anchors for a human reader <em>plus</em> <code>localA</code>/<code>localB</code>/<code>refAngle</code> extensions that <code>loadScene</code> uses in preference.</p>
+<h2>Why each of those is actually required</h2>
+<ul><li><strong>Centre of mass rather than the desc's <code>position</code></strong>: for an off-centre polygon the origin is derived from the COM, and the world → origin → world conversion is not bit-exact in doubles.</li><li><strong>Warm-start and joint impulses</strong>: without them the first step after a load differs from the step the save was taken before, which is exactly what the §2 conformance probe measures (it round-trips after 90 steps and then steps both worlds 120 more times).</li><li><strong>Touching sets</strong>: without them a loaded world re-fires <code>contactBegin</code> for every existing contact, so <code>07-domino-rules</code> re-scores and the two worlds diverge in <em>score</em>, not position.</li><li><strong>Sleep timers</strong>: a loaded world would otherwise sleep up to 0.5 s later than the original.</li><li><strong>Id counters</strong>: a loaded world would re-issue <code>b0</code> and collide with an existing body.</li></ul>
+<h2>Alternatives rejected</h2>
+<ul><li><strong>A separate binary/state-only snapshot API</strong> next to <code>serialize()</code>. Cleaner separation, and it fails the SPEC: §3 names <code>serialize()</code>/<code>loadScene()</code> as the pair that must be exact.</li><li><strong>Reconstructing the state from the descs alone</strong> and accepting "visually identical". The conformance probe compares raw doubles. Not an option.</li><li><strong>Making the extension fields required.</strong> Would make the eight hand-authored benchmark scenes invalid, and §6 requires them to be hand-authored JSON.</li></ul>
+<h2>Consequences</h2>
+<ul><li>Scene files written by the app are larger and noisier than hand-authored ones. Acceptable; <code>scene-author</code> writes the benchmark eight by hand with no <code>state</code> block.</li><li><code>loadScene</code> has two paths (with and without <code>state</code>) and both need an oracle test. The no-<code>state</code> path is what the benchmark scenes and the §5 file-loading UI exercise.</li><li>Any new mutable number added to the engine later must be added to <code>SceneState</code> in the same commit, or the round-trip test goes red. That is the intended tripwire.</li></ul></article><article id="ADR-012-step-time-clock"><p class="src">factory/decisions/ADR-012-step-time-clock.md</p><h1>ADR-012 — <code>WorldStats.stepTimeMs</code> and the injected clock</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: orchestrator · <strong>Date</strong>: 2026-12-04 <strong>Prompted by</strong>: <code>core-architect</code> request on T001</p>
+<h2>Context</h2>
+<p>§2 requires <code>WorldStats.stepTimeMs</code> — "duration of the most recent step". §1.4 forbids <code>Date.now()</code> in the step path. <code>performance.now()</code> is not named in §1.4, but it is the same kind of thing, and reading a wall clock inside <code>src/core/</code> would make the core's behaviour depend on something outside the scene. The <code>constraints</code> gate bans both inside <code>src/core/</code>.</p>
+<p>The architect resolved it with <code>WorldOptions.clock?: () =&gt; number</code>, defaulting to <code>() =&gt; 0</code>, and asked for assent because the consequence is that <code>stats().stepTimeMs</code> reads <code>0</code> in bare Node.</p>
+<h2>Decision</h2>
+<p>Accepted, with one addition.</p>
+<ol><li><code>WorldOptions</code> gains an optional <code>clock?: () =&gt; number</code>. §2 permits additional exports and the conformance fixture type-checks <code>WorldOptions</code> with only the three spec fields, so an optional fourth does not break the surface.</li><li>Default is <code>() =&gt; 0</code>. This keeps the oracle deterministic: if the default read a real clock, <code>stats()</code> would vary run to run and a determinism oracle comparing serialised world state would have to special-case it.</li><li><strong>Addition:</strong> the clock is injected by <em>callers outside the core</em>, and every caller that wants a real number must do so. Three do, and all three are outside <code>src/core/</code>:</li><li>the app (<code>ui-dev</code>), so the §5 MUST debug overlay shows a real step time;</li><li>the <code>scenes</code> gate driver, so <code>08-stress-300</code> reports a measured figure;</li><li>any performance oracle or benchmark.</li></ol>
+<p>This is why the restriction costs nothing real: the §1.3 boundary is on <code>src/core/</code>, and measuring from outside it is both legal and more honest, since the measurement then includes exactly what the caller asked to measure.</p>
+<h2>Consequences</h2>
+<ul><li><code>stats().stepTimeMs === 0</code> is the correct, documented value with no clock injected. It is not a stub, and <code>STATUS.md</code> must say so in one line rather than claiming a working timer unconditionally — otherwise the <code>spec-auditor</code> would be right to downgrade it.</li><li><code>ui-dev</code> must pass <code>clock: () =&gt; performance.now()</code> into <code>createWorld</code>/<code>loadScene</code>. This is in its brief, not left to be discovered.</li><li>The alternative considered and rejected: let the core call <code>performance.now()</code> directly. It reads a value from outside the scene inside the step path, which is the thing §1.4 exists to prevent, and it would make the <code>constraints</code> gate's cleanest rule a special case.</li></ul></article><article id="ADR-013-solver-order-and-restitution-energy"><p class="src">factory/decisions/ADR-013-solver-order-and-restitution-energy.md</p><h1>ADR-013 — Solver constraint order, bias sign, and restitution energy at e = 1</h1>
+<p><strong>Status</strong>: accepted · <strong>Author</strong>: orchestrator · <strong>Date</strong>: 2026-12-04 <strong>Prompted by</strong>: four findings in T009's handoff, three of them contract contradictions the implementer declined to resolve on its own. It was right to decline: all four change behaviour every scene depends on.</p>
+<h2>1. The <code>bias</code> sign — accepted as implemented</h2>
+<p><code>solver.md</code>'s Conventions gave <code>bias = -e * vRelNormal</code> for restitution (a floor the post-solve <code>vn</code> must <em>exceed</em>) and <code>bias = sep / h</code> for speculation (a ceiling it must stay <em>under</em>). One stored field solved by one expression cannot carry both literal signs — the contract was simply inconsistent.</p>
+<p>T009 defined <code>bias</code> as <strong>the minimum admissible normal velocity</strong>: restitution exactly as written, speculation as <code>-sep / h</code>, i.e. the contract's magnitude negated. That is coherent and it is the reading that makes ADR-010 work unchanged (ADR-010 fixes the magnitude, not the sign). Accepted; <code>solver.md</code> amended to state it once, unambiguously.</p>
+<h2>2. Constraint order — <strong>normal first, then friction</strong>. Changed.</h2>
+<p>The contract specified friction before the normal pass. T009 followed it and measured the consequence: <code>|jt| &lt;= friction * jn</code> holds <em>at application time</em>, but the normal pass that follows in the same sweep can lower <code>jn</code> afterwards, so the stored pair can sit marginally outside the final cone — worst case <strong>7.9e-5 relative</strong> over sliding, bouncing, spinning and stacked cases.</p>
+<p>§4 MUST requires Coulomb friction. An invariant that is only approximately satisfiable, by an amount that depends on iteration count, is a worse foundation than one that is exact. T009 offered the alternative and declined to take it unasked: normal-then-friction, which is what both Box2D 2.4 and 3.x do, and which makes the cone invariant hold exactly because <code>jn</code> is final when <code>jt</code> is clamped against it.</p>
+<p><strong>Decision: switch to normal-then-friction.</strong> This is a solver <em>structure</em> change, so it belongs to <code>solver-surgeon</code>, not to the implementer — and <code>solver-surgeon</code>'s role definition says to prefer the structural fix over constants, which this is.</p>
+<h2>3. Joint/contact order — <strong><code>world.md</code> wins: joints then contacts, per island</strong></h2>
+<p><code>solver.md</code> said contacts then joints; <code>world.md</code> step 9 said joints then contacts per island. <code>world.md</code> is the pipeline authority and T009's harness already follows it. <code>solver.md</code> amended.</p>
+<p>Accepted alongside it: T009's argument that <code>solveContactVelocities</code> needs no island range. Islands share no dynamic body, and a static body shared between two islands cannot carry coupling because every write to it is multiplied by a zero inverse mass — so <code>(all joints, all contacts)</code> per iteration in ascending index order is <strong>bit-identical</strong> to a per-island loop. No signature change. Keep the reasoning: a later reader will otherwise "fix" the missing range.</p>
+<h2>4. Restitution energy at e = 1 — accept the mechanism, add the relax pass, specify the bound</h2>
+<p>T009 measured apex growth 3.1145 → 5.8613 m over 20 bounces at <code>e = 1</code> (peak energy ratio 2.04x), and then did the thing that makes this an ADR rather than a defect: it proved the growth is <strong>not the solver's</strong>. <code>integrateVelocities</code> runs before <code>prepareContacts</code> (<code>world.md</code> steps 2 and 8), so the restitution reference already contains this sub-step's gravity increment and an <code>e = 1</code> bounce returns <code>v + g*h</code>. Closed form: specific energy gains <code>v*g*h + (g*h)²/2</code> per bounce. Measured apex 20 was 5.8613 against the recurrence's 5.8795 — <strong>0.31% below</strong> the integrator's own gain, at every one of the 20 bounces.</p>
+<p>That is semi-implicit Euler, not a bug, and Box2D has the same property. But the consequence is visible: T009 measured that <code>e &lt;= 0.7</code> comes to rest with <code>vy</code> exactly 0, while <code>e &gt;= 0.75</code> never stops, settling into a limit cycle at an apex of 2.8–7.8 cm (16.9 cm at <code>e = 0.9</code>). A ball that bounces forever at 5 cm reads as a bug to anyone using the app, and <code>05-newtons-cradle</code> is specified at restitution 1.0.</p>
+<p><strong>Decision, three parts:</strong></p>
+<ol><li><strong>Implement the relax pass.</strong> <code>solver.md</code> already specifies it as a §4 SHOULD and T009 wired <code>useBias: false</code> to do exactly the right thing — nothing calls it. Box2D 3.x's soft-step scheme is solve-with-bias → relax-without-bias → apply-restitution, specifically so the positional bias does not contaminate the restitution impulse. Assigned to <code>solver-surgeon</code>.</li><li><strong>Do not re-order gravity to chase e = 1 exactly.</strong> Capturing the restitution reference before gravity integration would make <code>e = 1</code> energy-neutral to first order, but it moves a step the architect fixed deliberately ("with Gauss-Seidel the order is the result"), it changes every scene's numbers, and it trades a known, bounded, closed-form artifact for an unmeasured one. The relax pass addresses the part that actually matters.</li><li><strong>Specify the oracle correctly rather than aspirationally.</strong> T014's brief said "energy in a restitution-1.0 bounce must not grow". That is unachievable under this integrator and asking for it would have produced either a false failure or a quietly loosened tolerance. The correct property, and the one T009's own test already asserts, is: <strong>energy growth must not exceed the integrator's closed-form per-bounce gain, bounded from both sides</strong>, plus <strong><code>e &lt;= 0.7</code> settles to exactly zero velocity</strong>. A two-sided bound is strictly stronger than "must not grow": it catches a solver that loses energy as well as one that adds it.</li></ol>
+<h2>Consequences</h2>
+<ul><li><code>solver-surgeon</code> gets its first task (T016): normal-then-friction, the relax pass, and the velocity-iteration count. T009 measured the last one precisely — first sleep at sub-step 584 at 8 iterations, 146 at 24, 91 at 32, and <strong><code>positionIterations</code> makes no difference at all</strong> (2, 3, 4 and 8 all give sub-step 584). The only lever on the stack is velocity iterations, which is exactly the kind of measurement that stops a tuning pass from being a random walk.</li><li><code>factory/contracts/solver.md</code> is amended on points 1–3 by me rather than by the architect. A three-line sign-and-order correction with the measurement in hand did not justify a re-design round trip; recorded here so the amendment is not mistaken for the original design.</li><li>The §4 "no energy gain" claim in <code>STATUS.md</code> must be stated as the two-sided bound, not as "energy is conserved". <code>spec-auditor</code> will check it.</li></ul></article></main>
+</div>
