@@ -80,4 +80,6 @@ for (const f of staged) console.log('  ' + f)
 execFileSync('git', ['commit', '-q', '-m',
   message + '\n\nCo-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>'],
   { stdio: 'inherit' })
-console.log('committed: ' + execSync('git log -1 --format=%h %s', { encoding: 'utf8' }).trim())
+// NB: quote the format string — an unquoted `--format=%h %s` makes git read `%s` as a revision.
+// My own tool's first run died here, which is a fair reminder that a helper is also code.
+console.log('committed: ' + execFileSync('git', ['log', '-1', '--format=%h %s'], { encoding: 'utf8' }).trim())
