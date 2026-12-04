@@ -3,7 +3,7 @@ id: T008
 title: Rules: declarative interactions and all six actions
 stage: core-unit
 owner: physics-dev
-status: ready
+status: done
 attempt: 1
 base: 7f667e72255c51b47c90f7eaf172cb306e1f33b2
 budget: 3

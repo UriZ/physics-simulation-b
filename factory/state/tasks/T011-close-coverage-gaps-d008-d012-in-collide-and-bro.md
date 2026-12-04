@@ -11,6 +11,8 @@ allowed:
   - test/core/collide/**
   - test/core/broadphase/**
   - src/core/broadphase/**
+  - test/core/rules/**
+  - test/core/fields/**
 forbidden: []
 depends_on:
   - T003
@@ -86,6 +88,26 @@ touching `src/core/bodies/` (outside your boundary), implement whatever guard yo
 Note for later: your role's main deliverable — `test/oracle/`, the cross-module physics oracle —
 comes after the world pipeline exists. This task is narrower on purpose.
 
+### Added after this task was created: five more gaps, from the T007 and T008 gates
+
+Same shape as the others — the implementation is correct, a forbidden or wrong alternative passes
+the suite. Read **D017, D018, D019, D020, D021** in `factory/state/DEFECTS.md`.
+
+- **D017 is the important one of the five** and it is *physically* observable: reversing the
+  within-rule action loop passes all 41 rules tests, but a `[setMaterial, applyImpulse]` rule gives
+  `vx = 1` in `then` order and `vx = 4` reversed, because `setMaterial` changes `invMass` before the
+  impulse reads it. `ADR-004` names three ordering levels and only two are pinned. The T008 gate
+  wrote both probe tests already — a direct `[emit 'one', emit 'two']` ordering check and the
+  physical `setMaterial`/`applyImpulse` pair.
+- **D020 is the subtlest.** The test named "is a no-op for a non-finite `h`" passes *without* the
+  guard it exists to check, because its only field is `uniform`, whose own finiteness guard catches
+  the NaN downstream. The `h` guard is drag's only protection. This is the D003 class again: a test
+  passing for a reason unrelated to its claim. Add `drag` and `radial` descs to its loop.
+- **D019**: one test — `{kind:'drag', linear: 0, angular: 2}` must change `w` and leave `vx`
+  untouched. Nothing currently exercises angular-only drag.
+- **D018**: pin the `if (step <= 0)` guard. **D021**: pin `regionContains`'s deliberate `true`
+  fallback for an unrecognised region kind, so a refactor cannot flip it for free.
+
 ## Acceptance
 
 - [ ] `node factory/gates/gate.mjs core-unit --task T011` exits 0
@@ -100,4 +122,8 @@ comes after the world pipeline exists. This task is narrower on purpose.
 - [ ] D015: pendulum tolerance tightened to 0.1% with the derivation commented
 - [ ] D016: an off-centre-polygon joint anchor test, plus the revolute limit under heavy load
 - [ ] **Every added test verified to bite, each one named in the handoff with its mutant**
-- [ ] `src/core/collide/**` untouched; full suite green; before/after counts stated
+- [ ] D017: both ordering tests, including the physical `[setMaterial, applyImpulse]` case
+- [ ] D018, D019, D020, D021 each pinned, each verified to kill its mutant
+- [ ] `src/core/collide/**`, `src/core/rules/**` and `src/core/fields/**` untouched — this task is
+      test-only except for the D012 guard in `src/core/broadphase/`
+- [ ] full suite green; before/after counts stated

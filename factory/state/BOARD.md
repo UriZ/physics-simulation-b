@@ -3,7 +3,7 @@
 Derived from `factory/state/tasks/`. Regenerate with `node factory/bin/board.mjs` — never
 hand-edit, because the task files are the source of truth and this would drift.
 
-**15 tasks** — 10 ready, 5 done
+**15 tasks** — 7 ready, 8 done
 
 | id | title | stage | owner | status | att | gates |
 |---|---|---|---|---|---|---|
@@ -13,10 +13,10 @@ hand-edit, because the task files are the source of truth and this would drift.
 | T004 | Broadphase: sort-and-sweep with swept AABBs and ordered pairs | core-unit | physics-dev | done | 1/3 | P |
 | T005 | Joints: distance (rigid and soft) and revolute with motor and limits | core-unit | physics-dev | done | 1/3 | P |
 | T006 | Islands, sleep policy and waking | core-unit | physics-dev | done | 1/3 | P |
-| T007 | Fields: uniform, radial and drag, with region restriction | core-unit | physics-dev | ready | 1/3 | - |
-| T008 | Rules: declarative interactions and all six actions | core-unit | physics-dev | ready | 1/3 | P |
+| T007 | Fields: uniform, radial and drag, with region restriction | core-unit | physics-dev | done | 1/3 | P |
+| T008 | Rules: declarative interactions and all six actions | core-unit | physics-dev | done | 1/3 | P |
 | T009 | Contact solver: sequential impulses, friction, warm starting, position pass | core-unit | physics-dev | ready | 1/3 | - |
-| T010 | Fix D001 ghost body and D003 weak assertions in bodies | core-unit | physics-dev | ready | 1/2 | P |
+| T010 | Fix D001 ghost body and D003 weak assertions in bodies | core-unit | physics-dev | done | 1/2 | P |
 | T011 | Close coverage gaps D008-D012 in collide and broadphase tests | core-unit | invariant-engineer | ready | 1/2 | - |
 | T012 | World pipeline: public surface, event bus, sensors, serialize and loadScene | core-impl | physics-dev | ready | 1/3 | - |
 | T013 | Eight benchmark scenes with behavioural assertions | scenes | scene-author | ready | 1/3 | - |

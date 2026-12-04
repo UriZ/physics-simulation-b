@@ -242,3 +242,52 @@ off-centre polygon) anchoring a joint — which is the one configuration where t
 centroid-relative-vs-origin-relative anchor distinction is observable; a revolute limit under a
 load heavy enough to test the clamp hard; and one more named in the gate verdict.
 **Status**: assigned T011
+
+### D017 — rules: within-rule action order is unpinned and physically observable — severity: major
+**Found by**: `gatekeeper` on T008, mutant N7 (survivor).
+Reversing the within-rule action loop passes all 41 tests, yet "actions in `then` array order" is
+named in both `ADR-004` and `rules.md`'s fixed-evaluation-order invariant — and it is
+*observable in the physics*: a `[setMaterial, applyImpulse]` rule gives `vx = 1` in `then` order
+and `vx = 4` reversed, because `setMaterial` changes `invMass` before the impulse reads it.
+`ADR-004` names three ordering levels; two are pinned, this one is not.
+**Fix**: two tests — `then: [emit 'one', emit 'two']` asserting `['one','two']`, and the
+`[setMaterial, applyImpulse]` pair asserting `vx = 1`. The gate wrote both in a scratch copy and
+confirmed they kill the mutant and pass unmutated.
+**Status**: assigned T011
+
+### D018 — rules: `if (step <= 0)` guard unpinned — severity: minor
+**Found by**: `gatekeeper` on T008, mutant M25/N9 (survivor). Changing `<= 0` to `< 0` kills no
+test. **Status**: assigned T011
+
+### D019 — fields: angular-only drag is unprotected — severity: major
+**Found by**: `gatekeeper` on T007, finding 1 (survivor).
+`apply.ts:104`'s `if (lf === 1 && af === 1) return` can be weakened to `if (lf === 1) return` with
+no test failing. No test exercises an angular-only drag. `{kind:'drag', linear: 0, angular: 2}`
+works in the shipped code (probed: `w` goes `1 → 0.9666666666666667`, `vx` unchanged) but nothing
+pins it — the existing test is the mirror case. A scene that damps spin only is entirely
+plausible, and the line making it work is unprotected.
+**Fix**: one test — `{linear: 0, angular: 2}` must change `w` and not `vx`. **Status**: assigned T011
+
+### D020 — fields: the non-finite `h` guard is unpinned, and it is the drag path's only protection — severity: major
+**Found by**: `gatekeeper` on T007, finding 2 (survivor).
+Deleting `if (!Number.isFinite(h)) return` at `apply.ts:34` kills no test, because the test named
+"is a no-op for a non-finite `h`" only contains a `uniform` field, whose *own* finiteness guard
+catches `1 * NaN` downstream. The `h` guard is the sole protection for drag: without it,
+`{kind:'drag', linear: 1}` at `h = NaN` gives `lf = 1 − min(NaN,1) = NaN` and writes NaN
+velocities. Same weak-assertion class as D003 — a test that passes for a reason unrelated to what
+it claims to check.
+**Fix**: add a `drag` and a `radial` desc to that test's loop. **Status**: assigned T011
+
+### D021 — fields: `regionContains` fallback for an unrecognised kind is undocumented by test — severity: minor
+**Found by**: `gatekeeper` on T007, finding 3 (survivor).
+Returning `false` instead of `true` for an unrecognised region `kind` kills no test. The `true` is
+a deliberate, documented choice (a typo'd region keeps its field — the louder failure) and
+`store.ts` cannot produce such a region, but `regionContains` is exported and a scene-loaded
+region can reach it. An undocumented-by-test decision is one a later refactor flips for free.
+**Status**: assigned T011
+
+### D022 — T007's handoff over-claims its finiteness invariant — severity: minor, documentation
+**Found by**: `gatekeeper` on T007, finding 4. The handoff states the per-field guards make
+"`applyFields` never produces a non-finite velocity" true for an arbitrary desc; the gate found the
+claim holds only for the descs the store can produce. Recorded so `spec-auditor` does not inherit
+the stronger claim. **Status**: open — documentation only

@@ -3,7 +3,7 @@
   "seals": {
     "T002": {
       "attempt": "1",
-      "note": "gatekeeper PASS attempt 1",
+      "note": "gatekeeper PASS attempt 1 (post-T010)",
       "globs": [
         "src/core/types.ts",
         "src/core/math/**",
@@ -17,7 +17,7 @@
         "src/core/bodies/integrate.ts": "56f9c67bd3c77c23",
         "src/core/bodies/material.ts": "ebabda0bed999ed7",
         "src/core/bodies/state.ts": "fa02eeddb595959e",
-        "src/core/bodies/store.ts": "112d5056855108a3",
+        "src/core/bodies/store.ts": "4fbb0959f9c2a2da",
         "src/core/math/aabb.ts": "dbfce07626d7e6f7",
         "src/core/math/rng.ts": "5f31089be96a2a3a",
         "src/core/math/rot.ts": "748e002ab9c3dd05",
@@ -27,14 +27,14 @@
         "src/core/types.ts": "a34e0d0ff7da18ea",
         "test/core/bodies/integrate.test.ts": "69bcb6ab1c46a285",
         "test/core/bodies/material.test.ts": "15d8eb2077b316da",
-        "test/core/bodies/state.test.ts": "fd2113f0ad2cc4b7",
-        "test/core/bodies/store.test.ts": "f94a22664389014e",
+        "test/core/bodies/state.test.ts": "fa59506956e15d5a",
+        "test/core/bodies/store.test.ts": "36b0f53193106cac",
         "test/core/foundation/aabb.test.ts": "0bfe08b3bd835c8c",
         "test/core/foundation/dag.test.ts": "64175cc82b29003c",
         "test/core/foundation/massprops.test.ts": "8d4b179a7de2b8e4",
         "test/core/foundation/rng.test.ts": "c358fcb6e0f59112",
         "test/core/foundation/rot.test.ts": "ede2cbc4b8cb6f0c",
-        "test/core/foundation/shape.test.ts": "68f25850cdcda1bc",
+        "test/core/foundation/shape.test.ts": "f5bab5318f89d5d7",
         "test/core/foundation/vec2.test.ts": "6f0f641caaf43951"
       }
     },
@@ -91,7 +91,7 @@
     },
     "T006": {
       "attempt": "1",
-      "note": "gatekeeper PASS attempt 1",
+      "note": "gatekeeper PASS attempt 1 (post-T010)",
       "globs": [
         "src/core/islands/**",
         "test/core/islands/**"
@@ -100,6 +100,72 @@
         "src/core/islands/build.ts": "131ec3be17f2d5d5",
         "src/core/islands/sleep.ts": "9af7ec2e9f95491b",
         "src/core/islands/tuning.ts": "2f087d512eddcded",
+        "test/core/islands/build.test.ts": "8fb55988f14d8a40",
+        "test/core/islands/sleep.test.ts": "8acde3b342f1b177"
+      }
+    },
+    "T007": {
+      "attempt": "1",
+      "note": "gatekeeper PASS attempt 1",
+      "globs": [
+        "src/core/fields/**",
+        "test/core/fields/**"
+      ],
+      "files": {
+        "src/core/fields/apply.ts": "3fd427d98c32fd83",
+        "src/core/fields/region.ts": "7923303c45ae5d20",
+        "src/core/fields/store.ts": "3c8d5910c666a58c",
+        "src/core/fields/tuning.ts": "29c3c26dcb0456a6",
+        "test/core/fields/apply.test.ts": "0d5882dd3bc3e487",
+        "test/core/fields/harness.ts": "58484949b88580ad",
+        "test/core/fields/region.test.ts": "de10dc6065613244",
+        "test/core/fields/store.test.ts": "bea1de7e3f4d92d3"
+      }
+    },
+    "T008": {
+      "attempt": "1",
+      "note": "gatekeeper PASS attempt 1 (post-T010)",
+      "globs": [
+        "src/core/rules/**",
+        "test/core/rules/**"
+      ],
+      "files": {
+        "src/core/rules/evaluate.ts": "22ed452c0acf8bf6",
+        "src/core/rules/store.ts": "7a7139d0e485332c",
+        "test/core/rules/evaluate.test.ts": "41bde5eaa9b8db61",
+        "test/core/rules/harness.ts": "dac00c61d85a87d0",
+        "test/core/rules/store.test.ts": "f1ef6d5914de6731"
+      }
+    },
+    "T010": {
+      "attempt": "1",
+      "note": "gatekeeper PASS attempt 1 (post-T010)",
+      "globs": [
+        "src/core/bodies/**",
+        "src/core/shapes/**",
+        "test/core/bodies/**",
+        "test/core/foundation/**",
+        "test/core/islands/**"
+      ],
+      "files": {
+        "src/core/bodies/flags.ts": "4d6fc7d83cfe1e34",
+        "src/core/bodies/integrate.ts": "56f9c67bd3c77c23",
+        "src/core/bodies/material.ts": "ebabda0bed999ed7",
+        "src/core/bodies/state.ts": "fa02eeddb595959e",
+        "src/core/bodies/store.ts": "4fbb0959f9c2a2da",
+        "src/core/shapes/massprops.ts": "8bb28a85f2a73674",
+        "src/core/shapes/shape.ts": "331f58fa84a1df95",
+        "test/core/bodies/integrate.test.ts": "69bcb6ab1c46a285",
+        "test/core/bodies/material.test.ts": "15d8eb2077b316da",
+        "test/core/bodies/state.test.ts": "fa59506956e15d5a",
+        "test/core/bodies/store.test.ts": "36b0f53193106cac",
+        "test/core/foundation/aabb.test.ts": "0bfe08b3bd835c8c",
+        "test/core/foundation/dag.test.ts": "64175cc82b29003c",
+        "test/core/foundation/massprops.test.ts": "8d4b179a7de2b8e4",
+        "test/core/foundation/rng.test.ts": "c358fcb6e0f59112",
+        "test/core/foundation/rot.test.ts": "ede2cbc4b8cb6f0c",
+        "test/core/foundation/shape.test.ts": "f5bab5318f89d5d7",
+        "test/core/foundation/vec2.test.ts": "6f0f641caaf43951",
         "test/core/islands/build.test.ts": "8fb55988f14d8a40",
         "test/core/islands/sleep.test.ts": "8acde3b342f1b177"
       }

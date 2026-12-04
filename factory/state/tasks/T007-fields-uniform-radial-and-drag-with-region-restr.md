@@ -3,7 +3,7 @@ id: T007
 title: Fields: uniform, radial and drag, with region restriction
 stage: core-unit
 owner: physics-dev
-status: ready
+status: done
 attempt: 1
 base: 7f667e72255c51b47c90f7eaf172cb306e1f33b2
 budget: 3
@@ -191,3 +191,98 @@ the `serialize()` projection of the field store (`world.md`), and the call site 
   `world.md` carry a numbered sub-step list that each module contract points into, so "step 7"
   is a citable fact rather than something each implementer re-derives and the integrator
   guesses.
+
+## Gate — attempt 1 — 2026-12-04T00:46:02Z
+**Verdict**: PASS
+**Scripts**: boundaries → PASS (20 files in boundary, 0 unowned, 0 forbidden) · seals → PASS
+(49 sealed files across 5 tasks intact; 4 T002 files changed but authorised to open task T010) ·
+constraints → PASS (29 core files, no banned deps, no DOM/entropy) · unit → PASS (tsc PASS;
+29 files, 374 passed | 1 skipped)
+
+```
+GATE_RESULT PASS :: boundaries:PASS seals:PASS constraints:PASS unit:PASS
+```
+
+| # | Acceptance item | Result | Evidence |
+|---|---|---|---|
+| 1 | `gate.mjs core-unit --task T007` exits 0 | PASS | `GATE_RESULT` line above, run on a tree with only `factory/state/seals.json` dirty (someone else's T002 re-seal, see finding 6) |
+| 2 | Every contract export exists with its exact signature | PASS | `FieldStore`/`createFieldStore`/`pushField`/`removeFieldAt` `src/core/fields/store.ts:12,18,66,76`; `applyFields` `apply.ts:33`; `regionContains` `region.ts:15`; `FIELD` `tuning.ts:8`. Shapes match `fields.md` §Exports verbatim, incl. `pushField → number` and `removeFieldAt → void` |
+| 3 | 3 field kinds × 3 region kinds, each with a boundary test | PASS | `test/core/fields/apply.test.ts:22-48` generates 3 kinds × 4 region cases (`omitted`, `all`, `aabb`, `circle`) = 20 tests; for `aabb` and `circle` the "inside" point is exactly **on** the boundary and the "outside" point is `+1e-9` past it. Region unit coverage incl. inverted aabb, zero/negative/NaN radius: `region.test.ts:20-65` |
+| 4 | `uniform` is per-unit-mass, proven bit-identically | PASS | `apply.test.ts:51-67`: mass ratio asserted `> 1e5`, then `Object.is(vx[light], vx[heavy])`. Mutant M1 (`+= dvx * s.invMass[i]`) → **4 failures**, exactly as the handoff claims. `grep -n "mass\|inertia" src/core/fields/*.ts` returns comments only — no mass term exists in the module |
+| 5 | Each `falloff` matches its closed form; positive `strength` attracts | PASS | Re-derived independently, `strength = 12` at `r = 2, 4`: `none → 12, 12`; `linear → 6, 3`; `inverseSquare → 3, 0.75`. All six match `apply.test.ts:111-131` and `apply.ts:83-85`. Orbital identity also re-derived: `a = strength/r²` and `a = v²/r` ⇒ `v = sqrt(strength/r)` — the handoff's formula for `scene-author` is correct. Sign: `apply.ts:76-77` is `center − position`, asserted both ways at `apply.test.ts:86-99`; mutant M2 (sign flip) → 4 failures, M14 (`inverseSquare → linear`) → 2, M17 (dx/dy swapped) → 4 |
+| 6 | A body at the radial centre produces a finite force | PASS | `apply.test.ts:145-159`: all three falloffs at `strength = 1e6`, finite **and** exactly `0` (the double use of `r` at `apply.ts:82,86`). Mutant M6 (`minRadius` floor removed) → 2 failures, M15 (direction divisor `r → dist`) → 2. Advisory limit in finding 4 |
+| 7 | `drag` cannot reverse velocity at any `linear` | PASS | `apply.test.ts:204-221` sweeps `1, 59, 60, 61, 1e3, 1e9, MAX_VALUE, Infinity` and bounds each component inside `[0, v0]`. Re-derived the factor myself at `h = 1/60`: `60 * (1/60) === 1` exactly, so `lf` is exactly `0` from `linear = 60` upward and `0.01666666666666672` at `59` — never negative at any of the eight values, and `Math.min(…, maxDragFactor)` is what forbids it. Mutants M10 (clamp removed) → 3, M11 (`maxDragFactor 1.0 → 2.0`) → 2, M3 (subtractive drag) → 5, M12 (`-0` guard removed) → 1 |
+| 8 | Sleeping and static bodies skipped; islands sleep test still passes | PASS | `apply.test.ts:269-309` — per kind, a sleeper keeps `{0,0,0}`, stays `isAsleep`, keeps `sleepTimer === 0`; a static keeps a hand-written non-zero velocity and `mass === Infinity`. `test/core/islands/sleep.test.ts:457` untouched (`git diff` shows no change) and green in the 374. Mutants M4 (`Asleep` dropped) → 3, M5 (`Static` dropped) → 3 |
+
+**Mutation sweep**: 32 mutants, run in a clean copy of the tracked tree **outside the repo**
+(`$SCRATCH/mut3`, `node_modules` symlinked, baseline verified `tsc` clean + 374 green before the
+sweep; the working tree was never mutated). Each mutant ran the **full** suite plus `tsc --noEmit`,
+then was reverted. **29 killed, 3 survivors.** All six mutants the handoff claims are reproduced
+with the claimed failure counts (M1 4, M2 4, M4 3, M6 2, M7 6; the subtractive-drag mutant gave 5
+rather than 3 because my form of it also damps `w`). Also killed: region boundary made exclusive
+on aabb (4) and circle (5), `falloff` default `none → linear` (1), `angular` default `0 → 1` (2),
+negative-`linear` clamp removed (2), both finiteness guards removed (1 each), `region all → false`
+(7), `region undefined → false` (19), `removeFieldAt` swap-with-last (1), desc stored by reference
+(3), shallow `cloneVec2` (2), `pushField` mutating `count` before cloning (1), field loop skipping
+the last field (30), drag applying `lf` to `w` (2), uniform writing `w` (1).
+
+**Residue findings** (all advisory — none blocks):
+
+1. **Surviving mutant: `apply.ts:104`, `if (lf === 1 && af === 1) return` → `if (lf === 1) return`
+   kills no test.** No test exercises an *angular-only* drag. `{kind:'drag', linear: 0, angular: 2}`
+   works in the shipped code (probe: `w` goes `1 → 0.9666666666666667`, `vx` unchanged), but
+   nothing pins it — `apply.test.ts:195` is the mirror case (`linear: 5`, `angular` omitted), which
+   leaves `lf !== 1`. A scene that damps spin only is plausible, and the line that makes it work is
+   unprotected. One test: `{linear: 0, angular: 2}` must change `w` and not `vx`.
+2. **Surviving mutant: `apply.ts:34`, deleting `if (!Number.isFinite(h)) return` kills no test.**
+   `apply.test.ts:385-393` ("is a no-op for an empty store or a non-finite `h`") passes without the
+   guard, because the only field in it is `uniform` and `dvx = 1 * NaN` is then caught by the
+   *uniform's own* finiteness guard at `apply.ts:54`. The `h` guard is the sole protection for the
+   drag path: with it removed, `{kind:'drag', linear: 1}` at `h = NaN` gives `lf = 1 − min(NaN,1) =
+   NaN` and writes NaN velocities. Same weak-assertion class as D003. Add a `drag` (and a `radial`)
+   desc to that test's loop.
+3. **Surviving mutant: `region.ts:32-36`, unrecognised `kind` → `false` kills no test.** The `true`
+   is a deliberate, documented choice (a typo'd region keeps its field — the louder failure), and
+   `store.ts` cannot produce such a region, but `regionContains` is exported and a hand-built or
+   scene-loaded region can reach it. An undocumented-by-test decision is one a later refactor
+   flips for free. One assertion in `region.test.ts` pins it.
+4. **The handoff over-claims the finiteness invariant.** It says the per-field guards make
+   "`applyFields` never produces a non-finite velocity" true "for an arbitrary desc, not just for
+   the two cases `fields.md` names". Three counter-examples, all run against the shipped code:
+   (a) `{kind:'drag', linear: Infinity}` at `h = 0` → `vx = vy = NaN` (`Infinity * 0 = NaN` inside
+   `Math.min`, and `h = 0` passes the finite-`h` guard); (b) `{kind:'radial', strength: 1e308}` with
+   a body exactly at the centre → `NaN, NaN` at **every** falloff, because `mag * h / minRadius`
+   overflows to `Infinity` and `Infinity * 0 = NaN`; (c) the same desc `1e-6` off-centre →
+   `-Infinity, NaN`. The overflow threshold is ~`1e298` for `none` and ~`1e298` for
+   `inverseSquare`, and `h = 0` is not reachable from a fixed sub-step, so no scene can hit either
+   — the *contract's* invariant (which scopes itself to "a radial field at exactly its own centre"
+   and "a drag field with a huge `linear`") does hold, and `apply.test.ts:365-383` covers the
+   non-finite descs. The claim of generality is what is wrong, and T012 should not build on it:
+   `world.md`'s loader must sanitise field numbers rather than rely on this module absorbing
+   anything. Narrow the sentence, or clamp `a` in `applyRadial` and `lf`/`af` in `applyDrag`.
+5. **`fields.md` contradicts itself about what fields write, and an islands test inherited the
+   wrong half** (neither is in T007's boundary; for `core-architect` and the T012 owner). The
+   contract's opening line calls this "the only module that writes to the body force accumulators
+   besides gravity", while its own Exports comment and Conventions say it writes velocities
+   directly — the implementation follows the latter, correctly. Consequence: the test the brief
+   points at, `test/core/islands/sleep.test.ts:457` ("does not wake anything for a force written
+   into the accumulator (fields)"), writes `s.fx/s.fy` and never calls `applyFields`, so it is a
+   valid ADR-006 test of the *accumulator* path but is not evidence about this module. The real
+   ADR-006 coverage for fields is `apply.test.ts:271-282`, which exists and passes. Fix the
+   contract's first line and that test's comment.
+6. **Not attributable, noted for the record**: `factory/state/seals.json` was modified in the
+   working tree during this gate (a T002 re-seal with note `"gatekeeper PASS attempt 1
+   (post-T010)"` and new hashes for `bodies/store.ts` and two `test/core/bodies/` files). Not
+   T007's, does not touch `src/core/fields/**` or `test/core/fields/**`, and the four affected
+   files are the ones the `seals` gate already reports as authorised to open task T010. The tree
+   was otherwise clean, so every red/green above is attributable.
+
+**Blocking**: none.
+
+**Advisory**: findings 1-3 are three small test additions that would take the fields suite from
+29/32 to 32/32 mutants killed; worth folding into whatever task next opens this boundary rather
+than reopening T007. Finding 4 is a one-sentence correction to the handoff plus a `world.md`
+loader duty. Finding 5 is a contract edit. The handoff's own open Request — **where in the
+sub-step `applyFields` is called** — remains unresolved and is the one thing no test in this
+boundary can pin; `drag` makes it a physics decision, not a free choice, and it belongs in
+`world.md` before `06-attractor` or any damped scene is authored.

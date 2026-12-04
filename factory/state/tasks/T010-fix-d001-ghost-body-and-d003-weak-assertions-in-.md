@@ -3,7 +3,7 @@ id: T010
 title: Fix D001 ghost body and D003 weak assertions in bodies
 stage: core-unit
 owner: physics-dev
-status: ready
+status: done
 attempt: 1
 base: 7f667e72255c51b47c90f7eaf172cb306e1f33b2
 budget: 2
