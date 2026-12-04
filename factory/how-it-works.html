@@ -619,7 +619,10 @@
       <h2>How work gets passed along</h2>
       <p>Agents cannot talk to each other. They share no memory and no chat. Everything moves
       through <strong>one file per task</strong>, which holds the instructions, the result, the
-      test verdict and the history, all in the same place.</p>
+      verdict and the history in the same place.</p>
+      <p>The coordinator is what carries it: it writes the brief, hands the file to a specialist,
+      reads the result when that agent finishes, and then hands the same file to a reviewer.
+      Nothing moves on its own.</p>
       <ul class="plain">
         <li>The <strong>coordinator</strong> writes the instructions, and lists exactly which files
         this task is allowed to touch.</li>
@@ -631,6 +634,80 @@
       it is what stopped two of them editing the same thing and silently overwriting each other.</p>
       <p>And if something is not written in that file, it is gone &mdash; including anything that
       was said in the prompt that started the agent.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>The gatekeeper &mdash; checks each piece of work</h2>
+      <p>Every task gets one. It is handed the same file and does two things, in a fixed order.</p>
+      <p><strong>First it runs the checks.</strong> Not reads about them &mdash; runs them. If any
+      script fails, the verdict is <span class="t-fail">reject</span>, and it has no say in the
+      matter. It cannot decide a failure does not really count.</p>
+      <p><strong>Only then does it use judgement</strong>, and only on what scripts cannot see:</p>
+      <ul class="plain">
+        <li>Does the work do what the design meant, or only what it literally said?</li>
+        <li>Each acceptance criterion, one at a time &mdash; and for each, <em>name the
+        evidence</em>. A test name, a measured number, a line of code. &ldquo;Looks fine&rdquo; is
+        not a mark.</li>
+        <li>Is anything half-built being called finished &mdash; a function returning a fixed
+        value, a test that cannot fail, a feature wired to the screen but not to the engine?</li>
+        <li>Is the report honest? Claiming &ldquo;done&rdquo; while listing unfinished work is
+        itself a rejection.</li>
+      </ul>
+      <p>It writes a verdict table, a row per criterion with the evidence beside it, and
+      <strong>it cannot edit a single file</strong> &mdash; not the code, not the tests, not a
+      typo. Finding and fixing in the same role is how reviews go soft.</p>
+
+      <h3>What they actually did</h3>
+      <p>The good ones did something nobody asked for: they <strong>broke the code on
+      purpose</strong>. Copy the project aside, flip a sign, delete a guard, reverse an order
+      &mdash; then run the tests and see if anything notices. One ran 45 of these in a single
+      review.</p>
+      <p>That is where the real findings came from. Every serious problem here had the same shape:
+      <em>the code was correct, and a deliberately wrong version passed every test anyway.</em>
+      Reading the code shows you nothing. Breaking it shows you everything.</p>
+
+      <h3>When the answer is reject</h3>
+      <ul class="plain">
+        <li><strong>First rejection</strong> &mdash; back to the same agent with the failures
+        attached.</li>
+        <li><strong>Second</strong> &mdash; the instructions become the suspect, not the work. The
+        coordinator has to change something before trying again.</li>
+        <li><strong>Not their fault</strong> &mdash; if a check failed for a reason the agent did
+        not cause, that is its own verdict. Back to the coordinator, and it does not count against
+        the agent.</li>
+      </ul>
+      <p class="aside">That last one did not exist at first. A gatekeeper refused to approve work
+      whose checks were failing, proved the failure was the coordinator&rsquo;s own doing, and had
+      no legal way to say so &mdash; so it invented a verdict. The rule was rewritten to include
+      it.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>The auditor &mdash; checks the final claims</h2>
+      <p>Twelve gatekeeper reviews all came back approved. That tells you each <em>task</em> met
+      its brief. It does not tell you the finished project describes itself honestly &mdash; and
+      those are different questions.</p>
+      <p>So one role runs last and checks only the report. Its job is to
+      <strong>disprove</strong> claims of completeness. For every requirement it asks: <em>what
+      command proves this?</em> Then it runs that command. No evidence means the claim gets
+      downgraded, and it marks each one <span class="t-pass">done</span>,
+      <span class="t-hold">partial</span> or <span class="t-fail">not done</span> with one line
+      saying exactly what is missing.</p>
+      <p>It is independent of everyone, <strong>including the coordinator</strong> &mdash; its
+      brief contained a written list of the coordinator&rsquo;s own known mistakes, with the
+      instruction to treat his claims with the same suspicion as anyone else&rsquo;s. Four of its
+      six downgrades came from checking items on that list.</p>
+      <p>It found the project claimed touch support &ldquo;probably works&rdquo;. It checked, and
+      zoom turns out to be reachable only by mouse wheel or keyboard &mdash; so on a tablet the
+      view cannot be zoomed at all. Downgraded to <span class="t-fail">not done</span>. It also
+      overruled the coordinator on where the status table belongs, and corrected two descriptions
+      he had written from memory.</p>
+      <p class="aside">It cannot touch the product either. It can only change the report. If the
+      report and the product disagree, the report loses.</p>
     </div>
   </section>
 
