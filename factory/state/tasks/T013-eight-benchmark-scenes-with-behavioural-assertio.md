@@ -83,6 +83,14 @@ it passes.** If scene 02 only stands because the boxes are 2 m wide and 10 cm ta
 stack. Use plausible proportions. A stack that will not stand is a `solver-surgeon` task, and
 hiding it in scene geometry is the one failure mode this role must not have.
 
+### This machine is the §5 target hardware
+
+`machdep.cpu.brand_string` is `Intel(R) Core(TM) i9-9880H`, `hw.model` is `MacBookPro16,1` — a
+2019 16-inch MacBook Pro, which is exactly §5's "2019-era laptop". **Report measured frame and
+step times raw; do not derate them.** T016 assumed Apple silicon and applied a 3.5x derate that
+its gate had to undo. The solver currently costs 14.5% of a 16.67 ms frame at 200 bodies on a
+dense pile, un-derated, so the §5 60 fps MUST has real headroom — but it is yours to spend.
+
 ## Acceptance
 
 - [ ] `node factory/gates/gate.mjs scenes --task T013` exits 0 (all eight stems present, parse,

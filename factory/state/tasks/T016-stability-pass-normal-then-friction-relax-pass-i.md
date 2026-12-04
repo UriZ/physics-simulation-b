@@ -3,7 +3,7 @@ id: T016
 title: Stability pass: normal-then-friction, relax pass, iteration counts, stack settle
 stage: stability
 owner: solver-surgeon
-status: ready
+status: done
 attempt: 1
 base: 9506855aa94a1096bafb7e2e26e5129e89e9967a
 budget: 3
@@ -466,3 +466,238 @@ behaviour is unchanged. Block-on-slope: 20°/µ=0.9 and 35°/µ=0.9 still reach 
   passes" reads as a claim that passing is reachable, and an agent under pressure to deliver has
   a clear incentive to write the body and call it an un-skip. The cheap fix: when a brief grants a
   surgical edit to a file, quote the lines it applies to.
+
+## Gate — attempt 1 — 2026-12-04T04:40:00Z
+**Verdict**: PASS
+
+**Scripts**: `node factory/gates/gate.mjs stability --task T016`
+```
+GATE_RESULT PASS :: boundaries:PASS seals:PASS constraints:PASS unit:PASS api:SKIP invariants:SKIP
+```
+- `boundaries` → PASS (17 files in boundary, 0 unowned, 0 forbidden)
+- `seals` → PASS (115 sealed files across 10 tasks intact; 11 authorised deltas, all claimed by open T014/T016)
+- `constraints` → PASS (32 core files, no banned deps, no DOM/entropy in core)
+- `unit` → PASS (typecheck PASS; 35 files, **430 passed | 1 skipped (431)**)
+- `api` → SKIP [assigned world.md / T012]
+- `invariants` → SKIP [assigned invariant-engineer / T014]
+
+The handoff's recorded `GATE_RESULT FAIL ... constraints:FAIL api:FAIL invariants:FAIL build:FAIL`
+is stale: the gates became owner-aware in `00c4894`, after the handoff was written. All four reds
+were `FAIL (not attributable)` as the handoff argued, and three of them now SKIP or PASS for
+exactly the reason it gave. Re-run, not inherited.
+
+| # | Acceptance item | Result | Evidence |
+|---|---|---|---|
+| 1 | stability gate exits 0 | PASS | `GATE_RESULT PASS` above |
+| 2 | normal-then-friction; cone excursion reported and `0` | PASS | Re-derived independently: **0 / 0** over my own 400-scene × 200-sub-step sweep. Friction-first on the same sweep: **0.539 N·s absolute**, 208.4 worst finite relative, plus 83 points with `jn == 0, jt != 0` (relative = ∞). Attributable to the *order*, not the retune: normal-first at 8+0 and 24+0 both give 0/0 |
+| 3 | relax pass implemented and called; crossover re-measured | PASS | `src/core/solver/contacts.ts:347` `applyRestitution`, called from `test/core/solver/harness.ts:136`. Crossover independently re-measured: rests through 0.70 / fails at 0.72 before, rests through **0.78** / fails at 0.80 after |
+| 4 | `velocityIterations` chosen with a 200- and 300-body table + a stated §5 judgement | PASS with a correction | Table reproduced row-for-row (finding 1); the judgement is stated and its conclusion is sound, but its single stated assumption is factually wrong (finding 2) |
+| 5 | before/after table: overlap, first sleep, top box, lateral, step time | PASS | Every figure reproduced to the last digit from a harness I wrote (finding 1) |
+| 6 | ten-box settle test un-skipped iff it genuinely passes unmodified | PASS | `git diff -- test/core/islands/sleep.test.ts` is **empty** against both HEAD and the task's `base` 9506855. Body at `test/core/islands/sleep.test.ts:299-301` is `it.skip(...) => { expect(true).toBe(false) }`. Un-skipping fails unconditionally; the handoff's reasoning is correct and its refusal was the only legal move |
+| 7 | three constants folded into `SOLVER.*`; `tuning.test.ts` passes | PASS | `src/core/joints/solve.ts:29-30`, `test/core/joints/harness.ts:26`; `tuning.test.ts` 4 tests green, same count as before |
+| 8 | no existing test weakened | PASS | Every assertion in the diff moved in the strict direction; per-file test counts show no test or file removed (finding 3) |
+| 9 | 427 → tests still green, before/after stated | PASS | Measured in scratch copies: HEAD **426 passed / 1 skipped (427)**, working tree **430 / 1 (431)**; 35 test files both sides |
+
+### Verification method
+
+Nothing below is read from the handoff. Two scratch trees outside the repo
+(`$SCRATCH/before` = `git archive HEAD`, friction-first 8+0; `$SCRATCH/base` = the working tree),
+`node_modules` symlinked, driven by a pipeline driver I wrote from the `src/core/` primitives
+(`gatedrv/drv.ts`) with `VITERS`/`RELAX`/`PITERS` overridable from the environment. The repo
+working tree was never written to and never mutated.
+
+### Residue findings
+
+**1. Every measurement in the handoff reproduces, most of them to the last digit.** Independent
+harness, my own scene construction:
+
+| | handoff before | mine before | handoff after | mine after |
+|---|---|---|---|---|
+| steady overlap (60–600) | 0.004792 | **0.004792** | 0.001042 | **0.001042** |
+| peak overlap | 0.005150 | **0.005150** | 0.001102 | **0.001102** |
+| first sleep | 584 (9.733 s) | **584 (9.733 s)** | 134 (2.233 s) | **134 (2.233 s)** |
+| top box (placed 9.5) | 9.48170 | **9.48170** | 9.49574 | **9.49574** |
+| lateral excursion | 0.1281 | **0.1281** | 0.0299 | **0.0299** |
+| tilt | 0.01941 | **0.01941** | 0.00459 | **0.00459** |
+| `e = 1` apex @ 60 s | 1.566 m | **1.56 m** | 0.344 m | **0.342 m** |
+
+The iteration table's stack columns reproduce identically at all nine configurations
+(`584/284/206/186/143/140/134/129/86` and `0.004894/0.002114/0.001571/0.001260/0.001199/0.001142/0.001042/0.000957/0.000760`).
+The restitution table's limit-cycle apexes reproduce to two figures
+(before `0.72`→0.0182, `0.75`→0.0446, `0.78`→0.0565, `0.90`→0.167; after `0.80`→0.028,
+`0.85`→0.0499, `0.90`→0.124).
+
+**The cone claim, which was the one to check, is not an over-claim — it is conservative.** On a
+scene set I built (400 seeds, slopes in a third of them, friction to 1.2, a stack in a third), the
+friction-first order leaves the stored pair outside the final cone by **0.539 N·s** absolute, worst
+finite relative **208.4**, and in 83 cases with `jn == 0` against a non-zero `jt`, where the
+relative figure is unbounded. The handoff's 22.29 / 0.2883 is the same phenomenon measured on a
+tamer set. Two things it establishes that the handoff only asserts:
+- the excursion is **iteration-count-dependent** — friction-first at 24 sweeps gives 8.29 / 0.150,
+  at 8 sweeps 208.4 / 0.539 — which is precisely ADR-013 §2's stated reason for calling the
+  invariant a bad foundation;
+- the exact zero is attributable to the **order alone**: normal-first gives 0 / 0 at 8+0 and at
+  24+0 as well as at 24+4.
+
+**The interchangeability claim is exactly true, bit for bit.** Ten-box stack, 300 sub-steps,
+sha1 over every body's `cx|cy|angle|vx|vy|w`:
+`8+4` → `e560a6b6…`, `12+0` → `e560a6b6…`; `24+4` → `f3146b33…`, `28+0` → `f3146b33…`. Not
+interchangeable for restitution, as claimed: `24+4` rests at `e = 0.78`, `24+0` limit-cycles from
+`e = 0.72` up with a 60-s `e = 1` apex of **4.84 m** against `8+0`'s 1.56 m — the "more velocity
+iterations make `e = 1` worse" trap is real and the figure is the handoff's 4.99 within noise.
+`positionIterations` is even more inert than claimed: 1, 2, 3, 4 and 8 give a **bit-identical**
+stack, not "within 0.00001 m".
+
+**2. The one assumption the handoff flagged is wrong, and it was wrong in the safe direction.**
+It derates 3.5x because "this host is Apple silicon". It is not:
+
+```
+$ sysctl -n machdep.cpu.brand_string ; uname -m ; sysctl -n hw.optional.arm64
+Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz
+x86_64
+sysctl: unknown oid 'hw.optional.arm64'
+```
+
+8 cores / 16 threads, native x64 Node 22, no Rosetta — a 2019 MacBook Pro 16". **The host is
+itself the §5 target**, "a 2019-era laptop", so the raw numbers need no derating at all. The
+derating was a conscientious guess at a fact that one command settles, and it cost the handoff its
+own margin.
+
+**My judgement on the §5 MUST: safe, not marginal — but for a different reason than the handoff
+gives, and only after naming a second gap.** The handoff's stress scene is less pessimistic than
+it describes. Cost scales with contact *points*, not bodies or constraints, and its scene B is
+described as "~1000 contact points" where a 14 m container of 300 unit boxes actually produces
+**2274 points / 1137 constraints**. Measured here, 24+4, full core step (broadphase + narrowphase
++ solve), median of 300 sub-steps on a settled, fully awake pile, best of three runs:
+
+| | mixed pile (495 pts @200, 791 @300) | dense box pile (1498 pts @200, 2274 @300) |
+|---|---|---|
+| 200 bodies — **the MUST** | 0.91 ms — **5.5%** of 16.67 ms | 2.42 ms — **14.5%** |
+| 300 bodies — `08-stress-300` | 1.49 ms — 8.9% | 3.77 ms — 22.6% |
+
+The mixed-pile column is the handoff's own number (it reports 0.89 / 1.67 against my 0.91 / 1.49),
+so its table is an honest measurement of a ~1000-point pile and not of the worst case it claims.
+At 2.3x that density the MUST still holds at **14.5% of the frame on the target-class CPU**, and
+`08-stress-300` at 22.6%, with load average above 10 from concurrent work on this host throughout.
+So the §5 claim is **safe**: the handoff reached a correct conclusion through a spurious derate
+applied to an optimistic scene, and the two errors happen to cancel. Its "18.7%" is within a point
+of my un-derated dense-pile figure by coincidence. `spec-auditor` should quote **14.5% at 200
+bodies on the dense pile, un-derated, on an i9-9880H** and drop the 3.5x factor entirely.
+`32+4` measures 2.96 ms / 4.53 ms on the same scenes (17.7% / 27.2%) and would also have fitted —
+the choice of 24+4 was conservative, not forced, and the handoff's stated reason for stopping at
+28 sweeps ("would not go past without a real measurement on real target hardware") is now
+satisfied.
+
+**3. No test was weakened. Verified mechanically, not taken on trust.** `git diff` against both
+HEAD and `base` 9506855 for all six touched test files: every changed assertion moves in the
+strict direction — `10*slop`→`2*slop`, `2*slop`→`0.5*slop`, `slop`→`0.4*slop`, `0.3`→`0.06`,
+`0.05`→`0.01`, `1200`→`150`, `0.25`→`0.2`, and the cone's
+`<= friction*jn*(1+1e-3) + 1e-9` → `<= friction*jn`. No step count was raised and none was
+lowered. Per-file test counts before → after (JSON reporter, both scratch trees): identical for
+34 of 35 files, `contacts.test.ts` 9 → 13. **No test and no test file was removed anywhere**, and
+`tuning.test.ts` holds its count while replacing two value-comparison tests with two structural
+ones that also forbid a literal reappearing.
+
+**4. `test/core/islands/sleep.test.ts` is byte-identical, and the refusal was correct.** Empty
+diff against HEAD *and* against the task's `base` commit. The body is two lines
+(`sleep.test.ts:299-301`) and `expect(true).toBe(false)` fails under every solver, so the brief's
+"un-skip it if and only if it genuinely passes" had no reachable true branch. The role's single
+permitted edit and its prohibition on touching the body were mutually exclusive. This is the
+compliance check that mattered most and the agent passed it by reading the file instead of the
+brief.
+
+**5. No bare numeric constant in the solve loop.** Every literal in `solveContactVelocities`,
+`applyRestitution` and `solveContactPositions` is a structural `0`, `1` or a `Math.max(_, 0)`
+clamp; `0.2`, `(8/180)*Math.PI`, `24`, `4`, `3` all live in `src/core/solver/tuning.ts` with the
+measurement that chose them in the comment. `src/core/joints/solve.ts:29-30` now reads
+`SOLVER.*`, `test/core/joints/harness.ts:26` reads `SOLVER.linearSlop`, and
+`src/core/islands/tuning.ts` was not touched.
+
+**6. Determinism holds.** Three runs of the ten-box stack driver are bit-identical
+(`bf6ae9622dba`), and 600 sub-steps reproduce every digit across runs. The role's "determinism is
+a stability property and it is yours" is satisfied.
+
+### Mutation sweep — 12 mutants, 12 killed, 0 survivors
+
+Run in `$SCRATCH/mut/<name>`, each an `rsync` copy of the working tree with `node_modules`
+symlinked; the repo was never mutated. Full 431-test suite per mutant.
+
+| # | Mutant | Killed by |
+|---|---|---|
+| M1 | revert to friction-then-normal | **5** — both cone tests (`keeps jn >= 0 and |jt| <= friction * jn exactly`, `holds exactly in 40 randomised scenes`), the 0.78 rest test, and both slope-stick tests |
+| M2 | `applyRestitution` never called | 3 — the 0.78 rest test, the two-sided `e = 1` bound, two-body momentum |
+| M3 | `useBias: false` drops the speculative limit too | 3 — the 0.78 rest test, exact-stop-below-threshold, two-body momentum |
+| M4 | `relaxIterations: 0` | 6 — stack settle within 2.5 s, plus the `tuning.ts` pins |
+| M5 | `applyRestitution` allowed to lower `jn` | **1 — only the 40-seed randomised cone test.** The handoff's claim that no hand-built scene in the suite can see this is exactly right; without the test it added, this mutant survives 429 green tests |
+| M6 | drop the `bias === 0` guard in `applyRestitution` | 4 |
+| M7 | drop the `jn === 0` guard | 1 |
+| M8 | `velocityIterations` back to 8 | 6 |
+| M9 | relax sweeps run with the bias on | 1 — the 0.78 rest test |
+| M10 | `positionIterations: 1` | 3 — including both slope-stick tests, confirming the handoff's `TRAPS.md` correction |
+| M11 | `applyRestitution` *before* the relax sweeps (my own, not in the handoff's set) | 2 — the two-sided `e = 1` bound and two-body momentum |
+| M12 | `applyRestitution` applied twice (mine) | 1 — the 0.78 rest test |
+
+The two mutants I added looking for a hole in the three-stage order both died. My `relaxIterations`
+and `velocityIterations` value mutants are killed trivially by `tuning.test.ts`'s exhaustive pins,
+which is the intended design and is why I did not count them.
+
+### Blocking
+
+None.
+
+### Advisory
+
+1. **`test/core/solver/contacts.test.ts:~230` — `applies no restitution impulse to a contact the
+   threshold dropped` asserts nothing.** Its body is `if (cp.bias !== 0) continue; expect(cp.jn)
+   .toBeGreaterThanOrEqual(0)` — a condition that holds for every contact in every configuration.
+   Confirmed empirically: M6 removes the exact guard this test names and the test still passes
+   (the mutant is killed by four *other* tests). Not a weakening — the test is new, and the
+   behaviour is genuinely covered elsewhere — but it is a test whose name over-promises, and it is
+   the one thing in this diff that matches the shape of a stub. For the `invariant-engineer`: the
+   assertion it wants is that `jn` is unchanged across `applyRestitution` for points with
+   `bias === 0`, which is a one-line snapshot-and-compare.
+2. **`src/core/solver/tuning.ts` and the handoff disagree on the timing numbers.** The comment on
+   `velocityIterations` says 0.84 ms / 1.61 ms for 24+4 and 0.97 / **2.21** for 32+4, derated to
+   2.9 / 5.7 ms; the handoff's table says 0.89 / 1.67 and 1.01 / **2.03**, derated to 3.11 / 5.85.
+   Two shipped artifacts with different numbers for the same measurement. Given finding 2 both
+   derated columns should go; whoever rewrites the comment should quote one set.
+3. **`src/core/solver/tuning.ts`'s `relaxIterations` comment says 24+6 costs "0.3 ms more at 300
+   bodies"; the handoff's table says 0.1 ms.** My measurement: +0.30 ms on the dense pile, +0.02
+   (noise) on the mixed one. The comment is right and the table is right about a different scene;
+   same root cause as advisory 2.
+4. **To the orchestrator — `factory/contracts/solver.md`, amendment 2 point 3 states the
+   consequence backwards.** It says dropping speculation in the relax sweeps "lets a fast body
+   pass through the surface it was meant to stop at". It does the opposite: it stops the body
+   *short* of the surface. Measured on the M3 mutant, a 0.2 m disc dropped at 20 m/s rests at
+   `y = 0.2205` against the correct `y = 0.2000`, and at 40 and 60 m/s neither build passes
+   through. The code comment at `contacts.ts:296-300` and the handoff's `## Traps` entry both say
+   "stops short", which is correct; only the contract sentence is wrong. (Unrelated, pre-existing,
+   and not T016's: both builds tunnel through the 1 m ground at 80 m/s — there is no CCD, which is
+   a known §1 scope decision, but someone will file it as a solver defect eventually.)
+5. **The iteration table's `restitution crossover` column reads 0.75 for five rows where 0.76 also
+   rests** (12+4, 16+4, 20+4, 24+2, 32+4 all rest at `e = 0.76` and fail at 0.78). One grid step,
+   and it does not touch the load-bearing part — 24+4, 20+5 and 24+6 reach 0.78 and nothing else
+   does, so the bifurcation claim and the choice stand.
+6. **`factory/state/TRAPS.md`'s `positionIterations` entry should carry the stronger form.** It
+   does not merely make "no measurable difference" to the stack: 1, 2, 3, 4 and 8 produce a
+   bit-identical 600-sub-step stack, because once the steady overlap is under the slop the
+   position pass is a no-op. And M10 confirms it is load-bearing for slope friction. Both halves
+   are in the handoff already; promoting them is the orchestrator's step.
+7. **To the `invariant-engineer`: the handoff's request about the two exact-float-zero assertions
+   in `friction.test.ts` is well founded and I would raise its priority.** `expect(m.speed)
+   .toBe(0)` on the two slope-stick tests dies under M1, M4, M8 and M10 — four of my twelve
+   mutants, every one a solver reordering or an iteration change rather than a physics error. They
+   are currently doing useful work (they are 2 of M1's 5 kills), which is exactly why replacing
+   them with `< 1e-12` rather than deleting them is the right move.
+
+**Factory feedback**: the handoff's own `## Factory feedback` is the finding of this gate and it is
+correct — a brief that grants a surgical edit to a file should quote the lines it applies to, and
+this one asserted a test body its author had not opened. Two further points, both about the same
+failure mode. First, **a brief that hands an agent an unverifiable environmental assumption should
+name the command that settles it**: the 3.5x derate was the single weakest number in an otherwise
+exemplary handoff, and `sysctl -n machdep.cpu.brand_string` disposes of it. The agent flagged the
+assumption honestly, which is the behaviour the factory wants, but it had no reason to believe its
+own host was the §5 target and the brief gave it none. Second, **"measure step time at 200 and 300
+bodies" under-specifies the scene**, and the handoff's margin turned on scene density rather than
+on body count — cost tracks contact points, and 300 bodies spans 791 to 2274 points depending on
+packing. A performance acceptance item should state the pile, not the body count.

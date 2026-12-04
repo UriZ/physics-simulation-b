@@ -100,6 +100,14 @@ scene-file parsing and validation including malformed input, the tool state mach
 round-trip through the core API, keyboard mapping. Anything needing a real browser belongs to
 `browser-qa` — do not write browser automation yourself.
 
+### This machine is the §5 target hardware
+
+`machdep.cpu.brand_string` is `Intel(R) Core(TM) i9-9880H`, `hw.model` is `MacBookPro16,1` — a
+2019 16-inch MacBook Pro, which is exactly §5's "2019-era laptop". **Report measured frame and
+step times raw; do not derate them.** T016 assumed Apple silicon and applied a 3.5x derate that
+its gate had to undo. The solver currently costs 14.5% of a 16.67 ms frame at 200 bodies on a
+dense pile, un-derated, so the §5 60 fps MUST has real headroom — but it is yours to spend.
+
 ## Acceptance
 
 - [ ] `node factory/gates/gate.mjs app-impl --task T015` exits 0 — includes `testids` and a full

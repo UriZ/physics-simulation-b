@@ -3,7 +3,7 @@
 Derived from `factory/state/tasks/`. Regenerate with `node factory/bin/board.mjs` — never
 hand-edit, because the task files are the source of truth and this would drift.
 
-**16 tasks** — 8 ready, 8 done
+**16 tasks** — 5 ready, 11 done
 
 | id | title | stage | owner | status | att | gates |
 |---|---|---|---|---|---|---|
@@ -15,14 +15,14 @@ hand-edit, because the task files are the source of truth and this would drift.
 | T006 | Islands, sleep policy and waking | core-unit | physics-dev | done | 1/3 | P |
 | T007 | Fields: uniform, radial and drag, with region restriction | core-unit | physics-dev | done | 1/3 | P |
 | T008 | Rules: declarative interactions and all six actions | core-unit | physics-dev | done | 1/3 | P |
-| T009 | Contact solver: sequential impulses, friction, warm starting, position pass | core-unit | physics-dev | ready | 1/3 | - |
+| T009 | Contact solver: sequential impulses, friction, warm starting, position pass | core-unit | physics-dev | done | 1/3 | P |
 | T010 | Fix D001 ghost body and D003 weak assertions in bodies | core-unit | physics-dev | done | 1/2 | P |
-| T011 | Close coverage gaps D008-D012 in collide and broadphase tests | core-unit | invariant-engineer | ready | 1/2 | - |
+| T011 | Close coverage gaps D008-D012 in collide and broadphase tests | core-unit | invariant-engineer | done | 1/2 | P |
 | T012 | World pipeline: public surface, event bus, sensors, serialize and loadScene | core-impl | physics-dev | ready | 1/3 | - |
 | T013 | Eight benchmark scenes with behavioural assertions | scenes | scene-author | ready | 1/3 | - |
 | T014 | Physics oracle suite: determinism, conservation, round-trip, settle, roll | oracle | invariant-engineer | ready | 1/3 | - |
 | T015 | Application: viewport, tools, inspector, debug overlay, scene IO, test hooks | app-impl | ui-dev | ready | 1/3 | - |
-| T016 | Stability pass: normal-then-friction, relax pass, iteration counts, stack settle | stability | solver-surgeon | ready | 1/3 | - |
+| T016 | Stability pass: normal-then-friction, relax pass, iteration counts, stack settle | stability | solver-surgeon | done | 1/3 | P |
 
 Gates column: one character per gatekeeper verdict in order, P=PASS F=FAIL. `FP` means it was
 sent back once and passed on the second attempt.

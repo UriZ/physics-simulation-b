@@ -262,8 +262,15 @@ verified — reproduce it before you build on it.
   physics error. Measured 1.42e-17 and 3.25e-18 m/s at 24+1 sweeps. The next tuning pass will
   almost certainly trip them. A bound many orders under `SLEEP.linearTolerance` is still far
   stronger than anything physical.
-- **The §5 "60 fps with 200 bodies" claim rests on a derating assumption, not a measurement.**
-  T016 measured 0.889 ms at 200 bodies and 1.671 ms at 300 on Apple silicon, then derated by 3.5x
-  for a 2019-era Intel laptop — an assumption it flagged as the one number it could not take
-  itself. Derated: 18.7% of a 16.67 ms frame at 200 bodies. Anyone reporting the §5 MUST must
-  report the derating with it.
+- **This machine IS the §5 target hardware. Do not derate performance numbers.**
+  `sysctl -n machdep.cpu.brand_string` → `Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz`,
+  `hw.model` → `MacBookPro16,1`: a 2019 16-inch MacBook Pro, which is exactly what §5 means by
+  "a 2019-era laptop". T016 assumed Apple silicon and derated its step times by 3.5x; the T016
+  gate caught it and re-measured. **Correction:** the raw figures need no adjustment, so the §5
+  MUST is supported more strongly than T016 claimed — the gate's un-derated figure is **14.5% of
+  a 16.67 ms frame at 200 bodies on a dense pile**. `spec-auditor` should quote that and drop the
+  3.5x factor entirely.
+  The lesson is worth more than the number: T016 did the right thing by flagging the derate as an
+  assumption rather than burying it, but the assumption was one shell command from being a fact.
+  **Before flagging something as unknowable, check whether it is cheaply knowable.** Partly my
+  omission too — my brief named the §5 budget without saying the host was the target machine.
