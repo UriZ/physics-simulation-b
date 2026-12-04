@@ -3,7 +3,7 @@ id: T006
 title: Islands, sleep policy and waking
 stage: core-unit
 owner: physics-dev
-status: ready
+status: gated
 attempt: 1
 base: 34c2b7cb097cbfcc57983368af6b1d89315ddca0
 budget: 3

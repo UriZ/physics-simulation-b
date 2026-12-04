@@ -121,3 +121,32 @@ nothing is ever deleted, because a trap that stopped applying is still useful hi
   `removeBodyAt`), and every §2 mutation aimed at a body — rule `applyImpulse`, `setMaterial`, an
   inspector edit, the mouse drag joint. "Contact or joint whose other end is awake" is already
   handled inside `updateSleep`, so that one cannot be forgotten.
+
+## From joints (T005, `physics-dev`)
+
+- **A revolute's `motorSpeed` without a `maxMotorTorque` is a motor that does nothing.**
+  `joints.md` says `maxMotorTorque: 0` means off and §2 gives no default, so `{ motorSpeed: 5 }`
+  alone produces a bit-identical run to no motor at all. `scene-author` and `ui-dev` must always
+  emit **both** fields; a scene author will otherwise hit this and conclude motors are broken.
+- **`length` defaults to the *current* anchor distance.** Creating a joint mid-fall captures
+  whatever separation existed at that instant. `04-pendulum` depends on this (it is what puts the
+  bob at rest length on step 0) and a UI drag tool will be surprised by it.
+- **Joint anchors are centroid-relative, not origin-relative.** Identical for a circle or box,
+  different for an off-centre polygon — the kind of bug that shows up in exactly one scene.
+- **`jUpper` is stored negative and `-0` is a real hazard.** `Math.max(x, 0)` gives `+0` but
+  negating it gives `-0`, which `Object.is`/`toEqual` distinguish and which does not survive a
+  JSON round-trip. Both `jUpper` and `jMotor` are normalised with `next === 0 ? 0 : …`. Anything
+  writing a clamped-at-zero impulse needs the same guard.
+- **A rigid distance joint gets no velocity bias on purpose.** A Baumgarte term there makes
+  `04-pendulum`'s amplitude *grow*. If you see joint drift, the fix is more position iterations,
+  never a velocity bias.
+- **The soft constraint damps even at `damping: 0`** — decay per step is
+  `(1 + 2ζhω + (hω)²)^(-1/2)`, which is `< 1` at `ζ = 0`. For a visibly ringing spring the lever
+  is low Hz, not low damping. Do not remove the `impulseScale` relax term to "fix" it; that term
+  is what makes the implicit solve stable.
+- **A revolute's anchor velocities must be re-read after the motor and limits run.** Computing
+  them once at the top of the joint's iteration is the obvious factoring and makes the motor and
+  the point constraint disagree by one iteration — it still looks plausible, it just converges
+  worse.
+- **Joints do not respect sleep.** A joint whose bodies are asleep is still solved if the caller
+  passes it, and it *will* move a sleeping body. Filtering is the pipeline's job.

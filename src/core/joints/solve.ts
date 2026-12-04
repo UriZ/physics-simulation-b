@@ -217,7 +217,11 @@ export function solveJointVelocities(js: JointStore, s: BodyStore, h: number,
       let impulse = -js.axialMass[k] * cDot
       const max = js.maxMotorTorque[k] * h
       const old = js.jMotor[k]
-      js.jMotor[k] = Math.min(Math.max(old + impulse, -max), max)
+      const next = Math.min(Math.max(old + impulse, -max), max)
+      // `next` can be `-0` when the clamp bites at zero, and `-0` does not survive a JSON
+      // round-trip (`factory/state/TRAPS.md`), so it must never be stored. `x === 0` is true
+      // for `-0`, which is exactly the test needed here.
+      js.jMotor[k] = next === 0 ? 0 : next
       impulse = js.jMotor[k] - old
       applyAxialImpulse(s, a, b, impulse)
     } else {
@@ -245,7 +249,7 @@ export function solveJointVelocities(js: JointStore, s: BodyStore, h: number,
         let impulse = -js.axialMass[k] * (cDot + Math.max(c, 0) * invH)
         const old = -js.jUpper[k]
         const next = Math.max(old + impulse, 0)
-        js.jUpper[k] = -next
+        js.jUpper[k] = next === 0 ? 0 : -next        // never store `-0` (see the motor above)
         impulse = next - old
         applyAxialImpulse(s, a, b, -impulse)
       }

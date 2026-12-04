@@ -81,9 +81,18 @@ describe('collideCircleCircle — degenerate', () => {
 
   it('survives a near-concentric pair with a unit normal', () => {
     const m = createManifold()
-    expect(collideCircleCircle(R1, 0, 0, R1, 1e-300, 0, m)).toBe(true)
+    expect(collideCircleCircle(R1, 0, 0, R1, 1e-8, 0, m)).toBe(true)
     expect(m.nx).toBe(1)
     expect(m.ny).toBe(0)
-    expect(m.sep[0]).toBeCloseTo(-2, 15)
+    expect(m.sep[0]).toBeCloseTo(1e-8 - 2, 15)
+  })
+
+  it('treats a separation below the square-root underflow floor as concentric', () => {
+    const m = createManifold()
+    // dx*dx underflows to 0 below about 1e-154, so the distance is exactly 0 and the pair takes
+    // the concentric branch. `false`, which is the point: it must never be a NaN normal.
+    expect(collideCircleCircle(R1, 0, 0, R1, 1e-300, 0, m)).toBe(false)
+    expect(m.count).toBe(0)
+    expect(Number.isNaN(m.nx)).toBe(false)
   })
 })

@@ -48,13 +48,13 @@ describe('collidePolygonCircle — face region', () => {
 
   it('keeps the face answer through a 90 degree rotation of the polygon', () => {
     const m = createManifold()
-    // Rotating the box by +90 deg puts its edge-3 face on top; the circle sits above it again.
+    // R(+90 deg) maps edge 1's local normal (1,0) to (0,1), so edge 1 is now the top face.
     expect(collidePolygonCircle(BOX, 0, 0, Math.PI / 2, C05, 0, 0.9, m)).toBe(true)
     expect(m.nx).toBeCloseTo(0, 12)
     expect(m.ny).toBeCloseTo(1, 12)
     expect(m.sep[0]).toBeCloseTo(-0.1, 12)
     expect(m.py[0]).toBeCloseTo(0.45, 12)
-    expect(m.fid[0]).toBe(fid(false, 3, 0))
+    expect(m.fid[0]).toBe(fid(false, 1, 0))
   })
 })
 
@@ -123,14 +123,20 @@ describe('collidePolygonCircle — degenerate', () => {
     expect(Number.isNaN(m.ny)).toBe(false)
   })
 
-  it('returns false with the centre exactly on a vertex of a rotated polygon', () => {
+  it('stays finite with the centre a rounding error away from a rotated vertex', () => {
     const m = createManifold()
     const c03 = makeShape({ kind: 'circle', radius: 0.3 })
+    // Exactly on a vertex is only reachable at angle 0: rotating the vertex out to world space
+    // and unrotating it inside the function does not round-trip bit-exactly, so the local-frame
+    // distance here is ~1e-17 rather than 0. The guard that matters is that the normal stays
+    // unit length and nothing becomes NaN.
     const ang = 0.7
     const vx = Math.cos(ang) * 0.5 - Math.sin(ang) * 0.5
     const vy = Math.sin(ang) * 0.5 + Math.cos(ang) * 0.5
-    expect(collidePolygonCircle(BOX, 0, 0, ang, c03, vx, vy, m)).toBe(false)
-    expect(m.count).toBe(0)
+    expect(collidePolygonCircle(BOX, 0, 0, ang, c03, vx, vy, m)).toBe(true)
+    expect(Math.abs(Math.hypot(m.nx, m.ny) - 1)).toBeLessThan(1e-9)
+    expect(Number.isNaN(m.sep[0])).toBe(false)
+    expect(m.sep[0]).toBeCloseTo(-0.3, 9)
   })
 
   it('returns false when far apart, without touching the manifold', () => {

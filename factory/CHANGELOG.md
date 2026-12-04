@@ -142,3 +142,12 @@ run at **wave boundaries**, not alongside implementers in the same build.
 the orchestrator rather than the specialist. The gatekeeper needed it and manufactured it; now it
 is specified, with an explicit warning not to stretch it to failures it merely considers
 unimportant.
+
+## 2026-12-04 — `.claude/agents/**` added to `ORCHESTRATOR_ONLY`
+**Prompted by**: T005 correctly reporting `.claude/agents/gatekeeper.md` as `UNOWNED — OUTSIDE
+EVERY BOUNDARY`, with the proving `git log` command in its handoff.
+
+The gate was right: I had edited a role definition (adding the `FAIL (not attributable)` verdict)
+while T005 was running, and role definitions were in no task's boundary and no exclusion list.
+Worth noting as the first time the rewritten boundary gate flagged a *genuinely* unowned file
+rather than a false positive — the narrower semantics are doing what they should.

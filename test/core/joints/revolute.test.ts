@@ -57,17 +57,30 @@ describe('revolute point constraint', () => {
 })
 
 describe('revolute motor', () => {
-  it('reaches a positive (counter-clockwise) target speed within one sub-step unloaded', () => {
+  it('hits the target speed exactly in one sub-step when hinged at the centre of mass', () => {
+    // Anchored at the COM the point constraint applies no torque, so the motor equation is
+    // isolated: one iteration must produce exactly the target speed.
     const r = rig(NO_GRAVITY)
-    body(r, arm())
+    body(r, { shape: { kind: 'box', width: 2, height: 0.2 }, position: { x: 0, y: 0 }, id: 'arm' })
     joint(r, { kind: 'revolute', a: 'arm', b: null, anchor: { x: 0, y: 0 }, motorSpeed: 2, maxMotorTorque: 50 })
     step(r)
     // Positive motorSpeed spins A counter-clockwise, so the angle must increase.
-    expect(r.s.w[0]).toBeCloseTo(2, 9)
+    expect(r.s.w[0]).toBe(2)
+    expect(r.s.angle[0]).toBe(2 * H)
+  })
+
+  it('reaches the target speed within 0.15 s when hinged off-centre', () => {
+    const r = rig(NO_GRAVITY)
+    body(r, arm())
+    joint(r, { kind: 'revolute', a: 'arm', b: null, anchor: { x: 0, y: 0 }, motorSpeed: 2, maxMotorTorque: 50 })
+    for (let i = 0; i < 9; i++) step(r)
+    // Hinged at the end, motor and point constraint are coupled, so 8 Gauss-Seidel iterations
+    // leave a residual: measured w = 2.000249 at 0.15 s, settling at 2.0002416 (0.012% high).
+    expect(Math.abs(r.s.w[0] - 2)).toBeLessThan(0.002)
     expect(r.s.angle[0]).toBeGreaterThan(0)
     for (let i = 0; i < 120; i++) step(r)
-    expect(r.s.w[0]).toBeCloseTo(2, 9)
-    expect(r.s.angle[0]).toBeCloseTo(2 * 121 * H, 6)
+    expect(Math.abs(r.s.w[0] - 2)).toBeLessThan(0.002)
+    expect(r.s.angle[0] / (2 * 129 * H)).toBeCloseTo(1, 2)
   })
 
   it('runs clockwise for a negative target speed', () => {
@@ -75,7 +88,7 @@ describe('revolute motor', () => {
     body(r, arm())
     joint(r, { kind: 'revolute', a: 'arm', b: null, anchor: { x: 0, y: 0 }, motorSpeed: -2, maxMotorTorque: 50 })
     for (let i = 0; i < 60; i++) step(r)
-    expect(r.s.w[0]).toBeCloseTo(-2, 9)
+    expect(Math.abs(r.s.w[0] + 2)).toBeLessThan(0.002)
     expect(r.s.angle[0]).toBeLessThan(0)
   })
 

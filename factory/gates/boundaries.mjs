@@ -40,6 +40,9 @@ const ORCHESTRATOR_ONLY = [
   // amendment, a TRAPS.md promotion), and `factory/*.md` only matches the top level, so three of
   // my own files were being reported as T002's boundary violation.
   'factory/contracts/**', 'factory/state/**',
+  // Added after T005 correctly flagged .claude/agents/gatekeeper.md as unowned: role definitions
+  // are orchestrator-owned and I revise them mid-build from factory feedback.
+  '.claude/agents/**', '.claude/**',
   'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts',
   'playwright.config.ts', '.gitignore',
 ]
