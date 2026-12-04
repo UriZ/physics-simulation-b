@@ -100,3 +100,24 @@ arrived at the same time and I was worried T016 would tune against a false basel
 instruction added for one reason caught something unrelated. The generalisable version is that
 "verify the numbers, do not read them" is worth saying to every gate, not only when the numbers
 feed a downstream tuning pass — and I have put it in the two remaining gate briefs.
+
+## 2026-12-04 — core engine complete; a gate corrected an assumption with one shell command
+
+T016 (stability) PASS. Twelve mutants, twelve killed, zero survivors — the only task in the run
+with a clean sweep, which is unsurprising for a task whose entire content was changes a previous
+gate had already specified.
+
+The gate's most useful finding was not about physics. T016 derated its performance numbers by
+3.5x because it assumed the host was Apple silicon. The gate ran `sysctl` and found an
+**i9-9880H in a MacBookPro16,1** — a 2019 16-inch MacBook Pro, which *is* §5's "2019-era laptop".
+So no derate was needed and the §5 60 fps MUST is supported more strongly than claimed: 14.5% of a
+16.67 ms frame at 200 bodies on a dense pile. I verified the CPU myself before accepting it.
+
+T016 behaved well — it flagged the derate as the one number it could not take itself, rather than
+burying it. But the lesson generalises: *before flagging something as unknowable, check whether it
+is cheaply knowable*. It had Bash. And partly my omission — my brief named the §5 budget without
+saying the host was the target machine. Both halves are now in TRAPS.md and in the two remaining
+briefs that make performance claims.
+
+Core engine status: ten modules, 430 tests, zero runtime dependencies, nine gate PASSes, zero
+send-backs. The world pipeline is next and it is the last thing blocking scenes, oracle and UI.
