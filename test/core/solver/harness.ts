@@ -1,7 +1,8 @@
 /**
  * The ADR-002 sub-step pipeline, reduced to the parts a contact touches: integrate velocities,
- * broadphase, narrowphase, islands, prepare, warm start, 8 velocity iterations, integrate
- * positions, 3 position iterations, store impulses, prune.
+ * broadphase, narrowphase, islands, prepare, warm start, `SOLVER.velocityIterations` biased
+ * velocity sweeps, `SOLVER.relaxIterations` relax sweeps, restitution, integrate positions,
+ * `SOLVER.positionIterations` position iterations, store impulses, prune.
  *
  * `factory/contracts/world.md` step 9 solves joints then contacts **per island**; there are no
  * joints in these tests, and for contacts alone a global sweep in `ContactArray` index order is
@@ -28,8 +29,8 @@ import type { IslandSet } from '../../../src/core/islands/build'
 import { buildIslands, createIslandSet } from '../../../src/core/islands/build'
 import type { ContactArray } from '../../../src/core/solver/contacts'
 import {
-  createContactArray, prepareContacts, solveContactPositions, solveContactVelocities,
-  storeImpulses, warmStartContacts,
+  applyRestitution, createContactArray, prepareContacts, solveContactPositions,
+  solveContactVelocities, storeImpulses, warmStartContacts,
 } from '../../../src/core/solver/contacts'
 import type { WarmStartCache } from '../../../src/core/solver/warmstart'
 import { createWarmStartCache, pruneWarmStartCache, warmStartKey } from '../../../src/core/solver/warmstart'
@@ -126,9 +127,14 @@ export function step(r: Rig, h = H): void {
   buildIslands(r.s, scratchA, scratchB, r.contacts.count, noJoints, noJoints, 0, r.islands)
 
   warmStartContacts(r.s, r.contacts)
+  // ADR-013 §4: solve with the bias, relax without it, then apply restitution once.
   for (let i = 0; i < SOLVER.velocityIterations; i++) {
     solveContactVelocities(r.s, r.contacts, h, true)
   }
+  for (let i = 0; i < SOLVER.relaxIterations; i++) {
+    solveContactVelocities(r.s, r.contacts, h, false)
+  }
+  applyRestitution(r.s, r.contacts)
   integratePositions(r.s, h)
   r.overlap = 0
   for (let i = 0; i < SOLVER.positionIterations; i++) {

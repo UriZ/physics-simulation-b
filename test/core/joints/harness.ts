@@ -15,6 +15,7 @@ import { createJointStore, pushJoint, worldAnchorA, worldAnchorB } from '../../.
 import {
   prepareJoints, solveJointPositions, solveJointVelocities, warmStartJoints,
 } from '../../../src/core/joints/solve'
+import { SOLVER } from '../../../src/core/solver/tuning'
 
 export const H = 1 / 60
 export const GRAVITY: Vec2 = { x: 0, y: -9.81 }
@@ -22,8 +23,8 @@ export const NO_GRAVITY: Vec2 = { x: 0, y: 0 }
 export const VELOCITY_ITERATIONS = 8
 export const POSITION_ITERATIONS = 3
 
-/** `SOLVER.linearSlop`. Restated because `src/core/solver/tuning.ts` does not exist yet. */
-export const LINEAR_SLOP = 0.005
+/** The one solver slop (ADR-002), re-exported for the joint tests that assert against it. */
+export const LINEAR_SLOP = SOLVER.linearSlop
 
 export interface Rig {
   s: BodyStore

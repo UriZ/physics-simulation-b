@@ -11,6 +11,13 @@
  * tests bound the measurement by the **analytic integrator prediction** rather than by a number
  * chosen to make them pass — and they bound it from *below* too, so a solver that quietly stops
  * bouncing fails just as loudly as one that gains energy. See the T009 handoff.
+ *
+ * ADR-013 §4's relax pass (T016) does not change that bound and was never going to: restitution
+ * is now applied once, after `SOLVER.relaxIterations` unbiased sweeps, from the same approach
+ * speed sampled at the same point in the sub-step. What it changes is the *near-threshold*
+ * behaviour, where the bounce is small enough for the per-bounce gain to matter — the
+ * restitution above which a dropped box never comes to rest moves from 0.70 to 0.78, and the
+ * `e = 1` apex after 60 s from 1.566 m to 0.344 m.
  */
 import { describe, expect, it } from 'vitest'
 import { body, ground, rig, step, steps, H, NO_GRAVITY } from './harness'
@@ -53,7 +60,8 @@ describe('a restitution-1 ball over 20 bounces', () => {
       // Upper bound: the solver may not add anything on top of the integrator's own gain.
       expect(apexes[k], `apex ${k + 1}`).toBeLessThanOrEqual(predicted)
       // Lower bound: within 3% of it, so restitution cannot be silently absent or halved.
-      // Measured at bounce 20: 5.8613 m against a prediction of 5.8795 m (-0.31%).
+      // Measured at bounce 20: 5.8585 m against a prediction of 5.8795 m (-0.36%); worst of the
+      // twenty is -0.39%.
       expect(apexes[k], `apex ${k + 1}`).toBeGreaterThan(rest + (predicted - rest) * 0.97)
     }
     expect(apexes[19]).toBeGreaterThan(apexes[0])          // it is really still bouncing
@@ -96,7 +104,7 @@ describe('a restitution-1 ball over 20 bounces', () => {
     })
     steps(r, 600)
     // The approach speed of the last bounce falls under `restitutionThreshold`, restitution is
-    // dropped, and the box stops dead instead of micro-bouncing forever. Measured: 12 bounces,
+    // dropped, and the box stops dead instead of micro-bouncing forever. Measured: 10 bounces,
     // then `vy` is exactly 0 and stays there.
     expect(0.5 - r.s.cy[i]).toBeLessThanOrEqual(SOLVER.linearSlop + 1e-12)
     expect(r.s.cy[i]).toBeLessThanOrEqual(0.5)
@@ -104,12 +112,11 @@ describe('a restitution-1 ball over 20 bounces', () => {
   })
 
   it('keeps a high-restitution bounce bounded, even where it does not stop', () => {
-    // Above roughly `e = 0.75` the per-bounce integrator gain (see the file header) exceeds the
+    // Above `e = 0.78` the per-bounce integrator gain (see the file header) exceeds the
     // restitution loss near the threshold height, and the box settles into a limit cycle
-    // instead of stopping: measured 650 bounces in 60 s with an apex of 0.078 m falling to
-    // 0.028 m, against 12 bounces and an exact stop at `e = 0.7`. That is a tuning finding for
-    // `solver-surgeon` (T009 handoff), not a licence for the amplitude to grow — which is what
-    // this asserts.
+    // instead of stopping: at `e = 0.9` the apex holds at 0.124 m over 60 s, against an exact
+    // stop at `e = 0.78` and below. The limit cycle is the integrator's residual and is not a
+    // licence for the amplitude to *grow* — which is what this asserts.
     const r = rig()
     ground(r)
     const i = body(r, {
@@ -123,7 +130,7 @@ describe('a restitution-1 ball over 20 bounces', () => {
       if (prevVy > 0 && r.s.vy[i] <= 0) maxApex = Math.max(maxApex, r.s.cy[i] - 0.5)
       prevVy = r.s.vy[i]
     }
-    expect(maxApex).toBeLessThan(0.25)      // measured 0.169 from a 0.1 m drop
+    expect(maxApex).toBeLessThan(0.2)       // measured 0.124 from a 0.1 m drop (0.169 before)
     expect(r.s.cy[i]).toBeLessThan(1)
   })
 })

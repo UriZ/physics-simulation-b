@@ -227,6 +227,42 @@
         "test/core/rules/store.test.ts": "f1ef6d5914de6731"
       }
     },
+    "T012": {
+      "attempt": "1",
+      "note": "orchestrator-verified api PASS; gatekeeper pending",
+      "globs": [
+        "src/core/types.ts",
+        "src/core/index.ts",
+        "src/core/world/**",
+        "src/core/events/**",
+        "test/core/world/**"
+      ],
+      "files": {
+        "src/core/events/bus.ts": "bbd5f6d59f1eeae4",
+        "src/core/index.ts": "5607395a920a4a1a",
+        "src/core/types.ts": "a0eb653d35467c09",
+        "src/core/world/mutate.ts": "6fa2ec5d42745855",
+        "src/core/world/pipeline.ts": "7443818fa9da23d5",
+        "src/core/world/rule-context.ts": "25460e517176d792",
+        "src/core/world/scene-types.ts": "b4a914d26fc8a9df",
+        "src/core/world/scene.ts": "94ca0688cb423b08",
+        "src/core/world/serialize.ts": "ba7d98192ec572b7",
+        "src/core/world/state.ts": "115e2149558561da",
+        "src/core/world/tuning.ts": "ee8fe4949b0f8bc5",
+        "src/core/world/validate.ts": "2c469376290fec15",
+        "src/core/world/world.ts": "55e297f98d37ab50",
+        "test/core/world/bus.test.ts": "13c7c38b9f6202cb",
+        "test/core/world/events.test.ts": "72bff3d9e32afdc1",
+        "test/core/world/handles.test.ts": "274bdf08619afe28",
+        "test/core/world/harness.ts": "a582fc7ded7a250f",
+        "test/core/world/pipeline.test.ts": "cc55094faab9cce8",
+        "test/core/world/sensors.test.ts": "abbb7cea96619194",
+        "test/core/world/serialize.test.ts": "4a51ac193c7afdd5",
+        "test/core/world/sleep.test.ts": "8abce2a43621269a",
+        "test/core/world/step.test.ts": "9d412a4b289447dc",
+        "test/core/world/validate.test.ts": "6582c320e7d694c7"
+      }
+    },
     "T016": {
       "attempt": "1",
       "note": "post-T016 PASS",

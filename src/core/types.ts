@@ -16,6 +16,8 @@
  * to this file.
  */
 
+import type { Scene } from './world/scene-types'
+
 export interface Vec2 { x: number; y: number }
 
 export type ShapeDesc =
@@ -124,3 +126,25 @@ export interface WorldStats {
 export interface Material { density?: number; restitution?: number; friction?: number }
 
 export type MaterialTable = Record<string, Material>
+
+/**
+ * §2's `World`, appended by the world task rather than written with the rest of this file: it is
+ * the one §2 type that cannot be declared without `Scene`, and `Scene` lives at the sink of the
+ * dependency DAG (`factory/contracts/world.md`, orchestrator amendment). The import above is a
+ * type-only import of a type-only module, so it adds no runtime edge and no cycle.
+ */
+export interface World {
+  addBody(desc: BodyDesc): string
+  removeBody(id: string): void
+  getBody(id: string): BodyState | undefined
+  bodies(): BodyState[]                       // stable, deterministic order
+  addField(desc: FieldDesc): string
+  addJoint(desc: JointDesc): string
+  addRule(desc: RuleDesc): string
+  remove(handleId: string): void              // field, joint or rule
+  step(dt?: number): void                     // dt omitted => fixedTimeStep
+  on(event: EventName, cb: (e: SimEvent) => void): () => void   // returns an unsubscribe fn
+  score(): number
+  serialize(): Scene
+  stats(): WorldStats
+}

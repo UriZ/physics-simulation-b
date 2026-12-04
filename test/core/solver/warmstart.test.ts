@@ -139,7 +139,8 @@ describe('warm starting improves convergence', () => {
   it('leaves a five-box stack an order of magnitude less overlapped than a cold start', () => {
     const warm = overlapAfter(true, 120)
     const cold = overlapAfter(false, 120)
-    // Measured: 0.00132 m warm against 0.06861 m cold — a factor of 52. The assertion is
+    // Measured: 0.000273 m warm against 0.01488 m cold — a factor of 55 (0.00132 / 0.06861 and
+    // a factor of 52 before T016's retune, which improves both sides). The assertion is
     // deliberately a factor of 10 rather than the measured one, so it survives retuning but
     // still cannot pass if warm starting is a no-op (which would make the two identical).
     expect(cold).toBeGreaterThan(warm * 10)

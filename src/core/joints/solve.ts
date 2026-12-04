@@ -20,17 +20,16 @@
  *    exactly what is being changed.
  */
 import type { BodyStore } from '../bodies/store'
+import { SOLVER } from '../solver/tuning'
 import type { JointStore } from './store'
 import { JointFlag, JointKind } from './store'
 
-/**
- * Local until `src/core/solver/tuning.ts` exists — `SOLVER` is owned by `solver-surgeon`
- * (ADR-002) and `src/core/solver/**` is outside this task's boundary. These are the same two
- * numbers as `SOLVER.maxLinearCorrection` and Box2D's angular equivalent; see the T005 handoff
- * `## Requests` for the fold-in.
- */
-const MAX_LINEAR_CORRECTION = 0.2            // metres per position iteration
-const MAX_ANGULAR_CORRECTION = (8 / 180) * Math.PI   // radians per position iteration
+// The position-pass correction limits. These used to be two local copies, because
+// `src/core/solver/tuning.ts` did not exist when this module was written (T005 handoff
+// `## Requests`); they now read the one owner of every solver number (ADR-002), so retuning one
+// side cannot leave the other behind.
+const MAX_LINEAR_CORRECTION = SOLVER.maxLinearCorrection     // metres per position iteration
+const MAX_ANGULAR_CORRECTION = SOLVER.maxAngularCorrection   // radians per position iteration
 
 /** Below this the axis is not normalised at all: the stored axis is reused (no `0/0`). */
 const MIN_AXIS_LENGTH = 1e-9

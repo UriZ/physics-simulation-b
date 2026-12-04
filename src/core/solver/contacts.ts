@@ -13,7 +13,9 @@
  *    impulse of this sub-step exists, and baked into `bias`; the iteration loop never re-reads it.
  *  - **Friction solved against the post-restitution normal impulse.** The cone is
  *    `|jt| <= friction * jn` against the *accumulated* `jn`, so static and dynamic friction are
- *    one mechanism and the cone cannot be widened by a single large iteration.
+ *    one mechanism and the cone cannot be widened by a single large iteration. The normal pass
+ *    runs *before* friction in each sweep (ADR-013 §2), which is what makes the bound exact
+ *    rather than approximate, and restitution is applied after the sweeps finish.
  *  - **Positional correction without removing the corresponding velocity**, the classic jitter
  *    source. The position pass is a displacement, not an impulse, so there is no velocity to
  *    remove — it adds no momentum by construction.
@@ -256,15 +258,25 @@ export function warmStartContacts(s: BodyStore, c: ContactArray): void {
 
 /**
  * One Gauss-Seidel sweep over every constraint, in `ContactArray` index order, points `0..count`.
- * Friction runs first, against the accumulated `jn` as it currently stands, then the normal
- * impulse. Each point is solved on its own — there is no 2x2 block solve (ADR-002 leaves that as
- * a later optimisation).
+ * The **normal** impulse runs first, then friction clamped against it. Each point is solved on
+ * its own — there is no 2x2 block solve (ADR-002 leaves that as a later optimisation).
  *
- * `useBias` false drops the restitution and speculative targets, which is the relax pass
- * `solver-surgeon` has as a hook if the stack needs one. The default pipeline passes `true`.
+ * The order is normal-then-friction per ADR-013 §2, and it is the order that makes the §4 MUST
+ * cone invariant *exact* rather than approximate: `jn` is final for this sweep when `jt` is
+ * clamped against it, so the stored pair cannot sit outside the final cone. Under the contract's
+ * original friction-first order it could, because the normal pass lowered `jn` after `jt` had
+ * been clamped — measured worst case 2.7e-2 relative / 4.2e-4 N·s absolute over sliding,
+ * bouncing, spinning, stacked and slope scenarios, against exactly **0** after the swap.
+ * Box2D 2.4 and 3.x both solve in this order.
  *
- * `h` is read only on the first call of a sub-step, to compute the per-point bias; callers that
- * run several iterations pass the same `h` every time and the bias is computed once.
+ * `useBias` false drops the restitution target and is the relax pass (`SOLVER.relaxIterations`,
+ * ADR-013 §4): it runs after the biased sweeps and before `applyRestitution`, so the bounce
+ * impulse is applied once at the end rather than re-converged every sweep. The speculative
+ * limit is **not** gated by `useBias` — it is a statement about geometry, and dropping it would
+ * stop a fast body short of the surface it has not reached yet (the same reasoning as Box2D 3.x,
+ * where only the soft positional bias is gated).
+ *
+ * `h` is read only for the speculative limit; the restitution target was fixed at prepare time.
  */
 export function solveContactVelocities(s: BodyStore, c: ContactArray, h: number,
                                        useBias: boolean): void {
@@ -276,7 +288,25 @@ export function solveContactVelocities(s: BodyStore, c: ContactArray, h: number,
     const tx = -ny, ty = nx
     const friction = k.friction
 
-    // --- friction, inside the cone around the accumulated normal impulse ------------------
+    // --- normal, clamped to a push ---------------------------------------------------------
+    for (let p = 0; p < k.count; p++) {
+      const cp = k.points[p]
+      if (cp.normalMass === 0) continue
+      const vn = relativeNormalVelocity(s, a, b, cp, nx, ny)
+      // `cp.bias` is the restitution target, fixed at prepare time, and dropped by the relax
+      // pass. The speculative limit is a function of geometry alone, so it is re-derived here
+      // every iteration rather than cached — that keeps this function a pure function of its
+      // arguments, which the restitution target could not be — and it survives the relax pass.
+      let target = useBias ? cp.bias : 0
+      if (target === 0 && cp.sep > 0) target = -cp.sep * invH
+      const old = cp.jn
+      const next = Math.max(old - cp.normalMass * (vn - target), 0)
+      cp.jn = next === 0 ? 0 : next
+      const d = cp.jn - old
+      applyPointImpulse(s, a, b, d * nx, d * ny, cp)
+    }
+
+    // --- friction, inside the cone around the normal impulse this sweep just finished ------
     for (let p = 0; p < k.count; p++) {
       const cp = k.points[p]
       if (cp.tangentMass === 0) continue
@@ -295,23 +325,41 @@ export function solveContactVelocities(s: BodyStore, c: ContactArray, h: number,
       const d = cp.jt - old
       applyPointImpulse(s, a, b, d * tx, d * ty, cp)
     }
+  }
+}
 
-    // --- normal, clamped to a push ---------------------------------------------------------
+/**
+ * The third stage of ADR-013 §4's solve → relax → restitution scheme: applies the restitution
+ * target once, after the relax sweeps have driven the approach speed out of the contact, so the
+ * bounce is built from the approach speed sampled at prepare time and from nothing else.
+ *
+ * `jn` is only ever raised here. Restitution adds a push; it never removes one the non-penetration
+ * solve established, and keeping the correction one-sided is also what preserves the cone
+ * invariant — `|jt| <= friction * jn` was clamped against a `jn` this stage can only increase.
+ *
+ * Measured against applying restitution inside every velocity sweep (a 1x1 box dropped 0.1 m,
+ * 60 s): the restitution above which the box never comes to rest moves from 0.70 to **0.78**, and
+ * the `e = 1` apex after 60 s from 1.566 m to 0.344 m. It does not reach `e = 1`; the residual
+ * there is the integrator's (`integrateVelocities` runs before the approach speed is sampled, so
+ * an `e = 1` bounce returns `v + g*h`) and is bounded in closed form by
+ * `test/core/solver/restitution.test.ts`.
+ */
+export function applyRestitution(s: BodyStore, c: ContactArray): void {
+  for (let i = 0; i < c.count; i++) {
+    const k = c.items[i]
+    const a = k.a, b = k.b
+    const nx = k.nx, ny = k.ny
     for (let p = 0; p < k.count; p++) {
       const cp = k.points[p]
-      if (cp.normalMass === 0) continue
+      // `bias === 0` is a contact the threshold dropped, `jn === 0` one that never pushed: a
+      // bounce off a contact that carried no load is the micro-bounce the threshold exists to
+      // remove.
+      if (cp.normalMass === 0 || cp.bias === 0 || cp.jn === 0) continue
       const vn = relativeNormalVelocity(s, a, b, cp, nx, ny)
-      // `cp.bias` is the restitution target, fixed at prepare time. The speculative limit is a
-      // function of geometry alone, so it is re-derived here every iteration rather than cached
-      // — that keeps this function a pure function of its arguments, which the restitution
-      // target could not be.
-      let target = cp.bias
-      if (target === 0 && cp.sep > 0) target = -cp.sep * invH
-      if (!useBias) target = 0
-      const old = cp.jn
-      const next = Math.max(old - cp.normalMass * (vn - target), 0)
-      cp.jn = next === 0 ? 0 : next
-      const d = cp.jn - old
+      const next = cp.jn - cp.normalMass * (vn - cp.bias)
+      if (next <= cp.jn) continue
+      const d = next - cp.jn
+      cp.jn = next
       applyPointImpulse(s, a, b, d * nx, d * ny, cp)
     }
   }

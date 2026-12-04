@@ -1,31 +1,25 @@
 /**
- * `src/core/solver/tuning.ts` is the only place a solver constant may live (ADR-002), and two
- * numbers in it are duplicated elsewhere in the tree because this file did not exist when those
- * modules were written. These tests are the mechanism that keeps the duplicates honest: they
- * read the other files and compare, so a drift is a red test rather than a mystery.
+ * `src/core/solver/tuning.ts` is the only place a solver constant may live (ADR-002). Three
+ * numbers used to be duplicated elsewhere in the tree, because this file did not exist when
+ * those modules were written; T016 folded all three in. These tests now pin the *structure* that
+ * makes the fold-in real — the other two files must import `SOLVER` and must not restate a
+ * literal — rather than comparing two copies, because there is no longer a second copy to
+ * compare against.
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SOLVER } from '../../../src/core/solver/tuning'
 import { COLLIDE } from '../../../src/core/collide/tuning'
+import { LINEAR_SLOP } from '../joints/harness'
 
 const ROOT = new URL('../../../', import.meta.url).pathname
 const read = (p: string): string => readFileSync(ROOT + p, 'utf8')
-
-/** The first numeric literal on the line that defines `name`. */
-function literal(src: string, name: string): number {
-  const m = new RegExp(`${name}[^\\n]*?=\\s*([^\\n]+)`).exec(src)
-  if (!m) throw new Error(`no definition of ${name}`)
-  const n = /\(?\s*(-?\d+(?:\.\d+)?)/.exec(m[1])
-  if (!n) throw new Error(`no numeric literal on "${m[0]}"`)
-  return Number(n[1])
-}
 
 describe('SOLVER', () => {
   it('exports exactly the contract surface, with no extra tunable hiding elsewhere', () => {
     expect(Object.keys(SOLVER).sort()).toEqual([
       'baumgarte', 'linearSlop', 'maxAngularCorrection', 'maxLinearCorrection',
-      'positionIterations', 'restitutionThreshold', 'velocityIterations',
+      'positionIterations', 'relaxIterations', 'restitutionThreshold', 'velocityIterations',
     ])
     for (const [k, v] of Object.entries(SOLVER)) {
       expect(Number.isFinite(v), `${k} = ${v}`).toBe(true)
@@ -33,8 +27,12 @@ describe('SOLVER', () => {
     }
   })
 
-  it('agrees with the contract starting values', () => {
-    expect(SOLVER.velocityIterations).toBe(8)
+  it('agrees with the tuned values T016 chose, and the contract values it left alone', () => {
+    // Retuned by T016 against the ten-box stack and the §5 frame budget; the reasoning and the
+    // measurement tables are in the comments on each field. Pinned exhaustively on purpose: a
+    // change to any of them is a tuning decision and must come with a before/after measurement.
+    expect(SOLVER.velocityIterations).toBe(24)
+    expect(SOLVER.relaxIterations).toBe(4)
     expect(SOLVER.positionIterations).toBe(3)
     expect(SOLVER.baumgarte).toBe(0.2)
     expect(SOLVER.maxLinearCorrection).toBe(0.2)
@@ -52,17 +50,26 @@ describe('SOLVER', () => {
     expect(/linearSlop:\s*0?\.\d/.test(src), 'tuning.ts restates linearSlop as a literal').toBe(false)
   })
 
-  it('matches the correction limits still duplicated in src/core/joints/solve.ts', () => {
-    // T005 could not import this file (it did not exist) and left two local copies. Until they
-    // are folded in, this test is what stops them drifting; if it fails, fold the joint locals
-    // into SOLVER rather than editing the numbers to match.
+  it('owns the correction limits the joint position pass uses', () => {
+    // T005 could not import this file (it did not exist) and left two local copies with the
+    // same values. T016 folded them in, so what there is to assert is that the fold-in holds:
+    // the joint module reads SOLVER and restates no literal of its own.
     const src = read('src/core/joints/solve.ts')
-    expect(literal(src, 'MAX_LINEAR_CORRECTION')).toBe(SOLVER.maxLinearCorrection)
-    expect(literal(src, 'MAX_ANGULAR_CORRECTION')).toBe(8)
+    expect(src).toMatch(/import\s*\{\s*SOLVER\s*\}\s*from\s*'\.\.\/solver\/tuning'/)
+    expect(src).toMatch(/MAX_LINEAR_CORRECTION\s*=\s*SOLVER\.maxLinearCorrection/)
+    expect(src).toMatch(/MAX_ANGULAR_CORRECTION\s*=\s*SOLVER\.maxAngularCorrection/)
     expect(SOLVER.maxAngularCorrection).toBeCloseTo((8 / 180) * Math.PI, 15)
+    // And that the joint tests' own slop is this one, not a third copy.
+    const h = read('test/core/joints/harness.ts')
+    expect(h).toMatch(/LINEAR_SLOP\s*=\s*SOLVER\.linearSlop/)
+    expect(LINEAR_SLOP).toBe(SOLVER.linearSlop)
   })
 
-  it('matches the slop still duplicated in test/core/joints/harness.ts', () => {
-    expect(literal(read('test/core/joints/harness.ts'), 'LINEAR_SLOP')).toBe(SOLVER.linearSlop)
+  it('leaves no solver literal behind in either folded-in file', () => {
+    // The failure this guards is a later retune of one side only: a literal reappearing here is
+    // how the two silently drift apart again.
+    expect(/MAX_LINEAR_CORRECTION\s*=\s*[\d.]/.test(read('src/core/joints/solve.ts'))).toBe(false)
+    expect(/MAX_ANGULAR_CORRECTION\s*=\s*\(?[\d.]/.test(read('src/core/joints/solve.ts'))).toBe(false)
+    expect(/LINEAR_SLOP\s*=\s*0?\.\d/.test(read('test/core/joints/harness.ts'))).toBe(false)
   })
 })

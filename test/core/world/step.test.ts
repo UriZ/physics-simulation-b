@@ -1,0 +1,155 @@
+/**
+ * `step(dt)`, the accumulator and `stats()` — ADR-003 and ADR-012.
+ *
+ * The simulation never sees a variable `dt`: an explicit `dt` is accumulated and spent in whole
+ * fixed sub-steps, capped at `WORLD.maxSubSteps`, with the excess dropped and reported. The
+ * no-argument form runs exactly one sub-step and does not touch the accumulator, which is what
+ * makes "the same scene plus the same number of `step()` calls" bit-identical (§1.4).
+ */
+import { describe, expect, it } from 'vitest'
+import { WORLD } from '../../../src/core/world/tuning'
+import { circle, world } from './harness'
+
+const H = WORLD.fixedTimeStep
+const accumulatorOf = (w: ReturnType<typeof world>): number => w.serialize().state!.accumulator
+
+describe('WorldOptions defaults', () => {
+  it('are gravity {0, -9.81}, fixedTimeStep 1/60 and seed 0', () => {
+    const s = world().serialize()
+    expect(s.world).toEqual({ gravity: { x: 0, y: -9.81 }, fixedTimeStep: 1 / 60, seed: 0 })
+  })
+
+  it('accepts overrides and ignores unusable ones', () => {
+    const w = world({ gravity: { x: 1, y: -1 }, fixedTimeStep: 1 / 120, seed: 42 })
+    expect(w.serialize().world).toEqual({ gravity: { x: 1, y: -1 }, fixedTimeStep: 1 / 120, seed: 42 })
+
+    // A non-finite or non-positive timestep would make every sub-step a no-op or a NaN factory.
+    const bad = world({ gravity: { x: NaN, y: NaN }, fixedTimeStep: 0, seed: NaN })
+    expect(bad.serialize().world).toEqual({ gravity: { x: 0, y: -9.81 }, fixedTimeStep: 1 / 60, seed: 0 })
+  })
+})
+
+describe('step()', () => {
+  it('runs exactly one sub-step and leaves the accumulator alone', () => {
+    const w = world()
+    w.step()
+    w.step()
+    w.step()
+    expect(w.stats().steps).toBe(3)
+    expect(accumulatorOf(w)).toBe(0)
+  })
+
+  it('counts sub-steps, not calls', () => {
+    const w = world()
+    w.step(H * 2)
+    expect(w.stats().steps).toBe(2)
+  })
+})
+
+describe('step(dt)', () => {
+  it('spends whole sub-steps and keeps the remainder in the accumulator', () => {
+    const w = world()
+    w.step(H * 2.5)
+    expect(w.stats().steps).toBe(2)
+    expect(accumulatorOf(w)).toBeCloseTo(H * 0.5, 15)
+  })
+
+  it('accumulates across calls: three thirds of a sub-step make one sub-step', () => {
+    const w = world()
+    w.step(H / 3)
+    expect(w.stats().steps).toBe(0)
+    w.step(H / 3)
+    expect(w.stats().steps).toBe(0)
+    w.step(H / 3)
+    expect(w.stats().steps).toBe(1)
+    expect(accumulatorOf(w)).toBeLessThan(H)
+  })
+
+  it('caps at maxSubSteps, drops the excess and records how much', () => {
+    const w = world()
+    w.step(1)                                     // 60 sub-steps' worth at h = 1/60
+    expect(w.stats().steps).toBe(WORLD.maxSubSteps)
+    // The remainder is taken against what was *wanted*, so the excess is gone rather than owed:
+    // a stalled tab must not produce a catch-up spike on the frame after it.
+    const left = accumulatorOf(w)
+    expect(left).toBeGreaterThanOrEqual(0)
+    expect(left).toBeLessThan(H)
+    const dropped = w.diagnostics().filter(d => d.includes('dropped'))
+    expect(dropped.length).toBe(1)
+    expect(dropped[0]).toContain(`cap ${WORLD.maxSubSteps}`)
+
+    // And the next frame starts from the remainder, not from a backlog.
+    w.step(H)
+    expect(w.stats().steps).toBe(WORLD.maxSubSteps + 1)
+  })
+
+  it('runs zero sub-steps for a non-positive or non-finite dt, and keeps the accumulator', () => {
+    const w = world()
+    w.step(H * 0.5)
+    const before = accumulatorOf(w)
+    for (const dt of [0, -1, NaN, Infinity, -Infinity]) w.step(dt)
+    expect(w.stats().steps).toBe(0)
+    expect(accumulatorOf(w)).toBe(before)
+    expect(w.diagnostics()).toEqual([])
+  })
+
+  it('advances the simulation by the same amount as the equivalent step() calls', () => {
+    const a = world()
+    const b = world()
+    a.addBody(circle('ball', 0, 10, 0.25))
+    b.addBody(circle('ball', 0, 10, 0.25))
+    for (let i = 0; i < 6; i++) a.step()
+    b.step(H * 6)
+    const pa = a.getBody('ball')!, pb = b.getBody('ball')!
+    expect(Object.is(pa.position.y, pb.position.y)).toBe(true)
+    expect(Object.is(pa.velocity.y, pb.velocity.y)).toBe(true)
+  })
+})
+
+describe('stats()', () => {
+  it('reports body and contact counts, sub-steps and a step time', () => {
+    const w = world()
+    w.addBody(circle('a', 0, 1, 0.5))
+    w.addBody(circle('b', 0, 0, 0.5))
+    w.step()
+    const s = w.stats()
+    expect(s.bodyCount).toBe(2)
+    expect(s.contactCount).toBe(1)
+    expect(s.steps).toBe(1)
+    // ADR-012: the core never reads a clock, so with none injected this is exactly 0 — the
+    // correct documented value, not a stub.
+    expect(s.stepTimeMs).toBe(0)
+  })
+
+  it('uses the injected clock when one is given', () => {
+    let now = 0
+    const w = world({ clock: () => { now += 4; return now } })
+    w.step()
+    expect(w.stats().stepTimeMs).toBe(4)
+  })
+})
+
+describe('re-entrancy', () => {
+  it('ignores a step() called from inside an event callback, and says so', () => {
+    const w = world()
+    w.on('bodyAdded', () => { w.step() })
+    w.addBody(circle('ball', 0, 5, 0.25))
+    w.step()
+    // The outer step ran; the inner one was refused rather than interleaving two sub-steps over
+    // one body store.
+    expect(w.stats().steps).toBe(1)
+    expect(w.diagnostics()).toEqual(['step() called from inside an event callback; ignored'])
+  })
+
+  it('lets a callback mutate the world, taking effect from the next sub-step', () => {
+    const w = world({ gravity: { x: 0, y: 0 } })
+    const off = w.on('bodyAdded', (e) => {
+      if (e.a === 'first') w.addBody(circle('second', 3, 0, 0.25))
+    })
+    w.addBody(circle('first', 0, 0, 0.25))
+    w.step()
+    expect(w.bodies().map(b => b.id)).toEqual(['first', 'second'])
+    off()
+    expect(w.diagnostics()).toEqual([])
+  })
+})

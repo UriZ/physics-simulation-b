@@ -274,3 +274,40 @@ verified — reproduce it before you build on it.
   assumption rather than burying it, but the assumption was one shell command from being a fact.
   **Before flagging something as unknowable, check whether it is cheaply knowable.** Partly my
   omission too — my brief named the §5 budget without saying the host was the target machine.
+
+## From the world pipeline (T012, `physics-dev`) — read these before writing scenes or oracles
+
+- **A gap between 0.02 m and 0.04 m never reaches the narrowphase at all** for bodies with no
+  relative velocity. `BROAD.margin` fattens AABBs by 0.01 m each side, so beyond `2 * margin` no
+  pair is emitted and no manifold exists — even though `COLLIDE.speculativeMargin` is 0.04 m.
+  Measured exactly on the boundary: a circle resting 0.02 m above a box gives
+  `minY 0.010000000000000018 > maxY 0.01`, dropped by 1.8e-17.
+  **For scene and oracle authors:** a test expecting a speculative manifold must use a gap under
+  **0.02 m**, or give the bodies closing velocity — the sweep term `v*h` is what covers the band in
+  the case anti-tunnelling actually cares about. A test written at exactly 0.02 m is a coin flip
+  on float rounding.
+- **`restitution` combines as `max(ea, eb)`, so a "dead" floor needs `restitution: 0` on the floor
+  too.** A ball dropped 0.1 m onto a default-0.2 floor bounces clear and fires a second
+  `contactBegin` four sub-steps later. Two of T012's own event tests were wrong this way before it
+  set restitution on both bodies. **Anyone authoring a no-bounce scene must set it on the ground**,
+  not just on the falling body.
+- **Falling asleep must not end a contact.** A sleeping pile produces no constraints at all, so a
+  naive contact diff fires `contactEnd` for every contact in the pile the moment it settles and
+  `contactBegin` again when it wakes — `07-domino-rules` would re-score every time a pile is
+  nudged. T012 fixed it in two halves (carry forward a pair whose bodies are both frozen; make
+  every wake transitive over the recorded touching set). If you see spurious contact events around
+  sleep transitions, this is the machinery involved.
+- **A rejected `addBody`/`addJoint` still consumes its counter value**, deliberately: `b3` can be
+  missing from a world whose next generated id is `b4`. The counters are a pure function of the
+  *call sequence*, not of which calls succeeded, so two identical sequences produce identical ids
+  whatever the input validity. Do not assert that generated ids are contiguous.
+- **Handle ids are unique across fields, joints and rules** even though the counters are separate —
+  `remove(handleId)` resolves by string against the three tables in order, and a supplied id that
+  collides with any of them gets `#2` appended.
+- **`loadScene` applies body runtime state *after* the joints**, because `addJoint` wakes both ends
+  by design (D007) and restoring a sleeping jointed body first would wake it as a side effect of
+  loading. Consequence: the `localA`/`localB` scene extensions are load-bearing, not decorative —
+  `pushJoint` derives local anchors from the descs' pose and those fields overwrite them.
+- **`wake()` is O(touching) per call.** Waking one body of a 300-body pile is a few hundred
+  thousand comparisons, once. Fine at the rate wakes happen; never call it in a loop over all
+  bodies.
