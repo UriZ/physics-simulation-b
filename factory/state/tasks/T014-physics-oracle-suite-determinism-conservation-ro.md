@@ -43,9 +43,21 @@ Required properties:
 - **Serialise round-trip (§3)** — `loadScene(w.serialize())` bit-identical at t0 **and** after 300
   further steps. Velocities, sleep state and score explicitly. This is the requirement most likely
   to be subtly broken.
-- **Conservation** — free fall against the closed form; energy in a restitution-1.0 bounce must not
-  grow over 20 bounces; momentum conserved in a two-body collision with no gravity or friction;
-  angular momentum about the contact point for a rolling disc.
+- **Conservation** — free fall against the closed form; momentum conserved in a two-body collision
+  with no gravity or friction; angular momentum about the contact point for a rolling disc.
+- **Restitution energy — read `factory/decisions/ADR-013` before writing this one.** An earlier
+  version of this brief asked that "energy in a restitution-1.0 bounce must not grow". That is
+  **unachievable** under semi-implicit Euler and asking for it would have produced either a false
+  failure or a quietly loosened tolerance. T009 measured apex growth 3.1145 → 5.8613 m over 20
+  bounces at `e = 1` and proved it is the *integrator's* gain, not the solver's: gravity is
+  integrated before the restitution reference is captured, so an `e = 1` bounce returns `v + g*h`,
+  gaining `v*g*h + (g*h)²/2` of specific energy per bounce. Measured apex 20 came in 0.31% *below*
+  that closed form at every bounce.
+  So assert the two properties that are both true and strong: **(a)** energy growth is bounded by
+  the closed-form per-bounce recurrence **from both sides** — strictly stronger than "must not
+  grow", since it also catches a solver that loses energy — and **(b)** `e <= 0.7` comes to rest
+  with velocity exactly `0`. T009 measured the settle/limit-cycle crossover between `e = 0.70` and
+  `e = 0.75`; if `solver-surgeon`'s relax pass (T016) moves it, update the bound and say so.
 - **No sinking, no jitter (§4)** — a resting box's penetration stays under the declared slop and
   its per-step position delta falls below a hard bound. Assert the bound, not "looks stable".
 - **Rolling, not sliding (§4)** — a disc on a slope above `atan(μ)` rolls (compare `ω·r` against

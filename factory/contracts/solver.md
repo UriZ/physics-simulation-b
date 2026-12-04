@@ -104,6 +104,26 @@ export const SOLVER = {
   boxes with `restitution 0.2` from buzzing forever. Changing the threshold is a tuning decision
   and belongs in a `solver-surgeon` handoff with a before/after number.
 
+### Orchestrator amendment, 2026-12-04 — ADR-013
+
+Three corrections, all from T009's measurements. See
+`factory/decisions/ADR-013-solver-order-and-restitution-energy.md` for the reasoning.
+
+1. **`bias` is the minimum admissible normal velocity.** The original Conventions block gave
+   `bias = -e * vRelNormal` for restitution and `bias = sep / h` for speculation, which cannot both
+   be literal with one field and one solve expression. Restitution is as written; speculation is
+   **`-sep / h`** — the stated magnitude, negated. ADR-010 is unaffected: it fixes the magnitude.
+2. **Constraint order is normal first, then friction** (was friction first). Friction-first makes
+   `|jt| <= friction * jn` only approximately true, because the normal pass that follows lowers
+   `jn` after `jt` was clamped — measured at 7.9e-5 relative worst case. Normal-then-friction makes
+   the §4 MUST cone invariant exact, and matches Box2D 2.4/3.x.
+3. **Joints are solved before contacts, per island** — `world.md` step 9 is the pipeline authority
+   and this contract disagreed with it. Related, and accepted: `solveContactVelocities` needs **no**
+   island range. Islands share no dynamic body, and a static body shared across islands cannot
+   carry coupling because every write to it is multiplied by a zero inverse mass, so all-joints-
+   then-all-contacts in ascending index order is bit-identical to a per-island loop. Do not "fix"
+   the missing range.
+
 ## Ownership
 
 - `src/core/solver/**`
