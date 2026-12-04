@@ -91,6 +91,15 @@ button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: 0.4; cursor: default; }
 button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #06121c; font-weight: 600; }
 
+/*
+ * `.dim` is the §7.2-safe stand-in for `:disabled` (D035). No §7.2 control may ever be
+ * `disabled`, because a harness that waits for an element to become enabled hangs on one rather
+ * than failing — and Playwright treats `aria-disabled="true"` identically, which is why this is
+ * a bare class and carries no ARIA state. It removes the affordance and nothing else: the
+ * control is still focusable, still clickable, and still does the sensible thing.
+ */
+.dim { opacity: 0.45; }
+
 .select, .num, input[type="text"] {
   font: inherit;
   color: var(--text);

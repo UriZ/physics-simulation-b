@@ -105,6 +105,31 @@ export function setOptions(node: HTMLSelectElement,
 }
 
 /**
+ * Greys a control out while leaving it **fully operable** — the §7.2 rule (D035).
+ *
+ * §7 exists so a script that knows nothing about the UI can drive it, and §7.2 names the twenty
+ * controls that script will click. `disabled` defeats that in the worst available way: a harness
+ * that *waits* for an element to become enabled — Playwright's `locator.click()` does — hangs
+ * rather than failing, so a cosmetic choice costs the whole evaluation rather than one
+ * assertion. None of the twenty may ever be `disabled`. They stay clickable and their handler
+ * either does the sensible thing or is a silent no-op in the state the UI did not intend.
+ *
+ * **It is a bare class and nothing else, and that is measured rather than assumed.** The obvious
+ * first choice was `aria-disabled="true"`, which carries the meaning to assistive technology and
+ * sets no property — and Playwright's actionability check treats `[aria-disabled="true"]` as
+ * "not enabled" and waits on it *exactly* as it waits on `disabled`: verified, three of the §7.2
+ * controls timed out at `locator.click` and `locator.fill` with `element is not enabled`. So
+ * `aria-disabled`, `readonly` and `pointer-events: none` are all off the table here for the same
+ * reason the property is.
+ *
+ * Nor is `aria-disabled` even true any more: these controls are not disabled, they are merely
+ * not the obvious next action, and `.dim` says that and only that.
+ */
+export function dim(node: HTMLElement, off: boolean): void {
+  node.classList.toggle('dim', off)
+}
+
+/**
  * Two-way binding for a numeric input.
  *
  * `commit` runs on `change` and on Enter, never on every `input` event: committing per keystroke

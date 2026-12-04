@@ -107,6 +107,9 @@ function makeWorld(st: WorldState): WorldInternal {
      * `step(dt)` accumulates and runs whole sub-steps (ADR-003) — the simulation never sees a
      * variable `dt`. A non-finite or non-positive `dt` runs zero sub-steps and leaves the
      * accumulator alone.
+     *
+     * **A call that ran no sub-step leaves `stepTimeMs` alone too** — see the comment at the
+     * assignment below.
      */
     step: (dt?: number): void => {
       if (st.stepping) {
@@ -117,9 +120,11 @@ function makeWorld(st: WorldState): WorldInternal {
       }
       st.stepping = true
       const t0 = st.clock()
+      let ran = 0
       try {
         if (dt === undefined) {
           runSubStep()
+          ran = 1
         } else if (typeof dt === 'number' && Number.isFinite(dt) && dt > 0) {
           st.accumulator += dt
           const wanted = Math.floor(st.accumulator / st.h)
@@ -133,14 +138,20 @@ function makeWorld(st: WorldState): WorldInternal {
             pushDiagnostic(st, `step(${dt}) wanted ${wanted} sub-steps; ran ${n} and dropped ` +
                                `${(wanted - n) * st.h}s (cap ${WORLD.maxSubSteps})`)
           }
-          for (let i = 0; i < n; i++) if (!runSubStep()) break
+          for (let i = 0; i < n; i++) { ran++; if (!runSubStep()) break }
         }
       } finally {
         st.stepping = false
       }
       // ADR-012: the core never reads a clock. With no `options.clock` injected this is exactly
       // `0`, which is the correct documented value and not a stub.
-      st.stepTimeMs = st.clock() - t0
+      //
+      // §2 calls `stepTimeMs` "duration of the most recent step", so a `step(dt)` whose
+      // accumulator did not reach a whole sub-step has nothing to report and must leave the
+      // previous measurement standing (D037). Writing it unconditionally overwrote a real
+      // measurement with the cost of doing nothing, which at a 60 Hz rAF against `h = 1/60` is
+      // ~20% of frames by construction and rendered `step ms 0.00` in the §5 overlay.
+      if (ran > 0) st.stepTimeMs = st.clock() - t0
     },
 
     on: (event: EventName, cb: (e: SimEvent) => void): (() => void) => {

@@ -428,3 +428,14 @@ verified — reproduce it before you build on it.
   while paused. To exercise reset as intended: load a scene, *run* it, then edit — reset discards
   the edit. `Sim.baseline()` is readable if you want to assert the mechanism. A judgement call, not
   a spec requirement.
+
+- **Playwright treats `[aria-disabled="true"]` as "not enabled" and waits on it exactly as it waits
+  on the `disabled` property.** So does `readonly`, and so does `pointer-events: none`. All three
+  reproduce the §7 hazard that D035 was filed for: a driving harness does not fail, it *waits*, and
+  a waiting harness looks like a hung evaluation rather than a failed assertion. Measured: three of
+  five new checks failed with `element is not enabled` at `locator.click` on `play` and
+  `locator.fill` on `inspector-mass`.
+  **The orchestrator's D035 ruling explicitly permitted `aria-disabled` as a safe affordance. That
+  was wrong.** The only safe affordance for a §7.2 control is a **bare CSS class** that writes no
+  property and no ARIA state. Anyone shipping a page graded by a browser harness needs this, and
+  `aria-disabled` is the natural first thing to reach for.

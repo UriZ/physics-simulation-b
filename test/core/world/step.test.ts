@@ -127,6 +127,52 @@ describe('stats()', () => {
     w.step()
     expect(w.stats().stepTimeMs).toBe(4)
   })
+
+  // D037. §2 calls `stepTimeMs` "duration of the most recent step", and a `step(dt)` whose
+  // accumulator did not reach a whole sub-step did not step. Writing it unconditionally
+  // overwrote a real measurement with the cost of doing nothing, which at a 60 Hz rAF against
+  // `h = 1/60` is ~20% of frames and rendered `step ms 0.00` in the §5 overlay.
+  it('is not zeroed by a step(dt) too small to complete a sub-step', () => {
+    // `tick` is how far the injected clock advances per read, so a call can be made to measure
+    // exactly 0 without depending on how many times `step` reads the clock — which differs
+    // between the fixed and unfixed code and would otherwise decide the outcome.
+    let now = 0
+    let tick = 7
+    const w = world({ clock: () => { now += tick; return now } })
+
+    w.step(H)
+    expect(w.stats().steps).toBe(1)
+    expect(w.stats().stepTimeMs).toBe(7)
+
+    // A tenth of a sub-step: the accumulator grows, nothing runs, the reading stands.
+    tick = 0
+    w.step(H / 10)
+    expect(w.stats().steps).toBe(1)
+    expect(w.stats().stepTimeMs).toBe(7)
+  })
+
+  it('is left alone by a non-finite, non-positive or ignored step(dt)', () => {
+    let now = 0
+    let tick = 5
+    const w = world({ clock: () => { now += tick; return now } })
+    w.step()
+    expect(w.stats().stepTimeMs).toBe(5)
+
+    tick = 0
+    for (const dt of [0, -1, NaN, Infinity]) {
+      w.step(dt)
+      expect(w.stats().stepTimeMs, `step(${dt})`).toBe(5)
+    }
+    expect(w.stats().steps).toBe(1)
+  })
+
+  it('still records the duration of a step(dt) that ran at least one sub-step', () => {
+    let now = 0
+    const w = world({ clock: () => { now += 3; return now } })
+    w.step(H * 2)
+    expect(w.stats().steps).toBe(2)
+    expect(w.stats().stepTimeMs).toBe(3)
+  })
 })
 
 describe('diagnostics()', () => {

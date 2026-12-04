@@ -24,7 +24,7 @@ import type { Camera, Viewport } from './camera'
 import {
   createCamera, frameRect, panByScreen, screenToWorld, screenToWorldLength, worldToScreen, zoomAt,
 } from './camera'
-import { fmt, setOptions, trim } from './dom'
+import { dim, fmt, setOptions, trim } from './dom'
 import { shapeArea } from './geom'
 import { History } from './history'
 import { Inspector, REFRESH_INTERVAL_MS } from './inspector'
@@ -78,6 +78,22 @@ export class App {
   private fields: FieldDesc[] = []
   private joints: SceneJoint[] = []
 
+  /**
+   * The scene-load request counter — "last request wins", for every path with an `await` in it.
+   *
+   * The bundled scenes are lazy per-scene chunks (`scene-files.ts`), so two `scene-menu` changes
+   * in quick succession resolve in *completion* order rather than request order, and both used to
+   * apply: the slower chunk landed last and the user's last choice was silently gone, with the
+   * title, the body count and the menu's own value all agreeing on the wrong scene (D036). A
+   * scene menu is a request queue of depth one, so each async path claims a token before its
+   * `await` and drops its result if anything has claimed one since.
+   *
+   * Synchronous scene replacement claims a token too — `applyScene`, `resetScene`, undo and redo
+   * — so a chunk still in flight cannot clobber a §7.1 `loadScene()` or a reset that came after
+   * it. That is the same bug seen from the other side.
+   */
+  private loadToken = 0
+
   private lastFrameTime = 0
   private lastInspectorPoll = 0
   private statusTimer = 0
@@ -122,6 +138,11 @@ export class App {
     this.attachDrop()
 
     this.setTool('select')
+    // The boot state used to be the one state in which nothing was greyed, because `setPaused`
+    // and `select` were only ever called in response to something: `step` was clickable at boot
+    // and refused while running, which is two different stories about the same button (D035).
+    this.setPaused(this.sim.isPaused())
+    this.select(null)
     this.applyFlagsToUi()
     this.setPalette(undefined)
     this.resize()
@@ -143,7 +164,21 @@ export class App {
   async loadFromUrl(): Promise<void> {
     const param = sceneParam(window.location.search)
     if (param === null) return
-    this.applyLoad(await loadSceneParam(param, window.location.origin))
+    const token = this.claimLoad()
+    const result = await loadSceneParam(param, window.location.origin)
+    // `main.ts` does not await this, so a user who picks a scene from the menu while a slow
+    // `?scene=` fetch is still open has asked for the menu's scene, not the URL's.
+    if (this.isCurrentLoad(token)) this.applyLoad(result)
+  }
+
+  /** Takes the next scene-load request token. See `loadToken`. */
+  private claimLoad(): number {
+    return ++this.loadToken
+  }
+
+  /** True while `token` is still the newest scene-load request. */
+  private isCurrentLoad(token: number): boolean {
+    return token === this.loadToken
   }
 
   private frame = (time: number): void => {
@@ -527,14 +562,28 @@ export class App {
 
   // --- simulation controls -----------------------------------------------------------------
 
+  /**
+   * `play` and `pause` are greyed by `dim`, never by `disabled` (D035).
+   *
+   * Clicking the one that is already in effect is a no-op because `sim.play()`/`sim.pause()` are
+   * idempotent, which is the behaviour §7.2 needs: a driving script clicks `play` on a running
+   * simulation without checking anything first, and the only wrong answer is to not respond at
+   * all. `step` carries no greying of its own — see `stepOnce`, it is meaningful in both states.
+   */
   setPaused(paused: boolean): void {
     if (paused) this.sim.pause()
     else this.sim.play()
-    this.shell.play.disabled = !paused
-    this.shell.pause.disabled = paused
-    this.shell.step.disabled = !paused
+    dim(this.shell.play, !paused)
+    dim(this.shell.pause, paused)
   }
 
+  /**
+   * §7.1 `stepOnce`: "advance exactly one fixed step **while paused**". So a `step` click while
+   * running pauses first and then advances one step — the only reading under which the button
+   * and the hook agree, and the one a user means. `sim.stepOnce()` is `world.step()` with no
+   * argument, which runs exactly one sub-step and does not touch the accumulator, so
+   * `stats().steps` rises by exactly 1 however much real time had piled up.
+   */
   stepOnce(): void {
     this.setPaused(true)
     this.sim.stepOnce()
@@ -542,6 +591,7 @@ export class App {
   }
 
   resetScene(): void {
+    this.claimLoad()
     this.sim.reset()
     this.afterSceneChange()
     this.status('reset to the scene\'s initial state')
@@ -554,9 +604,14 @@ export class App {
   select(id: string | null): void {
     this.selectedId = id !== null && this.sim.world.getBody(id) !== undefined ? id : null
     this.inspector.select(this.selectedId)
-    this.shell.delete.disabled = this.selectedId === null
+    dim(this.shell.delete, this.selectedId === null)
   }
 
+  /**
+   * `delete` with nothing selected is a no-op (D035): the control is never `disabled`, so a
+   * driving script may click it in any state. The status line says why — that is the UI
+   * answering, not the console, which §7.3 forbids.
+   */
   private deleteSelection(): void {
     const id = this.selectedId
     if (id === null) {
@@ -607,6 +662,7 @@ export class App {
       this.status('nothing to undo', 'warn')
       return
     }
+    this.claimLoad()
     this.sim.loadScene(entry.scene)
     this.afterSceneChange()
     this.status(`undid: ${entry.label}`)
@@ -618,6 +674,7 @@ export class App {
       this.status('nothing to redo', 'warn')
       return
     }
+    this.claimLoad()
     this.sim.loadScene(entry.scene)
     this.afterSceneChange()
     this.status(`redid: ${entry.label}`)
@@ -658,18 +715,28 @@ export class App {
         this.status('that drop contained no file', 'warn')
         return
       }
-      void loadSceneFile(file).then(result => this.applyLoad(result))
+      const token = this.claimLoad()
+      void loadSceneFile(file).then(result => {
+        if (this.isCurrentLoad(token)) this.applyLoad(result)
+      })
     })
   }
 
   private async loadStem(stem: string): Promise<void> {
-    this.applyLoad(await loadBundledScene(stem))
+    const token = this.claimLoad()
+    const result = await loadBundledScene(stem)
+    if (this.isCurrentLoad(token)) this.applyLoad(result)
   }
 
   private async openScene(): Promise<void> {
+    // The token is claimed *after* the picker resolves, not before it: opening the dialog is not
+    // itself a load request, and claiming early would make a cancelled dialog discard whatever
+    // the user had asked for before clicking Open.
     const file = await pickSceneFile()
     if (file === null) return
-    this.applyLoad(await loadSceneFile(file))
+    const token = this.claimLoad()
+    const result = await loadSceneFile(file)
+    if (this.isCurrentLoad(token)) this.applyLoad(result)
   }
 
   /**
@@ -717,6 +784,9 @@ export class App {
   }
 
   applyScene(scene: Scene, name: string): void {
+    // §7.1 `loadScene()` reaches this directly, so this is where a synchronous replacement
+    // outranks a lazy chunk that has not landed yet. See `loadToken`.
+    this.claimLoad()
     this.sim.loadScene(scene)
     this.sim.sceneName = scene.name ?? name
     this.history.clear()

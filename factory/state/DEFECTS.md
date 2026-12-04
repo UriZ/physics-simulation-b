@@ -706,7 +706,24 @@ so the boot state and the running state disagree about whether `step` is clickab
    already reports "nothing selected" in the status line, so it does not need `disabled` either.
 If the decision is instead to keep them disabled, say so in `STATUS.md` — it is a statement about
 §7 that a reader of the grading script needs.
-**Status**: open — assigned to `ui-dev`, needs an orchestrator decision on 2
+**Status**: **fixed** — T022 (`ui-dev`), on the orchestrator's ruling that **no §7.2 control may
+ever set the `disabled` property**. All eight that did — `play`, `pause`, `step`, `delete` and the
+four `inspector-*` inputs — now use `dom.ts`'s `dim()`, which toggles a bare `.dim` class and
+nothing else. `step` carries no greying at all: a click while running pauses and advances exactly
+one fixed step, which is the only reading under which the button and §7.1 `stepOnce()` agree.
+`delete` with no selection is a no-op with the status line it already had. `play`/`pause` are
+idempotent, so clicking either twice is safe. The constructor now calls `setPaused` and `select`
+once at boot, so the boot state and the running state no longer tell two stories about `step`.
+**Correction to the suggested fix above, measured rather than assumed: `aria-disabled` is not an
+acceptable substitute.** Playwright's actionability check treats `[aria-disabled="true"]` as "not
+enabled" and waits on it *exactly* as it waits on the property — `locator.click` on `play` and
+`locator.fill` on `inspector-mass` both timed out with `element is not enabled` on the first
+attempt at this fix. `readonly` and `pointer-events: none` are off the table for the same reason.
+Verified in a browser in five states (boot, scene loaded, running, running with a selection,
+mid-drag): all twenty controls report `disabled === false` and carry no `disabled` attribute and
+no `aria-disabled`. `delete` with nothing selected produces zero console output of any type, and a
+commit into `inspector-mass` / `inspector-static` with nothing selected changes no body and leaves
+the panel blank.
 
 ### D036 — two fast `scene-menu` changes land on the first scene, not the one last asked for — severity: minor
 **Found by**: `browser-qa` on T020.
@@ -741,7 +758,18 @@ the window.
 before the `await` and compared after it — `const token = ++this.loadToken;` … `if (token !==
 this.loadToken) return`. Four lines. The same guard covers `openScene()` and `loadFromUrl()`,
 which have the identical shape.
-**Status**: open — assigned to `ui-dev`
+**Status**: **fixed** — T022 (`ui-dev`). `App.loadToken` is the request counter; `claimLoad()`
+takes one before every `await` in a load path and `isCurrentLoad(token)` gates the `applyLoad`
+after it. Four async paths were affected, not one: `loadStem`, `openScene` (two awaits — the token
+is claimed *after* the picker resolves, because opening a dialog is not a load request and
+claiming early would make a cancelled dialog discard an earlier legitimate one), `loadFromUrl`
+(which `main.ts` deliberately does not await) and the drop handler's `.then`. Synchronous scene
+replacement claims a token too — `applyScene`, `resetScene`, undo and redo — so an in-flight chunk
+cannot clobber a §7.1 `loadScene()` or a reset issued after it, which is the same bug from the
+other side. Verified with the route-delay repro above (prints `01-projectile` now), with the
+reverse order, with a no-wait loop over all eight stems (lands on `08-stress-300`), and with
+`__sim.loadScene()` fired while a 2 s-delayed `08-stress-300` chunk was open (the hook's scene
+stands, 1 body).
 
 ### D037 — `stats().stepTimeMs` is reset to 0 by a `step(dt)` call that ran no sub-steps, so the §5 step-time readout is 0 on ~20% of frames — severity: minor
 **Found by**: `browser-qa` on T020. Found as a *flaky test of my own*: a single
@@ -781,4 +809,22 @@ assign only if that count is non-zero. One `if`. It changes no simulation behavi
 §2's wording either way, and removes the 20% half of the noise. Note for whoever takes it: the
 app's own `stats()` already reports `subSteps`, so the UI could instead hold the last non-zero
 value — but the core is the better place, because every reader of `stats()` has the same problem.
-**Status**: open — assigned to `physics-dev`
+**Status**: **cause 1 fixed, cause 2 confirmed unfixable** — T022 (`ui-dev`, with
+`src/core/world/world.ts` opened for this one change). `step` counts the sub-steps it attempted
+and the assignment is now `if (ran > 0) st.stepTimeMs = st.clock() - t0`. Pinned by two tests in
+`test/core/world/step.test.ts` ("is not zeroed by a step(dt) too small to complete a sub-step",
+"is left alone by a non-finite, non-positive or ignored step(dt)"); both were run against a
+pristine `git archive HEAD` copy and both fail there, so they discriminate.
+**Note for anyone writing a similar test**: a clock of the form `() => { now += 1; return now }`
+proves nothing, because consecutive deltas are equal and the unfixed code reports the same number
+the fixed one carries forward. The tests use a clock whose *per-read increment* is settable, so a
+call can be made to measure exactly 0 regardless of how many times `step` reads the clock — which
+itself differs between the two versions.
+**Measured in Chromium, `02-stack`, 180-frame samples, three runs each.** Of the frames that ran
+**0** sub-steps, 66 of 69 read `stepTimeMs === 0` before the fix and 4 of 67 after (and those four
+are a *carried-forward* 0 from a previous coarsened reading, not a fresh one). Cause 2 is
+reproduced exactly as described: every non-zero sample in a 180-frame run is a multiple of 0.1 ms
+(0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 4.4), so Chromium coarsens to 100 µs and a step under 50 µs
+— which a settled 11-body stack is — reads 0 whatever the core does. ~13% of frames still read 0
+for that reason alone. `STATUS.md` should say so next to the step-time overlay (`spec-auditor`,
+T023).

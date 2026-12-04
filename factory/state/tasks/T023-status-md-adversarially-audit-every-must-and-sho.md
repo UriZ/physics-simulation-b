@@ -39,8 +39,9 @@ that a gate or a specialist caught: I over-read a measurement and repeated the s
 wrote an acceptance line from memory that cited 13 probe checks when there are 11; I told an agent
 that `useBias` dropping both targets was correct when it must drop only one; I recommended a
 cradle fix that was both inert and harmful; I wrote a brief citing §5 while excluding a §5 MUST
-from its boundary; and I left `README.md` owned by nobody. Audit my claims the way you audit
-theirs.
+from its boundary; I left `README.md` owned by nobody; and I ruled that `aria-disabled` was a safe
+affordance for a §7.2 control when Playwright waits on it exactly as it waits on `disabled`.
+Audit my claims the way you audit theirs.
 
 ### Method: for each item, ask what command proves it
 

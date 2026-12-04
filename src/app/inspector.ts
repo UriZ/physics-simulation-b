@@ -22,8 +22,8 @@
  * focused input, so a running simulation does not fight a user mid-edit.
  */
 import type { BodyState } from '../core'
-import { bindNumber, button, checkbox, el, numberInput, row, select, setNumber, setOptions, trim }
-  from './dom'
+import { bindNumber, button, checkbox, dim, el, numberInput, row, select, setNumber, setOptions,
+         trim } from './dom'
 import { shapeArea } from './geom'
 import type { Preset } from './materials'
 import { findPreset, materialFields } from './materials'
@@ -94,7 +94,15 @@ export class Inspector {
   private bind(): void {
     const edit = (label: string, apply: (id: string) => void): void => {
       const id = this.id
-      if (id === null) return
+      if (id === null) {
+        // Nothing selected. The write is a silent no-op — §7.2 forbids `disabled` on four of
+        // these inputs (D035), so a script or a user may commit into them in any state — but the
+        // panel is pulled back into line, because a value typed into a greyed box or a ticked
+        // `inspector-static` would otherwise stand as a claim about a selection that does not
+        // exist. `refresh(true)` with a null id blanks every input.
+        this.refresh(true)
+        return
+      }
       this.hooks.beforeEdit(label)
       apply(id)
       this.hooks.afterEdit()
@@ -253,11 +261,24 @@ export class Inspector {
       : b.asleep ? 'asleep' : 'awake'
   }
 
+  /**
+   * Greys the whole panel out with `dim`, never with the `disabled` property (D035).
+   *
+   * Four of these inputs — `inspector-mass`, `inspector-restitution`, `inspector-friction`,
+   * `inspector-static` — are §7.2 ids, and no §7.2 control may be `disabled`: a driving script
+   * that types into one without first checking would get nothing, and a harness that waits for
+   * it to become enabled would hang. With nothing selected a write is a silent no-op (see
+   * `bind`), so the only thing `disabled` was buying was the greying, which CSS does instead.
+   *
+   * The nine non-§7.2 inputs are treated the same way for consistency: a panel where four boxes
+   * accept keystrokes and nine refuse them, all looking identical, is worse than one where all
+   * thirteen are inert on commit.
+   */
   private setEnabled(enabled: boolean): void {
     for (const node of [this.px, this.py, this.angle, this.vx, this.vy, this.w, this.mass,
                         this.restitution, this.friction, this.isStatic, this.isSensor,
                         this.tags, this.materialSelect]) {
-      node.disabled = !enabled
+      dim(node, !enabled)
     }
     if (!enabled) {
       for (const node of [this.px, this.py, this.angle, this.vx, this.vy, this.w, this.mass,
