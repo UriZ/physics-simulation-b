@@ -250,79 +250,77 @@
   </figure></div>
 
   <section><div class="wrap">
-    <h2>How you push something</h2>
-    <p>There is no <code>applyForce(body, direction)</code> in the public interface, and that is
-    deliberate. There are five ways to make something move, and <strong>all five end up in the
-    same six lines of code.</strong></p>
-    <dl class="rows">
-      <div><dt>starting velocity</dt><dd>set it when the body is created &mdash; a cannonball
-        leaves the barrel already moving</dd></div>
-      <div><dt>a field</dt><dd>a force over an area: gravity wells, wind, drag. Applies every
-        slice to everything inside its region</dd></div>
-      <div><dt>a rule</dt><dd><code>when ball hits target &rarr; applyImpulse</code>. A single
-        kick, at the moment something happens</dd></div>
-      <div><dt>a joint</dt><dd>a spring or rod pulling two bodies toward an arrangement</dd></div>
-      <div><dt>the mouse</dt><dd>a spring between the cursor and the body &mdash; which is just a
-        joint</dd></div>
-    </dl>
+    <h2>How you make something move</h2>
+    <p>To move anything, you push it. Only two things decide what happens next:
+    <strong>how hard you push, and where on the object you push it.</strong></p>
 
-    <h3>Force, impulse, and velocity are three different things</h3>
-    <p>They are easy to confuse and the engine keeps them strictly apart.</p>
-    <p><strong>Velocity</strong> is how fast something is going. Setting it directly is teleporting
-    the motion &mdash; useful at the start, a cheat in the middle.</p>
-    <p><strong>An impulse</strong> is an instant change in velocity. A kick. It happens once and is
-    over.</p>
-    <p><strong>A force</strong> is a push that accumulates over time. Gravity is a force. Over one
-    slice, a force simply becomes an impulse &mdash; multiply by the length of the slice.</p>
-    <p>So internally there is only one operation, and everything else is converted into it before
-    it reaches the physics.</p>
+    <h3>How hard &mdash; against how heavy</h3>
+    <p>The push is shared out according to weight. The same shove sends a pebble flying and barely
+    budges a boulder. That is the whole of it: divide the push by the weight, and you have how much
+    faster the thing is now going.</p>
+    <p>A wall never moves because the engine treats it as <strong>infinitely heavy</strong>. Share
+    any push out across infinite weight and each part gets nothing. So a ball bouncing off a wall
+    is not a special rule &mdash; it is the same sum, with the wall&rsquo;s share working out to
+    zero.</p>
 
-    <h3>The whole thing, in full</h3>
-    <p>This is the entire function. Every push in the engine &mdash; gravity, a collision, a
-    rule, your mouse &mdash; arrives here. It takes a body, a push <code>(ix, iy)</code>, and
-    <strong>the point you are pushing at</strong> <code>(px, py)</code>.</p>
-<pre class="code"><i>// s = all bodies, i = which one</i>
-<b>const</b> im = s.invMass[i]
-<b>if</b> (im === 0) <b>return</b>
+    <h3>Where &mdash; and why things tumble</h3>
+    <p>This is the part that makes a physics engine feel real.</p>
+    <p>Push an object <strong>exactly through its middle</strong> and it slides in a straight line.
+    Push it <strong>anywhere else</strong> and the same push also turns it. The further from the
+    middle you push, the more it turns and the less it slides.</p>
+  </div></section>
 
-s.vx[i] += ix * im
-s.vy[i] += iy * im
+  <div class="band"><figure>
+    <div class="scroller">
+      <svg viewBox="0 0 760 230" role="img" aria-label="Pushing a box in the middle makes it slide; pushing it at a corner makes it spin">
+          <title>Where you push changes what happens</title>
+          <text class="e-cap" x="60" y="26">PUSH IT IN THE MIDDLE</text>
+          <rect class="e-box" x="120" y="60" width="110" height="110"/>
+          <circle cx="175" cy="115" r="3.5" fill="currentColor"/>
+          <path class="e-flow" d="M48 115 L110 115"/>
+          <path d="M110 115 l-9 -5 v10 z" fill="currentColor"/>
+          <path class="e-loop" d="M250 115 L330 115"/>
+          <path d="M330 115 l-9 -5 v10 z" fill="var(--accent)"/>
+          <text class="e-sub" x="252" y="104">it slides</text>
 
-<b>const</b> rx = px - s.cx[i], ry = py - s.cy[i]
-s.w[i] += (rx * iy - ry * ix) * s.invInertia[i]</pre>
-    <dl class="gloss">
-      <div><code>im = s.invMass[i]</code>
-        <p>how easily this body moves. A wall stores <b>0</b> here</p></div>
-      <div><code>if (im === 0) return</code>
-        <p>immovable &rarr; do nothing. That is the whole special case</p></div>
-      <div><code>s.vx[i] += ix * im</code>
-        <p>push sideways, scaled by how light it is. Heavy &rarr; barely moves</p></div>
-      <div><code>s.vy[i] += iy * im</code>
-        <p>same, vertically</p></div>
-      <div><code>rx = px - s.cx[i]</code>
-        <p>how far the push point is from the body&rsquo;s centre</p></div>
-      <div><code>s.w[i] += (rx*iy - ry*ix) * &hellip;</code>
-        <p>the leftover twist becomes <b>spin</b></p></div>
-    </dl>
-    <p><strong>That last line is why things tumble.</strong> If you push exactly at the centre,
-    <code>rx</code> and <code>ry</code> are zero, the twist is zero, and the box just slides. Push
-    at a corner and they are not zero, so the same push also spins it. Nothing in the engine
-    decides &ldquo;this should rotate&rdquo; &mdash; it falls out of where you pushed.</p>
-    <p class="note">It is why hitting a domino near the top topples it and hitting the base
-    shoves it along. Same push, different <code>rx, ry</code>.</p>
+          <text class="e-cap" x="450" y="26">PUSH IT AT A CORNER</text>
+          <rect class="e-box" x="510" y="60" width="110" height="110" transform="rotate(-13 565 115)"/>
+          <circle cx="565" cy="115" r="3.5" fill="currentColor"/>
+          <circle cx="516" cy="78" r="4" fill="var(--accent)"/>
+          <path class="e-flow" d="M438 70 L502 76"/>
+          <path d="M502 76 l-9 -4 v10 z" fill="currentColor"/>
+          <path class="e-loop" d="M640 150 a46 46 0 0 0 -34 -52"/>
+          <path d="M606 98 l2 10 8 -6 z" fill="var(--accent)"/>
+          <text class="e-sub" x="630" y="172">it spins</text>
+          <path class="e-rule" d="M565 115 L516 78" stroke-dasharray="3 3"/>
+          <text class="e-sub" x="520" y="126">the gap between</text>
+          <text class="e-sub" x="520" y="140">centre and push</text>
+        </svg>
+    </div>
+    <figcaption>Same push, moved a few centimetres. The dotted line is the gap between the
+    object&rsquo;s middle and the point you pushed &mdash; that gap is what becomes the turn.</figcaption>
+  </figure></div>
 
-    <h3>Why immovable objects are free</h3>
-    <p>A wall does not have infinite mass in the code. It has <strong>zero <em>inverse</em>
-    mass</strong>.</p>
-    <p>Every calculation divides by mass, so the engine stores one-over-mass instead and multiplies.
-    An immovable body stores zero there, so every push multiplied by zero changes nothing &mdash;
-    automatically, with no special case, in the same arithmetic as everything else. A ball hitting
-    a wall computes a real push; the wall just absorbs all of it.</p>
-    <p class="note">This is also the engine&rsquo;s most dangerous trap. If anything divides by
-    mass directly instead of multiplying by its inverse, an immovable body produces
-    <code>infinity &times; 0</code>, which is <code>NaN</code> &mdash; and one of those spreads
-    through every body it touches within a single slice. The symptom is that everything silently
-    vanishes. There is a rule banning the division outright, and a check that enforces it.</p>
+  <section><div class="wrap">
+    <p>Nothing in the engine decides &ldquo;this one should rotate&rdquo;. It never asks. It
+    measures the gap between the middle of the object and the point you pushed, and turning falls
+    out of that gap automatically. Push through the middle and the gap is nothing, so there is no
+    turn.</p>
+    <p>That is why a domino behaves the way it does. Hit it near the top and it topples, because
+    the gap is large. Hit it at the base and it slides, because the gap is almost nothing. Same
+    push, different place, no extra code.</p>
+
+    <h3>Everything goes through this</h3>
+    <p>Gravity pulling a ball down, two boxes colliding, a spring, a rule firing, your mouse
+    dragging something across the screen &mdash; all of them end up as the same thing:
+    <em>a push, applied at a point.</em> There is only one piece of code in the engine that moves
+    anything, and every one of those goes through it.</p>
+    <p class="note">One trap worth knowing, because it is the fastest way to destroy the whole
+    simulation. &ldquo;Infinitely heavy&rdquo; is really stored as &ldquo;moves by zero&rdquo;. If
+    any sum ever divides <em>by</em> that zero instead of multiplying by it, the answer is not a
+    number at all &mdash; and that nonsense spreads to everything it touches within one slice.
+    Everything silently vanishes. There is a rule forbidding it and an automatic check enforcing
+    the rule.</p>
   </div></section>
 
   <section><div class="wrap">
