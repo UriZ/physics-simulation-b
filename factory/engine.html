@@ -1,0 +1,335 @@
+<title>Inside the Engine</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+
+<style>
+  :root {
+    --paper:  #EDEEEA;
+    --panel:  #F8F9F6;
+    --ink:    #151B18;
+    --muted:  #5D665F;
+    --rule:   #CBD0C9;
+    --accent: #1E6B4F;
+    --warn:   #9A6410;
+    --stop:   #A33A2C;
+    --shade:  rgba(30, 107, 79, 0.07);
+
+    --disp: Archivo, "Helvetica Neue", Arial, sans-serif;
+    --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    --measure: 68ch;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:  #0E1311; --panel: #151C19; --ink: #DEE5E0; --muted: #8A968E;
+      --rule:   #27322C; --accent: #4FB98C; --warn: #D9A94E; --stop: #E0796A;
+      --shade:  rgba(79, 185, 140, 0.10);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:  #0E1311; --panel: #151C19; --ink: #DEE5E0; --muted: #8A968E;
+    --rule:   #27322C; --accent: #4FB98C; --warn: #D9A94E; --stop: #E0796A;
+    --shade:  rgba(79, 185, 140, 0.10);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--body); font-size: 1rem; line-height: 1.66;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
+
+  .masthead { padding: 4.5rem 0 2rem; border-bottom: 2px solid var(--ink); }
+  .kicker {
+    font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1rem;
+  }
+  h1 {
+    font-family: var(--disp); font-weight: 700;
+    font-size: clamp(2.3rem, 6.5vw, 3.2rem); line-height: 1.04;
+    letter-spacing: -0.02em; text-wrap: balance; margin: 0;
+  }
+  .standfirst { margin: 1.1rem 0 0; font-size: 1.0625rem; color: var(--muted); }
+
+  section { padding-top: 3rem; }
+  h2 {
+    font-family: var(--disp); font-weight: 700; font-size: 1.375rem;
+    letter-spacing: -0.01em; margin: 0 0 1.2rem; text-wrap: balance;
+  }
+  h3 {
+    font-family: var(--disp); font-weight: 500; font-size: 1.0625rem;
+    margin: 2rem 0 0.5rem;
+  }
+  p { margin: 0 0 1.4rem; } p:last-child { margin-bottom: 0; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.84em; background: var(--shade);
+    padding: 0.1em 0.34em; color: var(--ink);
+  }
+  .lead { font-size: 1.125rem; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .rows { display: grid; gap: 0; border-top: 1px solid var(--rule); margin: 0 0 1.4rem; }
+  .rows > div {
+    display: grid; grid-template-columns: 10rem 1fr; gap: 1.25rem;
+    padding: 0.6rem 0; border-bottom: 1px solid var(--rule); align-items: baseline;
+  }
+  .rows dt { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .rows dd { margin: 0; color: var(--muted); font-size: 0.95rem; }
+  .rows dd b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 36rem) { .rows > div { grid-template-columns: 1fr; gap: 0.1rem; } }
+
+  .note {
+    border-left: 3px solid var(--accent); padding-left: 1rem;
+    color: var(--muted); font-size: 0.95rem;
+  }
+
+  .band {
+    margin-top: 2.5rem; padding: 2rem 0 1.5rem; background: var(--panel);
+    border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  }
+  .band figure { margin: 0; }
+  .scroller { overflow-x: auto; padding: 0 1.5rem; }
+  .band svg { display: block; width: 100%; min-width: 52rem; height: auto; color: var(--ink); }
+  figcaption {
+    font-family: var(--disp); font-weight: 500; font-size: 0.8125rem; line-height: 1.5;
+    color: var(--muted); max-width: 56ch; margin: 1.4rem auto 0; padding: 0 1.5rem;
+  }
+
+  .e-box  { fill: var(--paper); stroke: var(--ink); stroke-width: 1.25; }
+  .e-rule { fill: none; stroke: var(--rule); stroke-width: 1.25; }
+  .e-flow { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+  .e-loop { fill: none; stroke: var(--accent); stroke-width: 1.25; stroke-dasharray: 4 3; }
+  .e-num  { font-family: var(--mono); font-size: 13px; fill: var(--accent); font-weight: 500; }
+  .e-ttl  { font-family: Archivo, sans-serif; font-weight: 700; font-size: 13px;
+            fill: var(--ink); letter-spacing: 0.06em; }
+  .e-sub  { font-family: Archivo, sans-serif; font-size: 11px; fill: var(--muted); }
+  .e-fn   { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--ink); }
+  .e-note { font-family: Archivo, sans-serif; font-size: 11.5px; fill: var(--muted); }
+  .e-cap  { font-family: "JetBrains Mono", monospace; font-size: 10.5px;
+            fill: var(--ink); letter-spacing: 0.1em; }
+  .e-dim  { fill: var(--muted); letter-spacing: 0.04em; }
+  .e-acc  { fill: var(--accent); letter-spacing: 0.04em; }
+
+  .figs {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    border-top: 1px solid var(--rule); border-left: 1px solid var(--rule);
+  }
+  .figs > div {
+    background: var(--panel); border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule); padding: 0.7rem 0.85rem;
+  }
+  .figs dt {
+    font-family: var(--disp); font-weight: 500; font-size: 0.6875rem;
+    letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 0.15rem;
+  }
+  .figs dd {
+    margin: 0; font-family: var(--mono); font-weight: 500; font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  footer { padding: 3rem 0 4rem; color: var(--muted); font-size: 0.9rem; }
+</style>
+
+  <header class="masthead"><div class="wrap">
+    <p class="kicker">sim-arm-b &middot; the engine</p>
+    <h1>Inside the Engine</h1>
+    <p class="standfirst">A 2D physics sandbox, written from scratch. No physics library, no maths
+    library, nothing but the language.</p>
+  </div></header>
+
+  <section><div class="wrap">
+    <h2>What it does</h2>
+    <p class="lead">You place shapes, give them materials, wire up rules, press run, and grab
+    things with the mouse while it is moving. Boxes stack, balls bounce, dominoes topple, things
+    orbit an attractor.</p>
+    <p>Underneath, it answers one question sixty times a second: <strong>given where everything is
+    and how fast it is going, where is everything a sixtieth of a second from now?</strong>
+    Everything else is detail.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>The one rule everything else follows</h2>
+    <p><strong>Time advances in fixed, identical slices.</strong> Never "however long the last
+    frame took". Always exactly 1/60 of a second, however fast or slow the computer is.</p>
+    <p>That one choice buys the property the whole thing rests on: <strong>the same scene run
+    twice produces identical results, to the last decimal place.</strong> Not nearly identical
+    &mdash; bit for bit the same. Save a scene mid-flight, reload it, and it carries on exactly as
+    if nothing happened.</p>
+    <p>It also costs something. Nothing inside the engine may read the clock, use a random number,
+    or depend on the order a list happened to be in. Those are all banned, and a script checks on
+    every change.</p>
+    <p class="note">A screen refreshing at 144 Hz does not get smaller slices. It gets the same
+    1/60 slices, just drawn more often &mdash; and a slow frame runs several slices back to back
+    to catch up.</p>
+  </div></section>
+
+  <div class="band"><figure>
+    <div class="scroller">
+      <svg viewBox="0 0 880 682" role="img" aria-label="One simulation step, phase by phase">
+        <title>One step</title>
+        <text class="e-cap" x="24" y="24">ONE SUB-STEP &mdash; 1/60 s</text>
+        <text class="e-cap e-dim" x="800" y="24" text-anchor="end">repeats 1&ndash;16&times; per frame when things move fast</text>
+        <path class="e-rule" d="M24 36 L856 36"/>
+        <rect class="e-box" x="24" y="56" width="196" height="78" rx="1"/>
+        <text class="e-num" x="40" y="82">1</text>
+        <text class="e-ttl" x="62" y="82">FORCES</text>
+        <text class="e-sub" x="62" y="100">what pushes</text>
+        <text class="e-fn" x="248" y="76">clearForces</text>
+        <text class="e-fn" x="248" y="92">integrateVelocities &mdash; gravity</text>
+        <text class="e-fn" x="248" y="108">applyFields &mdash; wind, drag, attractors</text>
+        <text class="e-note" x="800" y="82" text-anchor="end">every awake body gets a new velocity</text>
+        <path class="e-flow" d="M122 134 L122 148"/>
+        <rect class="e-box" x="24" y="148" width="196" height="78" rx="1"/>
+        <text class="e-num" x="40" y="174">2</text>
+        <text class="e-ttl" x="62" y="174">FIND CONTACTS</text>
+        <text class="e-sub" x="62" y="192">what is touching</text>
+        <text class="e-fn" x="248" y="168">computeAabbs &middot; findPairs</text>
+        <text class="e-fn" x="248" y="184">narrowphase &rarr; manifolds</text>
+        <text class="e-note" x="800" y="174" text-anchor="end">boxes first, then exact shapes</text>
+        <path class="e-flow" d="M122 226 L122 240"/>
+        <rect class="e-box" x="24" y="240" width="196" height="78" rx="1"/>
+        <text class="e-num" x="40" y="266">3</text>
+        <text class="e-ttl" x="62" y="266">GROUP</text>
+        <text class="e-sub" x="62" y="284">what affects what</text>
+        <text class="e-fn" x="248" y="260">wakePass</text>
+        <text class="e-fn" x="248" y="276">buildIslands</text>
+        <text class="e-note" x="800" y="266" text-anchor="end">bodies that touch are solved together</text>
+        <path class="e-flow" d="M122 318 L122 332"/>
+        <rect class="e-box" x="24" y="332" width="196" height="78" rx="1"/>
+        <text class="e-num" x="40" y="358">4</text>
+        <text class="e-ttl" x="62" y="358">SOLVE</text>
+        <text class="e-sub" x="62" y="376">fix the overlaps</text>
+        <text class="e-fn" x="248" y="352">prepareContacts &middot; warmStart</text>
+        <text class="e-fn" x="248" y="368">24&times; velocity &middot; 4&times; relax</text>
+        <text class="e-fn" x="248" y="384">applyRestitution</text>
+        <text class="e-note" x="800" y="358" text-anchor="end">the expensive part &mdash; 28 passes</text>
+        <path class="e-flow" d="M122 410 L122 424"/>
+        <rect class="e-box" x="24" y="424" width="196" height="78" rx="1"/>
+        <text class="e-num" x="40" y="450">5</text>
+        <text class="e-ttl" x="62" y="450">MOVE</text>
+        <text class="e-sub" x="62" y="468">apply the result</text>
+        <text class="e-fn" x="248" y="444">integratePositions</text>
+        <text class="e-fn" x="248" y="460">3&times; position correction</text>
+        <text class="e-note" x="800" y="450" text-anchor="end">velocities become positions</text>
+        <path class="e-flow" d="M122 502 L122 516"/>
+        <rect class="e-box" x="24" y="516" width="196" height="78" rx="1"/>
+        <text class="e-num" x="40" y="542">6</text>
+        <text class="e-ttl" x="62" y="542">BOOK-KEEP</text>
+        <text class="e-sub" x="62" y="560">tell everyone</text>
+        <text class="e-fn" x="248" y="536">storeImpulses &middot; updateSleep</text>
+        <text class="e-fn" x="248" y="552">contact events &middot; rules</text>
+        <text class="e-fn" x="248" y="568">spawn / destroy queue</text>
+        <text class="e-note" x="800" y="542" text-anchor="end">events fire here, never mid-solve</text>
+        <path class="e-loop" d="M122 594 L122 650 L858 650 L858 44 L848 44"/>
+        <text class="e-cap e-acc" x="140" y="656">next sub-step</text>
+        </svg>
+    </div>
+    <figcaption>One slice of time, start to finish. Bodies move in phase 5 &mdash; everything
+    before it is working out by how much, and everything after is telling the rest of the
+    program what happened.</figcaption>
+  </figure></div>
+
+  <section><div class="wrap">
+    <h2>The hard part: contacts</h2>
+    <p>Phases 2 and 4 are where almost all the difficulty lives.</p>
+    <p><strong>Finding contacts</strong> is done in two passes, because checking every shape
+    against every other is far too slow at three hundred bodies. First a cheap pass using
+    rectangles around each shape, which throws away almost every pair. Then an exact test on
+    whatever survives, which produces a <em>contact</em>: a point, a direction, and how deeply the
+    two shapes are overlapping.</p>
+    <p><strong>Resolving contacts</strong> is the expensive one. The engine does not solve the
+    whole pile at once &mdash; that is a system of equations too big to be worth it. Instead it
+    walks the list of contacts, fixes each one a little, and goes round again. Twenty-eight times
+    per slice, which was chosen by measurement, not taste.</p>
+    <p>Two things make that work at a reasonable iteration count. <strong>Grouping</strong>: piles
+    that cannot affect each other are solved separately. <strong>Remembering</strong>: each contact
+    keeps the push it needed last slice and starts there, so a stack that was already stable barely
+    has to be solved again.</p>
+    <p class="note">A ten-box stack settles and goes completely still in 2.2 seconds, sinking 4 mm
+    in total. Both numbers came out of tuning that iteration count against the frame budget.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>Going to sleep</h2>
+    <p>A pile that has stopped moving still costs the same to simulate as a pile that is falling
+    &mdash; unless you stop simulating it. So once a connected group of bodies has been slow enough
+    for long enough, the whole group is frozen. Three hundred settled bodies cost almost nothing.</p>
+    <p>It is per group, not per body. If boxes fell asleep individually, one would wake, nudge its
+    neighbour, wake it, and the pile would shiver forever.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>The two halves</h2>
+    <p>The engine and the app are strictly separated, and the line is enforced by a script rather
+    than by discipline.</p>
+    <dl class="rows">
+      <div><dt>src/core</dt><dd><b>6,400 lines.</b> The simulation. Knows nothing about screens,
+        mice or time of day. Runs in plain Node with no browser at all &mdash; which is how it gets
+        tested</dd></div>
+      <div><dt>src/app</dt><dd><b>5,000 lines.</b> Canvas drawing, pan and zoom, the tools, the
+        inspector, saving and loading, the debug overlays</dd></div>
+    </dl>
+    <p>The app may call the engine. <strong>The engine may not know the app exists</strong> &mdash;
+    it cannot even mention a browser feature by name. That is what makes the physics testable
+    without a screen, and it is why there are 910 tests.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>The modules</h2>
+    <dl class="rows">
+      <div><dt>math</dt><dd>vectors, rotations, and the one source of randomness &mdash; a seeded
+        generator, so &ldquo;random&rdquo; scatter is identical every run</dd></div>
+      <div><dt>shapes</dt><dd>circles and convex polygons, plus their mass and spin
+        resistance</dd></div>
+      <div><dt>bodies</dt><dd>every object&rsquo;s position, velocity and material, held in flat
+        arrays rather than objects &mdash; faster, and the ordering stays fixed</dd></div>
+      <div><dt>broadphase</dt><dd>the cheap pass: which pairs are even worth checking</dd></div>
+      <div><dt>collide</dt><dd>the exact pass: where two shapes touch, and how deeply</dd></div>
+      <div><dt>islands</dt><dd>grouping, and deciding when a group falls asleep</dd></div>
+      <div><dt>solver</dt><dd>the pushes that stop things overlapping &mdash; friction, bounce,
+        and the memory between slices</dd></div>
+      <div><dt>joints</dt><dd>distance and hinge constraints, stiff or springy</dd></div>
+      <div><dt>fields</dt><dd>forces over an area: gravity wells, wind, drag</dd></div>
+      <div><dt>rules</dt><dd>&ldquo;when a ball hits a target, score and destroy it&rdquo; &mdash;
+        authored as data, run inside the engine</dd></div>
+      <div><dt>world</dt><dd>runs the slice in order, fires the events, saves and loads</dd></div>
+    </dl>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>Grabbing things with the mouse</h2>
+    <p>Dragging a body does <strong>not</strong> move it to the cursor. It attaches a spring
+    between the body and the cursor and lets the engine resolve it like anything else.</p>
+    <p>That is the difference between a toy and a simulation. A dragged box still collides, still
+    has weight, and can shove a stack over &mdash; measured: pulling the bottom box out of a
+    ten-box stack displaced all nine above it. If it were teleported, it would pass through walls
+    and feel weightless.</p>
+    <p class="note">The spring needs a limit. Without one, a cursor flung across the screen
+    produced a 290 m/s body that shot straight through a wall.</p>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>By the numbers</h2>
+    <dl class="figs">
+      <div><dt>Engine</dt><dd>6.4k lines</dd></div>
+      <div><dt>App</dt><dd>5.0k lines</dd></div>
+      <div><dt>Tests</dt><dd>910</dd></div>
+      <div><dt>Libraries</dt><dd>0</dd></div>
+      <div><dt>Bodies at 60fps</dt><dd>300</dd></div>
+      <div><dt>Time per slice</dt><dd>2.4 ms</dd></div>
+      <div><dt>Solver passes</dt><dd>28</dd></div>
+      <div><dt>Stack settles in</dt><dd>2.2 s</dd></div>
+    </dl>
+    <p style="margin-top:1.4rem">Measured in a real browser on a 2019 laptop, with three hundred
+    bodies awake and six hundred contacts live. The simulation uses about a seventh of the time
+    available in a frame; the rest is drawing.</p>
+  </div></section>
+
+  <footer><div class="wrap">
+    Built by a team of ten AI agents behind eleven automated checks &mdash; see the companion page,
+    <em>Factory Schematic</em>. Honest per-requirement status lives in <code>STATUS.md</code>.
+  </div></footer>
