@@ -4,7 +4,7 @@
  *  - run time:     execute factory/gates/fixtures/runtime-probe.ts in BARE NODE via tsx,
  *                  which also proves §1.3 (the core imports with no DOM present)
  */
-import { has, sh, ok, fail } from './lib/util.mjs'
+import { has, sh, ok, fail, skip, globMatch } from './lib/util.mjs'
 import { writeFileSync, mkdirSync } from 'node:fs'
 
 export const name = 'api'
@@ -19,8 +19,14 @@ const TSCONFIG = {
   include: ['factory/gates/fixtures/api.conformance.ts', 'src/core/**/*.ts'],
 }
 
-export async function run() {
-  if (!has('src/core/index.ts')) return fail('src/core/index.ts does not exist yet')
+export async function run(ctx) {
+  if (!has('src/core/index.ts')) {
+    const owns = Array.isArray(ctx?.task?.allowed) &&
+      ctx.task.allowed.some(g => globMatch(g, 'src/core/index.ts'))
+    const terminal = ctx?.stage === 'report' || ctx?.stage === 'all'
+    if (owns || terminal) return fail('src/core/index.ts does not exist yet')
+    return skip('§2 surface not built yet — nothing to conform to', 'world.md / T012')
+  }
   if (!has('node_modules')) return fail('node_modules missing — run npm install')
 
   const details = []

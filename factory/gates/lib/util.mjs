@@ -7,6 +7,20 @@ export const ROOT = process.cwd()
 export const ok = (summary, details = []) => ({ ok: true, summary, details })
 export const fail = (summary, details = []) => ({ ok: false, summary, details })
 
+/**
+ * The artifact this gate checks does not exist yet and is assigned to a task that has not run.
+ * NOT the same as a pass, and printed distinctly — "the check did not run" and "the check passed"
+ * must never look alike. Terminal stages (`report`, `all`) treat SKIP as a FAIL, because by then
+ * everything must exist.
+ *
+ * Added after I made the same stage-design mistake twice: `core-impl` demanded `src/core/index.ts`
+ * from the first bottom-of-DAG task, and `stability` demanded the public surface, the oracle and a
+ * vite build from a solver-tuning task. Both times an honest agent had to hand off red gates for
+ * reasons its brief had caused. A reason and an owner, rather than a new stage each time.
+ */
+export const skip = (summary, owner, details = []) =>
+  ({ ok: true, skipped: true, summary: `${summary} [assigned ${owner}]`, details })
+
 /** Run a shell command. Never throws; returns {code, out}. */
 export function sh(cmd, opts = {}) {
   try {

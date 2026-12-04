@@ -249,3 +249,25 @@ would be in from the first commit.
 
 Narrower practice adopted now: commit with `--task TNNN` scoping rather than broad path lists, so
 an in-flight module is not swept even when `seals` would permit it.
+
+## 2026-12-04 — `seal.mjs --all`: accepting a task means re-sealing every task it touched
+**Prompted by**: the `seals` gate blocking my own commit, correctly.
+
+T011 closed coverage defects belonging to six earlier tasks, so it legitimately edited files
+sealed by T003, T004, T005, T006, T007 and T008. While T011 was open the gate authorised those
+edits ("claimed by open task T011"); the moment I marked it `done` the authorisation vanished and
+eight sealed files were suddenly "changed without a new attempt". The gate was right — the
+*workflow* was incomplete.
+
+This is a design gap in my seals model, not a bug: I thought of a seal as belonging to one task,
+when in practice a verified file can be legitimately edited by a *later* task. Accepting work
+therefore means re-sealing every task whose files it touched, which by hand is six commands I
+would eventually forget — and a forgotten integrity check becomes a permanently red gate, which
+becomes an ignored gate.
+
+`seal.mjs --all` re-seals every `done` task in one command. Also fixed a variable shadowing in my
+own edit (`const all` inside the function shadowed the `--all` flag), which is twice now that a
+factory helper has needed a fix on first use. Worth saying plainly: the gates and tooling are
+code, they are written under the same conditions as everything else, and they get the same class
+of mistakes. The difference is that a broken gate fails loudly in my face, which is most of why
+this approach works at all.

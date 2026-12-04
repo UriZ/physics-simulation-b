@@ -85,3 +85,18 @@ still-running agents, not mutants, and will be superseded by their handoffs. One
 now reverted, with the revert committed on its own.
 
 Fixes: `seals` gate, `commit.mjs`, PROTOCOL §4a/§4c. Detailed in CHANGELOG.
+
+## 2026-12-04 — a gate corrected the orchestrator's reading of a handoff
+
+T011's gate found that my claim about D015 — "a tolerance 200x the measured error was admitting
+three structural mutations" — was true of one test and false of the suite. Four mutants, all
+caught by other tests even at the loose bound. The handoff had disclosed those other tests in its
+own table; I over-read it and then repeated the stronger version in a commit message and to the
+user. Corrected on the task file.
+
+The mechanism that caught it is worth recording: I had told this gate to *re-run* the specialist's
+measurements rather than read them, and I only added that instruction because the solver handoff
+arrived at the same time and I was worried T016 would tune against a false baseline. An
+instruction added for one reason caught something unrelated. The generalisable version is that
+"verify the numbers, do not read them" is worth saying to every gate, not only when the numbers
+feed a downstream tuning pass — and I have put it in the two remaining gate briefs.

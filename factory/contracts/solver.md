@@ -124,6 +124,24 @@ Three corrections, all from T009's measurements. See
    then-all-contacts in ascending index order is bit-identical to a per-island loop. Do not "fix"
    the missing range.
 
+### Orchestrator amendment 2, 2026-12-04 — after the T016 stability pass
+
+1. **`SOLVER` tuning values are now `velocityIterations: 24` and `relaxIterations: 4`** (new
+   field). The original starting values (8 / none) are stale. Chosen from a measured table at 200
+   and 300 bodies against the §5 60 fps budget; see T016's handoff.
+2. **`applyRestitution(s: BodyStore, c: ContactArray): void` is a new export**, and the solve is
+   now three-stage: `velocityIterations` biased sweeps → `relaxIterations` sweeps with
+   `useBias: false` → `applyRestitution` once (Box2D 3.x's scheme).
+3. **`useBias: false` drops the restitution target ONLY — the speculative limit survives it.**
+   The original sentence said it drops both. That is wrong here and the reason is specific to
+   ADR-002's choice of a pseudo-position pass: because the position pass writes no velocity, the
+   only velocity biases that exist are restitution and speculation. Dropping speculation in the
+   relax sweeps lets a fast body pass through the surface it was meant to stop at; dropping
+   restitution is the whole point of relaxing.
+4. **The cone invariant is now exact and needs no qualification**: `|jt| <= friction * jn` after
+   every iteration, including after `applyRestitution`. Measured 0 excursion over 400 seeded
+   scenes, against 22.29 relative under the old friction-first order.
+
 ## Ownership
 
 - `src/core/solver/**`

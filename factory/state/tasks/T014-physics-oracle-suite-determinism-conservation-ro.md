@@ -10,6 +10,7 @@ budget: 3
 allowed:
   - test/oracle/**
   - test/core/solver/**
+  - test/core/islands/sleep.test.ts
 forbidden: []
 depends_on:
   - T012
@@ -103,6 +104,36 @@ cases where the implementation is correct and a forbidden alternative passes all
   at `loadScene` — a world importing from parsed scene JSON would have the solver mutating the
   scene's own objects every sub-step. Add the mirror of the existing export-copy assertion.
 
+### Two test bodies routed to you from the T016 stability pass
+
+`solver-surgeon` found both and was explicitly forbidden from fixing either — it may not author or
+weaken a test that measures its own work. Both are in your boundary.
+
+**1. The skipped ten-box settle test needs a *body*, not an un-skip.**
+`test/core/islands/sleep.test.ts`'s skipped test currently contains `expect(true).toBe(false)` — a
+placeholder. T006 wrote it that way deliberately so it could not rot into a false green, and T016
+correctly refused to un-skip a test that would simply fail. Write the real one. Measured values
+from the shipped tree, after the stability pass:
+
+- ten 1x1 boxes placed touching from `y = 0.5` on static ground reach a 31-consecutive-sub-step
+  window under both `SLEEP` tolerances at **sub-step 134 (2.233 s)**
+- deepest overlap over sub-steps 60–600: **0.001042 m** (79% under `linearSlop`)
+- lateral excursion: **0.0299 m** · tilt: **0.00459 rad** · top box: **9.49574 m** (placed 9.5)
+
+T016's guidance, which I am passing on as-is: **a bound of 150 sub-steps has 1.12x margin** and
+matches what `test/core/solver/stack.test.ts` uses; **a bound of 120 — the literal "within 2 s" in
+the test's own title — would be red and must not be written.** The title says 2 s and no §4
+requirement asks for that; rename it rather than writing a bound you know fails.
+
+**2. Two exact-float-zero assertions in `test/core/solver/friction.test.ts` pass by luck.**
+The "stays put below / just below the friction angle" tests assert `expect(m.speed).toBe(0)`. They
+hold on the shipped configuration, so T016 changed nothing — but they die under **five of its
+sixteen** mutants, every one a solver reordering or iteration change rather than a physics error.
+Reconstructed at 24+1 sweeps the speeds measure **1.42e-17** and **3.25e-18** m/s. The next tuning
+pass will trip them. Replace with a bound many orders under `SLEEP.linearTolerance` (`< 1e-12`),
+which is still far stronger than anything physical. `TRAPS.md` warns about exact-zero float
+assertions twice; this is the instance.
+
 ### Rules specific to you
 
 - **Prove each oracle can fail.** Break the thing it tests — flip a sign, zero a term — in a
@@ -129,4 +160,8 @@ cases where the implementation is correct and a forbidden alternative passes all
 - [ ] Suite runs in under 30 s; state the measured time
 - [ ] D024 written as a public-API oracle (stack + removal + overlap bound), D025 as a structural
       key-scale assertion, D026 as the import-copy mirror — each verified to kill its mutant
+- [ ] The ten-box settle test has a real body with a justified bound (not 120 sub-steps), and is
+      un-skipped and passing
+- [ ] The two `toBe(0)` friction assertions replaced with justified bounds, with the measured
+      1.42e-17 / 3.25e-18 figures in the comment
 - [ ] Any failure is filed as a defect with a repro, not worked around

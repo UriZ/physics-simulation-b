@@ -18,7 +18,7 @@ const STAGES = {
   'core-unit': ['boundaries', 'seals', 'constraints', 'unit'],
   'core-impl': ['boundaries', 'seals', 'constraints', 'api', 'build'],
   oracle: ['boundaries', 'seals', 'constraints', 'invariants', 'build'],
-  stability: ['boundaries', 'seals', 'constraints', 'api', 'invariants', 'build'],
+  stability: ['boundaries', 'seals', 'constraints', 'unit', 'api', 'invariants'],
   'app-impl': ['boundaries', 'seals', 'constraints', 'testids', 'build'],
   'browser-qa': ['boundaries', 'constraints', 'testids', 'browser'],
   scenes: ['boundaries', 'seals', 'constraints', 'scenes', 'build'],
@@ -69,22 +69,25 @@ for (const g of set) {
   try {
     const mod = await LOADERS[g]()
     const r = await mod.run(ctx)
-    results.push({ gate: g, ok: !!r.ok, summary: r.summary, details: r.details ?? [], ms: Date.now() - t0 })
+    results.push({ gate: g, ok: !!r.ok, skipped: !!r.skipped, summary: r.summary, details: r.details ?? [], ms: Date.now() - t0 })
   } catch (e) {
     // Fail closed.
     results.push({ gate: g, ok: false, summary: `gate crashed: ${e.message}`, details: [String(e.stack ?? e)], ms: Date.now() - t0 })
   }
 }
 
-const allOk = results.every(r => r.ok)
-const line = results.map(r => `${r.gate}:${r.ok ? 'PASS' : 'FAIL'}`).join(' ')
+// Terminal stages must have every artifact; a SKIP there is a FAIL.
+const terminal = stage === 'report' || stage === 'all'
+const verdict = (r) => (r.skipped ? (terminal ? 'FAIL' : 'SKIP') : r.ok ? 'PASS' : 'FAIL')
+const allOk = results.every(r => verdict(r) === 'PASS' || verdict(r) === 'SKIP')
+const line = results.map(r => `${r.gate}:${verdict(r)}`).join(' ')
 
 if (asJson) {
   console.log(JSON.stringify({ stage, task: taskId ?? null, ok: allOk, line, results }, null, 2))
 } else {
   console.log(`\n=== GATE ${stage}${taskId ? ' / ' + taskId : ''} ===`)
   for (const r of results) {
-    console.log(`\n[${r.ok ? 'PASS' : 'FAIL'}] ${r.gate} (${r.ms}ms) — ${r.summary}`)
+    console.log(`\n[${verdict(r)}] ${r.gate} (${r.ms}ms) — ${r.summary}`)
     for (const d of r.details) console.log('    ' + d)
   }
   console.log(`\nGATE_RESULT ${allOk ? 'PASS' : 'FAIL'} :: ${line}`)

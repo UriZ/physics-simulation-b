@@ -223,9 +223,10 @@ verified — reproduce it before you build on it.
   426 tests. The design is right — correct by construction, free — but the stated consequence was
   an order of magnitude too large. Third time a gate has corrected a trap's mechanism; see the
   trust rule at the top of this file.
-- **`positionIterations` does nothing for stack settling.** First sleep lands at sub-step 584 for
-  1, 2, 3, 4 and 8 position iterations, with overlap varying 0.00477–0.00482. The only lever is
-  `velocityIterations`. Verified independently by the gate. Do not spend time there.
+- **`positionIterations` does nothing for stack *settling*** — first sleep lands at sub-step 584
+  for 1, 2, 3, 4 and 8, overlap varying 0.00477–0.00482. The only lever on the stack is the total
+  sweep count. **Correction (T016):** it is not inert in general — `positionIterations: 1` kills
+  two friction tests. Do not spend time on it for stacks; do not conclude it can be lowered.
 - **`e = 1` gains energy, and it is the integrator, not the solver.** `integrateVelocities` runs
   before the restitution reference is captured, so a bounce returns `v + g*h`, gaining
   `v*g*h + (g*h)²/2` of specific energy per bounce. Measured 0.34% *below* that closed form over
@@ -238,3 +239,31 @@ verified — reproduce it before you build on it.
   bit-identical to a per-island loop. Do not "fix" the missing parameter.
 - **`out` indices are not manifold indices.** A zero-point manifold produces no constraint, so
   island endpoint arrays must be built from the `ContactArray`, not from the manifold list.
+
+## From the stability pass (T016, `solver-surgeon`)
+
+- **A relax pass has nothing to relax in this engine unless restitution moves out of the velocity
+  sweeps — and adding one anyway *deletes the bounce*.** ADR-002 chose a pseudo-position pass over
+  soft constraints, so there is no positional velocity bias; the thing Box2D 3.x's relax pass
+  exists to remove does not exist here. Add relax sweeps while restitution still lives inside
+  `solveContactVelocities` and the relax sweeps drive `vn` back to 0 by lowering `jn`, so you
+  measure a solver that has stopped bouncing. The three-stage order (biased → relax → restitution)
+  is not stylistic; it is the only order in which a relax pass is not destructive.
+- **`useBias: false` must drop the restitution target only — never the speculative limit.**
+  Dropping speculation in the relax sweeps lets a fast body pass through the surface it was meant
+  to stop at.
+- **`velocityIterations` and `relaxIterations` are interchangeable for a stack and not for
+  restitution.** A stack has `e = 0` and `sep <= 0`, so a relax sweep is bit-identical to a biased
+  one there — 8+4 reproduces 12+0 digit for digit. Tuning one by watching only the stack will
+  silently change restitution behaviour.
+- **Exact-float-zero assertions in `test/core/solver/friction.test.ts` pass by luck.** Two
+  "stays put below the friction angle" tests assert `expect(m.speed).toBe(0)`. They hold on the
+  shipped configuration but die under five of sixteen solver reorderings/retunes — none of them a
+  physics error. Measured 1.42e-17 and 3.25e-18 m/s at 24+1 sweeps. The next tuning pass will
+  almost certainly trip them. A bound many orders under `SLEEP.linearTolerance` is still far
+  stronger than anything physical.
+- **The §5 "60 fps with 200 bodies" claim rests on a derating assumption, not a measurement.**
+  T016 measured 0.889 ms at 200 bodies and 1.671 ms at 300 on Apple silicon, then derated by 3.5x
+  for a 2019-era Intel laptop — an assumption it flagged as the one number it could not take
+  itself. Derated: 18.7% of a 16.67 ms frame at 200 bodies. Anyone reporting the §5 MUST must
+  report the derating with it.

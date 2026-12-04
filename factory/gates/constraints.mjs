@@ -3,7 +3,7 @@
  * every item here is a stated non-negotiable, so a violation is a project failure,
  * not a quality opinion. Fails closed.
  */
-import { read, has, walk, ok, fail } from './lib/util.mjs'
+import { read, has, walk, ok, fail, globMatch } from './lib/util.mjs'
 import { dirname, normalize } from 'node:path'
 
 const BANNED = [
@@ -83,11 +83,15 @@ export async function run(ctx) {
   // The public surface is the DAG *sink*: world.md owns src/core/index.ts and is implemented
   // last, so demanding it at a bottom-of-DAG stage forces an honest agent to hand off a red
   // gate on an instruction its own brief gave it. (dev-foundation T002 feedback.)
-  const surfaceExpected = ctx?.stage !== 'core-unit'
-  if (surfaceExpected && !has('src/core/index.ts')) {
-    bad.push('src/core/index.ts missing — §1.3 requires the public surface there')
-  } else if (!surfaceExpected && !has('src/core/index.ts')) {
-    notes.push('src/core/index.ts absent — not required at stage core-unit (world.md owns it)')
+  // Require the surface from the task that OWNS it, or at a terminal stage — not from every task
+  // that happens to run before the DAG sink. Keying on stage name was the narrower earlier fix and
+  // I then made the same mistake again on `stability`.
+  const ownsSurface = Array.isArray(ctx?.task?.allowed) &&
+    ctx.task.allowed.some(g => globMatch(g, 'src/core/index.ts'))
+  const terminal = ctx?.stage === 'report' || ctx?.stage === 'all'
+  if (!has('src/core/index.ts')) {
+    if (ownsSurface || terminal) bad.push('src/core/index.ts missing — §1.3 requires the public surface there')
+    else notes.push('src/core/index.ts absent — owned by world.md, which has not run; not this task\'s gate')
   }
 
   for (const f of coreFiles) {
