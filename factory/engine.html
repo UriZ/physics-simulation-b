@@ -8,7 +8,7 @@
 <style>
   :root {
     --paper:#EDEEEA; --panel:#F8F9F6; --ink:#151B18; --muted:#5D665F;
-    --rule:#CBD0C9; --accent:#1E6B4F; --shade:rgba(30,107,79,0.09);
+    --rule:#CBD0C9; --accent:#1E6B4F; --shade:rgba(30,107,79,0.09); --stop:#A33A2C;
     --disp:Archivo,"Helvetica Neue",Arial,sans-serif;
     --body:"Source Serif 4",Georgia,serif;
     --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
@@ -16,12 +16,12 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --paper:#0E1311; --panel:#161D1A; --ink:#DEE5E0; --muted:#8A968E;
-      --rule:#27322C; --accent:#4FB98C; --shade:rgba(79,185,140,0.14);
+      --rule:#27322C; --accent:#4FB98C; --shade:rgba(79,185,140,0.14); --stop:#E0796A;
     }
   }
   :root[data-theme="dark"] {
     --paper:#0E1311; --panel:#161D1A; --ink:#DEE5E0; --muted:#8A968E;
-    --rule:#27322C; --accent:#4FB98C; --shade:rgba(79,185,140,0.14);
+    --rule:#27322C; --accent:#4FB98C; --shade:rgba(79,185,140,0.14); --stop:#E0796A;
   }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--paper); color:var(--ink);
@@ -71,6 +71,21 @@
   .s-dim { fill:var(--muted); }
   .tw { overflow-x:auto; border:1px solid var(--rule); margin:0 0 1.15rem; }
   .wide { max-width:50rem; }
+  .f-ground { fill:var(--rule); }
+  .f-ball { fill:var(--shade); stroke:var(--ink); stroke-width:1.25; }
+  .f-vel { fill:none; stroke:var(--stop); stroke-width:2; }
+  .f-box { fill:var(--panel); stroke:var(--ink); stroke-width:1.25; }
+  .f-flow { fill:none; stroke:var(--ink); stroke-width:1.5; }
+  .f-rule { fill:none; stroke:var(--rule); stroke-width:1; }
+  .f-cap { font-family:var(--mono); font-size:10px; fill:var(--ink); letter-spacing:0.12em; }
+  .f-num { font-family:var(--mono); font-size:13px; fill:var(--accent); }
+  .f-ttl { font-family:Archivo,sans-serif; font-weight:700; font-size:12px; fill:var(--ink);
+    letter-spacing:0.05em; }
+  .f-d { font-family:Archivo,sans-serif; font-size:12px; fill:var(--muted); }
+  .f-n { font-family:Archivo,sans-serif; font-size:11.5px; fill:var(--ink); }
+  .f-lab { font-family:Archivo,sans-serif; font-size:11px; fill:var(--muted); }
+  .f-val { font-family:var(--mono); font-size:12px; fill:var(--ink); }
+  .f-acc { fill:var(--accent); } .f-bad { fill:var(--stop); } .f-dim { fill:var(--muted); }
   table { border-collapse:collapse; width:100%; min-width:0; font-size:0.875rem;
     background:var(--panel); }
   th,td { text-align:left; padding:0.5rem 0.7rem; border-bottom:1px solid var(--rule);
@@ -302,6 +317,83 @@
   &ldquo;this should rotate&rdquo; &mdash; it measures the gap between the middle and the push
   point, and the spin comes out of that gap. Which is why a domino hit near the top topples, and
   hit at the base just slides.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>One frame, worked through</h2>
+  <p>A 1 kg ball, 25 cm across, dropped from 1.5 m. Nothing else in the scene but the ground.
+  For thirty frames it simply falls. <strong>Frame 31 is the one where it lands</strong> &mdash;
+  these are the real numbers from running it.</p>
+</div></section>
+
+<div class="band"><figure>
+  <div class="scroller">
+      <svg viewBox="0 0 940 636" role="img" aria-label="One frame of a ball landing on the ground, step by step with real numbers">
+      <title>One frame, worked through</title>
+      <text class="f-cap" x="10" y="24">THE SITUATION &mdash; frame 31, the moment it lands</text>
+      <rect class="f-ground" x="10" y="104" width="250" height="18"/>
+      <circle class="f-ball" cx="78" cy="92" r="19"/>
+      <path class="f-vel" d="M78 54 L78 68"/><path d="M78 73 l-4.5 -9 h9 z" fill="var(--stop)"/>
+      <text class="f-n" x="132" y="62">arriving at 4.9 m/s</text>
+      <text class="f-n f-dim" x="132" y="78">1 kg &middot; radius 0.25 m &middot; no bounce</text>
+      <text class="f-n f-dim" x="132" y="98">ground top is y = 0, so it should rest at y = 0.25</text>
+      <text class="f-n f-bad" x="132" y="116">right now y = 0.23288 &mdash; already 1.7 cm too low</text>
+      <path class="f-rule" d="M10 168 L930 168"/>
+      <text class="f-cap" x="10" y="158">THE FIVE PASSES</text>
+      <text class="f-cap f-dim" x="930" y="158" text-anchor="end">SPEED &amp; POSITION AFTER EACH</text>
+      <rect class="f-box" x="10" y="190" width="196" height="64" rx="1"/>
+      <text class="f-num" x="26" y="216">1</text>
+      <text class="f-ttl" x="46" y="216">ADD WHAT IS PUSHING</text>
+      <text class="f-d" x="226" y="212">gravity for 1/60 s: &minus;9.81 &divide; 60 = &minus;0.1635 m/s</text>
+      <text class="f-lab" x="930" y="212" text-anchor="end">falling at</text>
+      <text class="f-val" x="930" y="230" text-anchor="end">&minus;5.0685 m/s&nbsp;&nbsp;y 0.23288</text>
+      <path class="f-flow" d="M108 254 L108 268"/>
+      <rect class="f-box" x="10" y="268" width="196" height="64" rx="1"/>
+      <text class="f-num" x="26" y="294">2</text>
+      <text class="f-ttl" x="46" y="294">ROUGH CHECK</text>
+      <text class="f-d" x="226" y="290">ball&rsquo;s box overlaps ground&rsquo;s box &rarr; 1 pair worth testing</text>
+      <text class="f-lab" x="930" y="290" text-anchor="end">unchanged</text>
+      <text class="f-val" x="930" y="308" text-anchor="end">&minus;5.0685 m/s&nbsp;&nbsp;y 0.23288</text>
+      <path class="f-flow" d="M108 332 L108 346"/>
+      <rect class="f-box" x="10" y="346" width="196" height="64" rx="1"/>
+      <text class="f-num" x="26" y="372">3</text>
+      <text class="f-ttl" x="46" y="372">EXACT CHECK</text>
+      <text class="f-d" x="226" y="368">circle vs box &rarr; contact at (0, &minus;0.009), pointing straight up,<tspan class='f-bad'> overlapping by 0.01712 m</tspan></text>
+      <text class="f-lab" x="930" y="368" text-anchor="end">unchanged</text>
+      <text class="f-val" x="930" y="386" text-anchor="end">&minus;5.0685 m/s&nbsp;&nbsp;y 0.23288</text>
+      <path class="f-flow" d="M108 410 L108 424"/>
+      <rect class="f-box" x="10" y="424" width="196" height="64" rx="1"/>
+      <text class="f-num" x="26" y="450">4</text>
+      <text class="f-ttl" x="46" y="450">SOLVE</text>
+      <text class="f-d" x="226" y="446">the ground must cancel that fall: <tspan class='f-acc'>push of 5.0685 N&middot;s upward</tspan> = 1 kg &times; 5.0685 m/s</text>
+      <text class="f-lab" x="930" y="446" text-anchor="end">stopped</text>
+      <text class="f-val" x="930" y="464" text-anchor="end">0.0000 m/s&nbsp;&nbsp;y 0.23288</text>
+      <path class="f-flow" d="M108 488 L108 502"/>
+      <rect class="f-box" x="10" y="502" width="196" height="64" rx="1"/>
+      <text class="f-num" x="26" y="528">5</text>
+      <text class="f-ttl" x="46" y="528">MOVE</text>
+      <text class="f-d" x="226" y="524">speed is now zero, so no fall &mdash; but the overlap is nudged out</text>
+      <text class="f-lab" x="930" y="524" text-anchor="end">at rest</text>
+      <text class="f-val" x="930" y="542" text-anchor="end">0.0000 m/s&nbsp;&nbsp;<tspan class='f-acc'>y 0.23879</tspan></text>
+      <text class="f-n f-dim" x="10" y="608">The push exactly equals mass &times; the speed it had to remove. The 0.6 cm rise in pass 5 is the overlap being corrected, not the ball bouncing.</text>
+      </svg>
+  </div>
+</figure></div>
+
+<section><div class="wrap">
+  <p>Two things in that are worth pausing on.</p>
+  <p><strong>The ball was already 1.7 cm inside the ground before anything noticed.</strong> That
+  is not a bug &mdash; it is unavoidable. Time moves in jumps, and in the previous jump the ball
+  travelled 8 cm. It was above the ground at the start of that jump and below it at the end. The
+  engine never sees the moment of contact; it sees the overlap afterwards and fixes it.</p>
+  <p><strong>The push is exactly 5.0685 N&middot;s, which is 1 kg &times; 5.0685 m/s.</strong> The
+  ground works out precisely the push needed to cancel the fall, and no more. Had the ball been
+  bouncy, the push would have been larger &mdash; enough to reverse the speed rather than just
+  remove it.</p>
+  <p>Then pass 5 nudges it up 0.6 cm, chipping away at the overlap. It does not jump straight to
+  the correct height, because snapping objects into place injects energy and makes stacks jitter.
+  Over the next few frames the ball settles to its resting height and <strong>the whole thing
+  goes to sleep</strong>, costing nothing until something disturbs it.</p>
 </div></section>
 
 <section><div class="wrap">
