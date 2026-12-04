@@ -828,3 +828,34 @@ reproduced exactly as described: every non-zero sample in a 180-frame run is a m
 — which a settled 11-body stack is — reads 0 whatever the core does. ~13% of frames still read 0
 for that reason alone. `STATUS.md` should say so next to the step-time overlay (`spec-auditor`,
 T023).
+
+### D038 — two untagged bodies observed in a running `02-stack`; NOT REPRODUCIBLE — severity: unconfirmed
+**Observed by**: the orchestrator, driving the app in Chrome for the first time.
+**What was seen**: after loading `?scene=02-stack` and clicking Run once, `world.bodies()` returned
+**13** bodies — the 11 from the scene plus `b0` at x=2.317 and `b1` at x=8.293, both untagged — and
+the stack had leaned 2.74 m off-centre (`box9` at x=-2.740) before settling.
+
+**Reproduction attempts — three, all clean:**
+
+| attempt | method | bodies | extra ids | asleep | max lateral |
+|---|---|---|---|---|---|
+| 1 | fresh load, no interaction at all | 11 | none | — | — (paused at step 0) |
+| 2 | `__sim.play()` via the hook, 4 s | 11 | none | 10/10 | **0.0218 m** |
+| 3 | mouse click on `reset`, then mouse click on `play`, 4 s | 11 | none | 10/10 | **0.0218 m** |
+
+The scene file has 11 bodies and the world had 11 on load, so nothing spawns at load time. Attempt
+3 replicated the original interaction exactly (a real synthesised mouse click on the Run control,
+not a hook call) and produced a straight stack.
+
+**0.0218 m of lateral drift is consistent with — and slightly better than — the 0.0299 m
+`solver-surgeon` measured and the T016 gatekeeper confirmed.** So the engine behaves as documented.
+
+**Status**: **unconfirmed, cannot reproduce.** Recorded rather than closed, because something did
+produce those bodies and I do not know what. The most likely explanations I cannot rule out: a
+stray pointer event in the first tab (which was a different window size, and whose session began
+with a `navigate` that created the tab under the cursor), or an interaction between the dev server
+I had started moments earlier and the page's first paint. **It is not filed as a product defect**,
+because three attempts to reproduce it failed and filing an unreproducible observation as a real
+defect would be exactly the kind of unverified claim this factory's trust rule exists to prevent.
+Worth one targeted `browser-qa` test if anyone sees it again: assert `bodies().length` equals the
+scene's body count after a pointer-driven play.
