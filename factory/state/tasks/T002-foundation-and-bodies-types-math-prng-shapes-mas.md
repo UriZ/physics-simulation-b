@@ -8,7 +8,6 @@ attempt: 1
 base: 3fb1236516cdf8a9abdfb81d3cc36775fd55d8fe
 budget: 3
 allowed:
-  - src/core/types.ts
   - src/core/math/**
   - src/core/shapes/**
   - src/core/bodies/**
@@ -424,3 +423,16 @@ T002 is **PASS**; no attempt burned.
   than reading for plausibility, and verified the §2 transcription by extracting the spec's code
   block and `diff -u`-ing it rather than by eye. Both are now expectations I will state in future
   gatekeeper briefs.
+
+## Orchestrator note 2 — `src/core/types.ts` removed from this task's boundary
+
+The `seals` gate flagged `src/core/types.ts` as changed-without-a-new-attempt under T002's seal
+after T012 appended the §2 `World` interface to it. The gate was right and the stale fact was this
+task's `allowed:` list: ownership of that file **transferred to `factory/contracts/world.md`** on
+2026-12-04, because §2's `World` declares `serialize(): Scene` and `Scene` belongs to the DAG sink,
+so the file could not compile in slice 1. The transfer is recorded in both contracts' amendments.
+
+I have removed the glob here rather than re-sealing around it, because the seal was correct and the
+*ownership record* was what had drifted. T002 created the file; T012 owns it. This is the third
+time the integrity gate has caught a bookkeeping error of mine rather than a code problem, which
+is roughly what I would hope a baseline-comparison gate is for.

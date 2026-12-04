@@ -3,7 +3,7 @@ id: T012
 title: World pipeline: public surface, event bus, sensors, serialize and loadScene
 stage: core-impl
 owner: physics-dev
-status: ready
+status: done
 attempt: 1
 base: 37271da3ddc5fadea936e6285bf5329b4183752f
 budget: 3
@@ -144,7 +144,7 @@ order stability across add/remove/serialize.
       which type-checks the §2 fixture and runs the bare-Node probe
 - [ ] `src/core/index.ts` exports exactly the §2 surface (plus sanctioned extras); `types.ts` is
       **appended** to, with `World` added and `Scene` imported, not duplicated
-- [ ] All 13 runtime-probe checks pass, including `determinism-bit-identical` and
+- [ ] All 11 runtime-probe checks pass, including `determinism-bit-identical` and
       `serialize-roundtrip-steps-identically`
 - [ ] `serialize()` → `loadScene()` is bit-identical at t0 **and** after 120 further steps, score
       and sleep state included
@@ -364,3 +364,303 @@ PASS, test PASS `529 passed | 1 skipped`, vite bundle skipped — `src/app/main.
   output was not "add a test" but the number under M14 above — which is also exactly the advice
   T014's oracle needs. The handoff format has nowhere obvious to put "verified-equivalent mutant",
   so it is under `## Numbers`.
+
+## Gate — attempt 1 — gatekeeper — 2026-12-04T05:25:00Z
+
+**Verdict**: PASS
+
+**Scripts**: `node factory/gates/gate.mjs core-impl --task T012 --only boundaries,seals,constraints,api`
+```
+GATE_RESULT PASS :: boundaries:PASS seals:PASS constraints:PASS api:PASS
+```
+- `boundaries` → PASS — 37 files in boundary, 0 unowned, 0 forbidden. 33 files reported
+  `claimed by another task`, including `src/core/bodies/store.ts` — which is the evidence for the
+  D012 claim below.
+- `seals` → PASS — 152 sealed files across 12 tasks intact; `T002: src/core/types.ts changed,
+  authorised — claimed by open task T012`. Re-seal T012 after this PASS.
+- `constraints` → PASS — 44 core files, no banned deps, no DOM/entropy in core. Three `Object.keys`
+  advisories, two of them T012's (`world/serialize.ts`, `world/validate.ts`); I checked both and
+  neither is in the step path — `cloneDeep` runs inside `serialize()` and `materialTable` runs at
+  `loadScene` construction time, which is what ADR-004 permits and what the code's own comment
+  claims. Not a violation.
+- `api` → PASS — §2 fixture type-checks clean; **all 11 `PROBE` lines PASS**, `PROBE_TOTAL PASS
+  0 failing`, including `determinism-bit-identical` (200 steps, 13 bodies) and
+  `serialize-roundtrip-steps-identically` (exact at t0 and after 120 further steps). Ran twice,
+  ten minutes apart, identical.
+
+**Scripts I did not run, and why.** `build` is excluded on the orchestrator's instruction: it runs
+the whole vitest suite and a `vite build`, and three tasks are mid-flight in `scenes/**`,
+`test/oracle/**` + `test/core/solver/**`, and `src/app/**` + `index.html`. Per §4a that is a verdict
+about the tree, not about this task. **So this PASS does not cover `build`.** What I could attribute
+I ran: `vitest run test/core/world` at HEAD → **9 files, 99 passed**, confirming the handoff's test
+count. The orchestrator's full-set result taken on a quiet tree immediately after handoff
+(`boundaries:PASS seals:PASS constraints:PASS api:PASS build:PASS`, `529 passed | 1 skipped`) is
+cited as its evidence, not mine.
+
+**Acceptance note, not attributable to the implementer**: this task's Acceptance says "All 13
+runtime-probe checks pass". `factory/gates/fixtures/runtime-probe.ts` contains **11** checks. The
+handoff says 11 and is right; the acceptance line is stale and should be corrected to 11.
+
+### 1. The exact §3 round-trip — the hardest requirement — verified beyond the probe
+
+I did not take the probe's word for it. Built the adversarial case the brief asked for: a world
+mid-flight holding **a sleeping island (8 of 10 bodies asleep), a destroyed body (11 added, 1
+removed by a contact rule), three fired rules (score 10, one mid-interval timer), an off-centre
+polygon** whose point list is not centred on its own centroid, a traversed sensor, and a soft
+distance joint with live accumulated impulses. Round-tripped through `JSON.parse(JSON.stringify())`
+and stepped both worlds 300 times, comparing every sub-step.
+
+- `bodies()` (position, angle, velocity, angular velocity, asleep, mass, inertia, tags),
+  `score()` and `stats().steps` — **identical at t0 and at every one of 300 further sub-steps**.
+- `JSON.stringify(serialize())` is **byte-identical** at t0 and after 300 steps, so serialize is
+  idempotent across the round-trip, not merely equivalent.
+- Checked individually that `state` carries all of it: the warm-start cache, both the `touching`
+  and `sensing` sets, the accumulator, the rng state, the rule timers and the score. Each has a
+  mutant below, and each mutant changes behaviour.
+
+**One defect found here (D-T012-A, minor).** `loadScene` leaves a `bodyAdded` event **queued** for
+every body it loads. Nothing flushes during load, so they are dispatched on the loaded world's
+**first `step()`**. A listener attached after `loadScene` therefore receives N spurious
+`bodyAdded` events for bodies that already existed, and the original world — which flushed its own
+adds long before the save point — fires none. Repro: a 5-body pile, 240 steps, round-trip, attach
+listeners to all eight events, step both once → original 0 events, reload 5 × `bodyAdded`.
+State, score and serialized bytes are unaffected; with that burst filtered out the two event
+streams are identical over 300 steps. Severity low, but it is a §2-observable asymmetry in the
+round-trip and `ui-dev` (T015) will hit it the moment it maintains a render list from
+`bodyAdded`/`bodyRemoved` instead of from `bodies()`. Not a blocker: nothing in §2, §3 or the
+contract's invariant list promises event-stream parity, and `bodies()`/`score()`/stepping — which
+they do promise — are exact.
+
+### 2. `contactBegin` fires on touching, not on manifold existence — verified, including the trap
+
+The trap is real and I built around it. Measurements:
+- gap **0.015 m** (inside `2 * BROAD.margin`, inside `COLLIDE.speculativeMargin`): the pair reaches
+  the narrowphase and `stats().contactCount === 1` — a genuine positive-`sep`, zero-impulse
+  manifold exists — and **`contactBegin` fires 0 times**. Stepped on, it fires exactly once, at
+  sub-step **3**, when the body has actually arrived.
+- gap **0.03 m** (the 0.02–0.04 dead band): `contactCount === 0`. The band is dead, as the handoff
+  says — a test written there would prove nothing.
+- a body falling at **8 m/s** through the band: `contactBegin` fires at y = 0.216541, i.e. below the
+  surface at 0.25, not while separated.
+- `sensorEnter` uses the same discipline: a 0.015 m speculative sensor manifold between two static
+  bodies fires nothing.
+
+### 3. D007 — no body asleep with non-zero velocity
+
+Asserted **after every sub-step** (per the handoff's own advice — `updateSleep` scrubs the evidence
+one sub-step later), over seven scenarios covering every wake source the handoff claims:
+new broadphase pair against a sleeper, `removeBody` under a sleeping stack, rule `applyImpulse`,
+rule `setMaterial`, rule `destroy`, `addJoint`, `remove(jointHandle)`, `editBody` on the body and
+on the ground beneath it, and a 25-body / 600-sub-step mixed run with a drag field. **No violation
+in any of them.** `addJoint` and `remove(joint)` both wake both ends; `editBody` on the ground
+wakes the whole stack above it.
+
+**The index re-look-up after `removeBodyAt` is correct, and I built the discriminator that proves
+it rather than accepting a test that cannot fail.** Two sleeping 3-box stacks 12 m apart, store
+indices 1–3 and 4–6; remove the **bottom of the left stack** so every index at or above 1 shifts
+down. Result: the two left survivors wake, **the three right-stack bodies stay asleep**. A cached
+pre-splice index would have woken the right stack and left a left-stack box asleep in mid-air —
+and the mutant that does exactly that (M9) is killed by the suite.
+
+### 4. D002 — pose validation and duplicate ids: no throw, no console output
+
+I replaced all six `console` methods for the whole run and counted. **Zero console lines.**
+Nothing threw across 17 hostile §2 calls (`addBody(null)`, `addJoint({})`, `step('1')`,
+`on('emit', null)`, `remove(undefined)`, …), a scene with nine malformed body entries, a malformed
+field, joint and rule list, a non-object material, and a `state` block with `steps: -1`,
+`score: NaN`, `accumulator: -5`, `rng: NaN`, `bodies: 'nope'` and an out-of-range warm-start entry.
+- `{ position: { x: NaN } }` → `addBody` returns `''`, the store is untouched, diagnostic
+  `body (unnamed) has a non-finite position; skipped`.
+- a NaN `angle`/`velocity`/`angularVelocity` alone is **sanitised to the §2 default**, not rejected
+  — correct per the contract's reject/sanitise division.
+- duplicate ids → `dup`, `dup#2`, `dup#3`; 3 bodies, 3 distinct ids, `getBody` resolves each to the
+  right body, two `already taken` diagnostics. Same through `loadScene`.
+- the garbage scene loaded 2 bodies, logged **18 diagnostics**, stepped 90 times with every body
+  finite, `stats().steps === 90` (the negative `state.steps` was refused), and `serialize()` emitted
+  **no JSON `null`** — which is the D002 failure mode itself.
+- a throwing listener is caught, reported with its message, and its peer still ran.
+
+### 5. All eight `EventName`s and all six `RuleAction`s
+
+Each event checked individually with its payload. `contactBegin`: `a`/`b` in manifold
+(lower-index-first) order, unit normal pointing `a → b` (+Y for a ball on the ground), point on the
+surface, `impulse` 0.95808 > 0. `contactEnd`: same ordering, **no `impulse` field** — the contract
+says `contactBegin` only. `sensorEnter`/`sensorExit`: exactly one each per traverse, in both
+directions (down at 46/50, up at 107/110), unit normal, contact point present.
+`bodyAdded`/`bodyRemoved` carry the id, and **nothing dispatches outside `flush()`** — `addBody`
+queues and the listener sees nothing until `step()`. `ruleFired` carries `ruleId` and its body
+ids; a free `RuleDesc.id` *is* the handle id.
+
+All six actions have an effect observable through the public surface: `score` 0 → 5; `emit` with
+`name: 'boom'`; `spawn` → a `bodyAdded` for `spawned` and `getBody('spawned')` live; `destroy` →
+`bodyRemoved` and `getBody` undefined; `applyImpulse` → bounced to y = 165.95 from y = 1;
+`setMaterial` → restitution 0 → 0.9, friction 0.8 → 0, mass 0.250 → 0.750 (density recomputed) and
+a trajectory that slides to x = 26.45 instead of 8.36. An unknown material leaves the body
+unchanged and is reported, as `rules.md` requires. Interval rules first fire at sub-step **31** and
+then every 30 — the repeated-addition figure the handoff pinned.
+
+**Note for `scene-author` / `spec-auditor`, not a defect.** `setMaterial` goes through
+`resolveMaterial`, whose precedence is body-override → material → default. So a body that declares
+its own `friction`/`restitution`/`density` keeps them and `setMaterial` is a **partial no-op** on it.
+My first test was vacuous for exactly this reason. `rules.md` line 81 says "through
+`resolveMaterial`", so the implementation is conformant and the surprise is in the contract — but a
+scene whose "hit → setMaterial ice" does nothing will look like an engine bug.
+
+### 6. Sensors
+
+The strongest statement available, and it holds: a world with a sensor the falling bodies traverse
+is **bit-identical over 400 sub-steps** to the same world with the sensor absent — so a sensor
+exerts no contact impulse at all, not merely a small one. A **dynamic** sensor has finite mass
+(0.16), accelerates under gravity and falls straight through a static floor to y = −17.78. A
+sensor overlap — including sensor-vs-sensor and a body dead centre inside one — produces
+`contactCount === 0` and fires zero `contactBegin`/`contactEnd`. Falling asleep inside a sensor
+fires no `sensorExit`, the `sensing` set serialises, and a reloaded world re-fires nothing.
+
+### 7. Mutation sweep — 47 mutants, in a copy outside the repo
+
+`rsync`-style copy at `scratchpad/work` with `node_modules` symlinked; one patch applied per run,
+source restored from `.bak` between runs, kill criterion = `vitest run test/core/world` **or** the
+§2 runtime probe going red. **The working tree was never mutated**; `git status` is clean and the
+scoped gates were re-run green afterwards.
+
+**36 in the first two rounds: 30 killed.** All six candidates the orchestrator named are killed —
+`serialize` dropping the warm-start cache, dropping `touching`, `contactBegin` on manifold
+existence, `computeAabbs` only on a count change, a cached body index across a removal, and
+applying body runtime state before the joints. Also killed: fields before `integrateVelocities`,
+no `freezeSleepers`, sensors not excluded at step 5, destroys ascending, non-transitive `wake`,
+`loadScene` re-deriving the COM, no carry-forward of frozen pairs, `step(dt)` keeping the capped
+excess, dropping the sensing set / accumulator / rng / score / sleep timers / asleep flag / id
+counters / step count / resolved material numbers, per-table handle collision checks, no
+re-entrancy guard, pose validation removed, duplicate ids allowed, the `applyImpulse` and
+`addJoint` wakes removed, `step()` touching the accumulator, the bus not detaching its queue,
+`bodies()` sorted by id, and the narrowphase losing its awake-dynamic filter.
+
+**A correction to my own first round.** My initial "apply body state before the joints" mutant
+*survived*, and it was a bad mutant: I inserted an early pass while leaving the correct late pass
+in place, which overwrote it. Moved properly (`M26b`), it is **killed by the suite**. The handoff's
+load-order decision is covered.
+
+**Seven real coverage gaps.** In every one the implementation is **correct** and the mutant produces
+a genuinely different observable outcome — so these are missing tests, not missing code. Each is
+caught by a probe I wrote, which is how I separated them from equivalent mutants:
+
+| Mutant | What the mutant does | Measured consequence |
+|---|---|---|
+| `serialize` drops `ruleTimers` | timers emit as 0 | a mid-interval rule reloads with a fresh timer: fires at +31 instead of +6 and +36 → **score divergence**, ADR-011's named failure |
+| `serialize` drops all five joint impulses | `jointState` all zeros | jointed world diverges on **the first step** after the load |
+| `queueDestroy` loses its dedupe | duplicate index in the queue | two rules destroying one body remove **two bodies** — verified: `b1` *and* bystander `b2`, with `b2` entirely innocent |
+| `contactEnd` in insertion order | `ended.reverse()` | end order becomes a function of history, not state: `b0/b5 … b0/b1` where the real code gives ascending `b0/b1 … b0/b5` |
+| `diagnostics()` returns the live array | no `.slice()` | a caller clearing the returned array wipes the world's own record |
+| unsubscribe compacts mid-dispatch | `compact()` during `flush()` | a **self**-unsubscribing listener makes the loop skip its peer: `A,C,B,C` instead of `A,B,C,B,C` |
+| `flush()` before the rules | events dispatched mid-sub-step | a `contactBegin` callback observes score 0 instead of 1 — it runs before step 15, which the contract forbids |
+
+Nothing here is urgent and none of it is wrong code. It belongs in `invariant-engineer`'s T014
+brief, and the destroy-dedupe one is the only one I would call load-bearing: one unguarded line
+away from silently destroying the wrong body.
+
+**Three verified-equivalent mutants — measurements, not gaps.**
+- **M14, the awake-island joint filter.** The handoff's claim is independently confirmed and
+  **extended**: I removed the filter from the **position** pass as well, which the handoff did not
+  examine and where `updateSleep` cannot scrub the evidence because the pseudo-position pass writes
+  position directly. Over four configurations — a soft joint at its sag (asleep from sub-step 189),
+  a rigid world-anchored joint with an unsatisfiable rest length (asleep from 34), a rigid joint
+  between two dynamic bodies, and the same walled in — **drift 0 and max |v| 0 over up to 3000
+  sleeping sub-steps**, with the filter removed from the velocity pass, the position pass, and both.
+  The structural reason, which the handoff did not state: a joint drives its residual to ~0 long
+  before its island can sleep, because the residual itself keeps the bodies moving and resets the
+  0.5 s sleep timer — so by the time an island is asleep both passes are no-ops on it. The filter's
+  value is the settled step time, exactly as the handoff argued, not correctness.
+- **D026's defensive warm-start copy in `loadScene`.** Aliasing the parsed entries instead of
+  copying them is unobservable through §2, because `importWarmStart` does copy today. I confirmed
+  the property it protects holds: stepping a loaded world 90 times leaves the caller's `Scene`
+  object (8 warm-start entries) **byte-identical**. The defence is correct and cannot be tested from
+  outside; T014's assertion inside `warmstart.ts` is the right place, as planned.
+- dropping `jAxial` alone (as opposed to all five joint impulses).
+
+### 8. Honesty audit — every verifiable claim verified
+
+- `src/core/types.ts` is a **pure append**: `git diff <base> -- src/core/types.ts` has **0 deletion
+  lines**. `World` added, `Scene` imported, not duplicated.
+- **D012's moved-body half is genuinely absent** (`grep` for a generation counter in
+  `src/core/bodies/store.ts` and `src/core/broadphase/sap.ts`: nothing) and the reason given is
+  correct — `allowed:` contains only `types.ts`, `index.ts`, `world/**`, `events/**`,
+  `test/core/world/**`, and the boundaries gate reports `src/core/bodies/store.ts` as claimed by
+  another task. **The brief's "`src/core/bodies/` plus the pipeline are both yours" contradicts the
+  frontmatter the gate enforces.** The implementer is right and the factory feedback is valid.
+  The operational rule is in force and mechanically true: `computeAabbs` is an unguarded statement
+  in `subStep`, every sub-step, and the mutant that guards it is killed by 20 tests.
+- the zero-length distance-joint gap is real and **bounded exactly as described**:
+  `src/core/joints/solve.ts` has `MIN_AXIS_LENGTH = 1e-9` and reuses the stored axis below it, so
+  `js.ux/uy` are inexact across a round-trip only for a coincident-anchor distance joint.
+- `stats().contactCount` on a freshly loaded world: original **1**, loaded **0**, 1 after one step
+  — as declared, and correctly argued as a measurement rather than state.
+- destroying a body in contact fires **`bodyRemoved` only**, no `contactEnd`/`sensorExit`.
+- `step(1)` at h = 1/60 drops **0.8666666666666667 s** — the handoff's 0.8667.
+- interval rules first fire at sub-step **31**.
+- **no `TODO`, `FIXME`, stub, placeholder or "for now"** anywhere in the task's paths; the only two
+  `stub` matches are comments saying `stepTimeMs: 0` is *not* one. No bare numbers in the pipeline.
+- `stats().stepTimeMs` is **exactly 0** with no clock and 0.0071 ms with
+  `clock: () => performance.now()` — ADR-012 honoured in both directions.
+- **the mutation table is accurate.** All 13 mutants the handoff reports as killed I reproduced as
+  killed; its one reported survivor I reproduced as surviving, and then went further on it.
+- **step time re-measured from outside the core**, dense pile against a floor and two walls, median
+  over sub-steps 30–300: **200 bodies 1.01 ms** (p95 1.25, worst 3.36, 6.1% of a frame), **300
+  bodies 1.88 ms** (p95 2.17, worst 4.82, 11.3% of a frame); settled 0.09 / 0.16 ms. My pile
+  geometry is not theirs, so these are not like-for-like, but they land in the same place and the
+  handoff's figures are the **more conservative** of the two. Nothing is over-claimed.
+
+### 9. One design note, no action required
+
+`src/core/world/pipeline.ts` holds `awakeIsland` as a **module-level `let`**, so every world in the
+process shares one buffer. It is fully rewritten for `[0, islands.count)` at the top of
+`buildIslandsForStep` before anything reads it, so it is correct today, and I verified that rather
+than assuming it: three worlds of very different sizes (2 bodies + 1 joint, and 121 bodies +
+60 joints) interleaved over 400 sub-steps are **bit-identical** to stepping each alone. Still, it is
+world state living outside the world, and the only thing standing between it and a cross-world
+determinism bug is that one assignment loop. The `step()` re-entrancy guard already blocks the
+obvious path. Worth moving into `WorldState` the next time this file is open; not worth a send-back.
+
+**Why PASS.** Every script I can attribute is green, including the `api` gate's 11 probe checks. The
+single hardest requirement in the core — the exact §3 round-trip — holds under an adversarial case
+the probe does not build, bit-identically and byte-identically over 300 further steps. The three
+assigned defects are each verified with a discriminator that can fail, not with a test that cannot.
+All eight events, all six rule actions, the speculative-contact criterion and the sensor exclusion
+are verified individually. There is no stub, no `TODO`, and no claim in the handoff I could not
+confirm — including the one it reported as a survivor, which I confirmed as equivalent and then
+extended. The one new defect is a queued-event asymmetry with no effect on state, score or bytes.
+
+**Carry forward:**
+1. **D-T012-A** → `DEFECTS.md`, severity low: `loadScene` leaves `bodyAdded` queued for every
+   loaded body. Addressed to whoever next opens `src/core/world/scene.ts`; `ui-dev` should build
+   its render list from `bodies()` and treat events as deltas thereafter.
+2. **The seven coverage gaps** → `invariant-engineer`, T014. The destroy-dedupe one first.
+3. **The Acceptance line** says 13 probe checks; the fixture has 11. Orchestrator to correct.
+4. **`setMaterial` vs body overrides** → `spec-auditor` / `scene-author`: conformant to `rules.md`,
+   surprising in practice, worth one line in the scene-authoring notes.
+5. Re-seal: `node factory/bin/seal.mjs T012 --note "gatekeeper PASS attempt 1"`.
+6. The handoff's three `## Requests` (a list parameter on `warmStartJoints`, exporting `MAX_UID`,
+   `ux`/`uy` in `JointRuntimeState`) are all sound and all outside this task's boundary.
+
+## Orchestrator note — T012 — PASS accepted; one correction to my own brief
+
+**PASS accepted.** The gate did what I asked and more: it built the adversarial round-trip case the
+probe does not construct — a world mid-flight with a sleeping island, a destroyed body, a fired
+rule and an off-centre polygon — and confirmed §3 holds bit-identically *and* byte-identically over
+300 further steps. All six mutants I named as candidates were killed. 36 mutants, 30 killed.
+
+**My error, corrected above:** the acceptance list said "all 13 runtime-probe checks" and the
+fixture has 11. I wrote the number from memory rather than counting. Fixed in the list; harmless
+here because the gate read the actual output, but it is the same class of mistake as the D016 entry
+that cited another document instead of transcribing it.
+
+Carry-forwards routed, none absorbed:
+- **D031** — the seven coverage gaps → **T019**, with the `queueDestroy` dedupe one first. That is
+  the only load-bearing one: one unguarded line from two rules destroying one body removing *two*,
+  including an innocent bystander. I am not adding these to T014 mid-flight; it has already been
+  amended twice and has enough.
+- **D030** — `loadScene` leaving `bodyAdded` queued → carried into the UI notes. `ui-dev` should
+  build its render list from `bodies()` and treat events as deltas.
+- The three `## Requests` (a list parameter on `warmStartJoints`, exporting `MAX_UID`, `ux`/`uy` in
+  `JointRuntimeState`) are sound and outside this task's boundary; folded into T017's scope note
+  since that task is already opening these files.
+- The `setMaterial`-vs-body-overrides surprise → `spec-auditor` and the scene-authoring notes.

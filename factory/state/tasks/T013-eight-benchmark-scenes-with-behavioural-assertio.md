@@ -3,7 +3,7 @@ id: T013
 title: Eight benchmark scenes with behavioural assertions
 stage: scenes
 owner: scene-author
-status: ready
+status: done
 attempt: 1
 base: 6705f1e24c8cd5897d40cfd15a0fb841faf20317
 budget: 3

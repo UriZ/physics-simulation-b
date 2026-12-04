@@ -3,9 +3,8 @@
   "seals": {
     "T002": {
       "attempt": "1",
-      "note": "post-T016 PASS",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
-        "src/core/types.ts",
         "src/core/math/**",
         "src/core/shapes/**",
         "src/core/bodies/**",
@@ -24,7 +23,6 @@
         "src/core/math/vec2.ts": "6e013b879e0e3e03",
         "src/core/shapes/massprops.ts": "8bb28a85f2a73674",
         "src/core/shapes/shape.ts": "331f58fa84a1df95",
-        "src/core/types.ts": "a34e0d0ff7da18ea",
         "test/core/bodies/integrate.test.ts": "69bcb6ab1c46a285",
         "test/core/bodies/material.test.ts": "15d8eb2077b316da",
         "test/core/bodies/state.test.ts": "fa59506956e15d5a",
@@ -40,7 +38,7 @@
     },
     "T003": {
       "attempt": "1",
-      "note": "post-T016 PASS",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
         "src/core/collide/**",
         "test/core/collide/**"
@@ -59,7 +57,7 @@
     },
     "T004": {
       "attempt": "1",
-      "note": "post-T016 PASS",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
         "src/core/broadphase/**",
         "test/core/broadphase/**"
@@ -75,7 +73,7 @@
     },
     "T005": {
       "attempt": "1",
-      "note": "post-T016 PASS",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
         "src/core/joints/**",
         "test/core/joints/**"
@@ -91,7 +89,7 @@
     },
     "T006": {
       "attempt": "1",
-      "note": "post-T016 PASS",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
         "src/core/islands/**",
         "test/core/islands/**"
@@ -106,7 +104,7 @@
     },
     "T007": {
       "attempt": "1",
-      "note": "post-T016 PASS",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
         "src/core/fields/**",
         "test/core/fields/**"
@@ -124,7 +122,7 @@
     },
     "T008": {
       "attempt": "1",
-      "note": "post-T016 PASS",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
         "src/core/rules/**",
         "test/core/rules/**"
@@ -139,7 +137,7 @@
     },
     "T009": {
       "attempt": "1",
-      "note": "post-T016 PASS",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
         "src/core/solver/**",
         "test/core/solver/**"
@@ -159,7 +157,7 @@
     },
     "T010": {
       "attempt": "1",
-      "note": "post-T016 PASS",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
         "src/core/bodies/**",
         "src/core/shapes/**",
@@ -192,7 +190,7 @@
     },
     "T011": {
       "attempt": "1",
-      "note": "post-T016 PASS",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
         "test/core/collide/**",
         "test/core/broadphase/**",
@@ -229,7 +227,7 @@
     },
     "T012": {
       "attempt": "1",
-      "note": "orchestrator-verified api PASS; gatekeeper pending",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
         "src/core/types.ts",
         "src/core/index.ts",
@@ -263,9 +261,47 @@
         "test/core/world/validate.test.ts": "6582c320e7d694c7"
       }
     },
+    "T013": {
+      "attempt": "1",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "globs": [
+        "scenes/**",
+        "tools/scenes/**",
+        "test/scenes/**"
+      ],
+      "files": {
+        "scenes/01-projectile.json": "9d7a7e867636d05d",
+        "scenes/02-stack.json": "88df9924cb42baac",
+        "scenes/03-ramp-friction.json": "0974f99fd3abb41f",
+        "scenes/04-pendulum.json": "942934ec89c9018e",
+        "scenes/05-newtons-cradle.json": "ce3c0a0cd1e52441",
+        "scenes/06-attractor.json": "e0d87ccfd0b02978",
+        "scenes/07-domino-rules.json": "8466adead9af796f",
+        "scenes/08-stress-300.json": "9bab966137f67128",
+        "test/scenes/01-projectile.test.ts": "aee0530f0f60aaf1",
+        "test/scenes/02-stack.test.ts": "e16738538ac8a717",
+        "test/scenes/03-ramp-friction.test.ts": "35046000d0dbd65a",
+        "test/scenes/04-pendulum.test.ts": "5105a400195143a0",
+        "test/scenes/05-newtons-cradle.test.ts": "281c8269f44a8af4",
+        "test/scenes/06-attractor.test.ts": "153db068454beaad",
+        "test/scenes/07-domino-rules.test.ts": "70dadb03557928e8",
+        "test/scenes/08-stress-300.test.ts": "e9b0575582866332",
+        "test/scenes/harness.ts": "edb74a5e341e8648",
+        "tools/scenes/01-projectile.ts": "7c9fdfbe1e67fdb2",
+        "tools/scenes/02-stack.ts": "58a86d4ac187efd3",
+        "tools/scenes/03-ramp-friction.ts": "45010d1d74edd8dd",
+        "tools/scenes/04-pendulum.ts": "c1207f7f91e42e23",
+        "tools/scenes/05-newtons-cradle.ts": "5f89d8fa5bc9892a",
+        "tools/scenes/06-attractor.ts": "7764632d7cf2fe60",
+        "tools/scenes/07-domino-rules.ts": "896a28db8ed9af19",
+        "tools/scenes/08-stress-300.ts": "b0d41a92058a2deb",
+        "tools/scenes/generate.ts": "0db7a7bade318b68",
+        "tools/scenes/lib.ts": "5b9131e61f2bc8d8"
+      }
+    },
     "T016": {
       "attempt": "1",
-      "note": "post-T016 PASS",
+      "note": "post-T012/T013 PASS; types.ts ownership with T012",
       "globs": [
         "src/core/solver/**",
         "src/core/islands/tuning.ts",

@@ -493,3 +493,28 @@ pass's `maxLinearCorrection` or something else.
 on `01-projectile`. It needs a separate, justified bound for a fast rolling body — or the
 underlying cause found first.
 **Status**: open — carried into T014's brief and T018's brief as a secondary question
+
+### D030 — `loadScene` leaves `bodyAdded` queued for every loaded body — severity: low
+**Found by**: `gatekeeper` on T012. No effect on state, score or serialized bytes.
+**Consequence for `ui-dev`**: build the render list from `bodies()` and treat events as deltas
+thereafter, rather than constructing it from `bodyAdded`. Otherwise a scene load emits one event
+per body and anything counting them double-counts.
+**Status**: open — carried into the UI notes; whoever next opens `src/core/world/scene.ts` can
+decide whether to suppress the queue during load
+
+### D031 — seven world-pipeline coverage gaps — severity: mixed; one load-bearing
+**Found by**: `gatekeeper` on T012. In **every** one the implementation is correct and the mutant
+produces a genuinely different observable outcome, each separated from an equivalent mutant by a
+probe the gate wrote. These are missing tests, not missing code.
+
+| Mutant | Measured consequence |
+|---|---|
+| **`queueDestroy` loses its dedupe** | **two rules destroying one body remove TWO bodies** — verified: `b1` *and* innocent bystander `b2`. One unguarded line from silently destroying the wrong body. **Do this one first.** |
+| `serialize` drops `ruleTimers` | a mid-interval rule reloads with a fresh timer: fires at +31 instead of +6 and +36 → **score divergence**, exactly ADR-011's named failure |
+| `serialize` drops the five joint impulses | a jointed world diverges on the **first** step after load |
+| `contactEnd` in insertion order | end order becomes a function of history rather than state: `b0/b5 … b0/b1` instead of ascending `b0/b1 … b0/b5` |
+| `diagnostics()` returns the live array (no `.slice()`) | a caller clearing the returned array wipes the world's own record |
+| unsubscribe compacts mid-dispatch | a **self**-unsubscribing listener makes the loop skip its peer: `A,C,B,C` instead of `A,B,C,B,C` |
+| `flush()` before the rules | a `contactBegin` callback observes score 0 instead of 1 — it runs before pipeline step 15, which the contract forbids |
+
+**Status**: assigned T019
