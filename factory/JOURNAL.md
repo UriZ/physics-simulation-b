@@ -50,3 +50,23 @@ genuinely lost), and solved it by special-casing a zero centroid so every circle
 is every body in seven of the eight benchmark scenes — round-trips bit-identically. That is the
 kind of finding the handoff `## Numbers` field exists to carry; without it the next agent would
 have rediscovered it while debugging a failing round-trip oracle.
+
+## 2026-12-04 — orchestrator error: a brief that contradicted its own contract
+
+T006's brief listed "a field acting on the body" as a sleep wake source. `islands.md` and
+`ADR-006-sleep-policy.md` say the exact opposite, with a reason: *"Fields and gravity never wake
+anything. A world-sized drag field would otherwise keep all 300 bodies awake forever, which is
+the exact failure sleeping exists to prevent."*
+
+The implementer followed the **contract**, wrote a test asserting a force written into the
+accumulator every step does *not* wake a sleeper, declined to implement the brief's version, and
+said so under `## Requests`. That is precisely the behaviour `PREAMBLE.md` rule 1 asks for and
+the opposite of what a compliant agent would have done.
+
+My error, and worth naming the mechanism: I wrote that wake list from general physics-engine
+intuition rather than from the ADR I had commissioned two hours earlier. The factory caught it
+because the contract is written down and the specialist was told the contract outranks the brief.
+Had I phrased the brief as authoritative, the agent would have broken `08-stress-300`'s frame
+budget to obey me.
+
+**Resolution:** the contract stands unchanged; the brief was wrong. No code change.

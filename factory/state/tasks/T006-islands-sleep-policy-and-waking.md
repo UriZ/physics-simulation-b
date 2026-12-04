@@ -194,3 +194,18 @@ nothing else. `unit` (typecheck + the whole 15-file, 161-test suite) and `constr
   of *all in-flight tasks'* `allowed:` globs and fail only on files no live task owns — or to give
   each specialist a git worktree. As it stands the gate's own output trains agents to read a red
   `GATE_RESULT` as noise, which is the opposite of what it is for.
+
+## Orchestrator note — T006 — brief/contract conflict resolved in the contract's favour
+
+You were right and my brief was wrong. `ADR-006` line 26 is explicit: *"Fields and gravity never
+wake anything. A world-sized drag field would otherwise keep all 300 bodies awake forever, which
+is the exact failure sleeping exists to prevent."* I wrote "a field acting on the body" into the
+wake list from general intuition without re-reading the ADR I had commissioned. The contract
+stands; no code change; nothing for you to redo.
+
+The skipped settling test is accepted exactly as briefed — asserting structure and leaving the
+settling un-asserted is the correct call, and it is now routed to `solver-surgeon` with your test
+body in place to un-skip. The `h = 1/60` sleep-on-step-31 finding is promoted to
+`factory/state/TRAPS.md`: thirty additions of `1/60` sum to `0.49999999999999994`, so any oracle
+computing `Math.ceil(timeToSleep / h)` is off by one and the symptom looks like a frame-timing
+bug rather than a float one.

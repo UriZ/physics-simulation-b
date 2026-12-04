@@ -76,3 +76,48 @@ nothing is ever deleted, because a trap that stopped applying is still useful hi
   `setMaterial` rule action — `recomputeMass` throws `RangeError` on a non-finite or non-positive
   density *deliberately*, so reaching that throw means a code path bypassed sanitisation.
   Untrusted scene values never throw; they fall back and are reported via `missing`.
+
+## From broadphase (T004, `physics-dev`)
+
+- **`findPairs` throws `RangeError` if `aabbs.capacity < s.count`, deliberately.** Reading past a
+  typed array yields `undefined -> NaN`, every comparison goes false, and pairs silently vanish —
+  a tunnelling bug with no symptom at the broadphase layer. It fails loudly instead. If you see
+  that throw, a caller forgot to grow the AABB arrays after `pushBody`.
+- **The polygon AABB inlines `shapeAabb`'s arithmetic** rather than calling it, because
+  `shapeAabb` allocates a fresh object and the loop runs per body per sub-step. `aabbs.test.ts`
+  asserts bit-identity (`toBe`) against `shapeAabb` over 40 seeded rotated boxes, so the
+  duplication cannot drift silently — but if you change `shapeAabb`, that test is what tells you.
+- **`findPairs` uses an explicit bottom-up merge sort, not `Array.prototype.sort`.** The tie-break
+  is `(minX[i], i)` and it is specified on purpose: V8's sort is not stable for all inputs and an
+  unspecified tie-break makes contact solve order position-dependent. Do not "simplify" it.
+- **Angular sweeping does not exist.** A fast-*spinning* thin plank can still tunnel. ADR-010
+  accepts this and requires it be reported rather than claimed; `BROAD.margin` is the only
+  angular cover. This must appear in `STATUS.md` as a stated limitation of the anti-tunnelling
+  SHOULD, not as a silent gap.
+- **Sleeping exclusion is `both asleep`, never `either`.** Widening it to `either` fails 11 tests
+  and breaks waking: a moving body must still pair with a sleeper or it can never wake it.
+
+## From islands and sleep (T006, `physics-dev`)
+
+- **An island sleeps on sub-step 31 at `h = 1/60`, not 30.** Thirty additions of `1/60` come to
+  `0.49999999999999994`, which fails `>= 0.5`. Any oracle or scene test computing the expected
+  step count as `Math.ceil(timeToSleep / h)` is off by one, and the symptom reads as "sleep is one
+  frame late" rather than as anything resembling a float problem. Derive the count by the same
+  repeated addition the implementation uses.
+- **Fields and gravity never wake a sleeper** (ADR-006). A world-sized drag field would otherwise
+  keep all 300 bodies awake forever, which is the exact failure sleeping exists to prevent. There
+  is a test asserting a force written into the accumulator every step does *not* wake a sleeper.
+  The orchestrator's T006 brief got this backwards; the contract is right.
+- **`buildIslands` expects non-sensor contacts only** and drops any contact with a sensor
+  endpoint. Hand it a filtered list.
+- **Statics are island boundaries, not members**: `islandOf === -1`, never unioned, absent from
+  every `bodies` list. Ten boxes on one ground plane are ten islands until they touch each other;
+  two stacks on shared ground are two islands.
+- **Sleeping zeroes `vx`, `vy`, `w` exactly**, so a sleeper is bit-stable over long runs. If you
+  add a code path that writes velocity to a sleeping body without waking it first, long-run
+  determinism oracles will fail in a way that looks like solver drift.
+- **The pipeline owns the wake sources this module cannot see**: a new broadphase pair involving
+  an awake body, removal of a body a sleeper was touching (re-look-up the survivor's index after
+  `removeBodyAt`), and every §2 mutation aimed at a body — rule `applyImpulse`, `setMaterial`, an
+  inspector edit, the mouse drag joint. "Contact or joint whose other end is awake" is already
+  handled inside `updateSleep`, so that one cannot be forgotten.
