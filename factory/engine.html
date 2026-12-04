@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>How the Sandbox Is Built</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,6 +62,25 @@
   .s-acc { fill:var(--accent); }
   .note { border-left:3px solid var(--accent); padding-left:1rem; color:var(--muted);
     font-size:0.95rem; }
+  .s-col { fill:var(--panel); stroke:var(--rule); stroke-width:1; }
+  .s-grid { stroke:var(--rule); stroke-width:1; fill:none; }
+  .s-hl { fill:var(--shade); }
+  .s-h { font-family:var(--mono); font-size:11px; fill:var(--accent); }
+  .s-v { font-family:var(--mono); font-size:11.5px; fill:var(--ink); }
+  .s-idx { font-family:var(--mono); font-size:11px; fill:var(--muted); }
+  .s-dim { fill:var(--muted); }
+  .tw { overflow-x:auto; border:1px solid var(--rule); margin:0 0 1.15rem; }
+  .wide { max-width:50rem; }
+  table { border-collapse:collapse; width:100%; min-width:0; font-size:0.875rem;
+    background:var(--panel); }
+  th,td { text-align:left; padding:0.5rem 0.7rem; border-bottom:1px solid var(--rule);
+    vertical-align:top; }
+  td.k { width:8.5rem; }
+  @media (max-width:46rem) { .tw { overflow-x:auto; } table { min-width:30rem; } }
+  th { font-family:var(--disp); font-weight:600; font-size:0.66rem; letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--muted); }
+  td.k { font-family:var(--mono); font-size:0.82rem; color:var(--accent); white-space:nowrap; }
+  tbody tr:last-child td { border-bottom:0; }
   footer { padding:2.5rem 0 4rem; color:var(--muted); font-size:0.9rem; }
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 </style>
@@ -149,6 +169,139 @@
   likely collisions cheaply, one that works out exact contacts, one that does the pushing, one
   for springs and hinges, one for wind and gravity wells, one that spots groups which have
   stopped moving so they can be skipped entirely.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What the engine actually holds</h2>
+  <p>Not a list of objects. <strong>A set of parallel arrays &mdash; one per property.</strong>
+  All the x-positions together, all the y-positions together, all the speeds together.</p>
+</div></section>
+
+<div class="band"><figure>
+  <div class="scroller">
+      <svg viewBox="0 0 940 300" role="img" aria-label="The body store: one array per property, not one object per body">
+      <title>The body store</title>
+      <text class="s-lbl s-acc" x="10" y="26">THE BODY STORE &mdash; one array per property</text>
+      <text class="s-h" x="128.0" y="64" text-anchor="middle">cx</text>
+      <rect class="s-col" x="76" y="78" width="96" height="120" rx="1"/>
+      <text class="s-h" x="232.0" y="64" text-anchor="middle">cy</text>
+      <rect class="s-col" x="180" y="78" width="96" height="120" rx="1"/>
+      <text class="s-h" x="336.0" y="64" text-anchor="middle">angle</text>
+      <rect class="s-col" x="284" y="78" width="96" height="120" rx="1"/>
+      <text class="s-h" x="440.0" y="64" text-anchor="middle">vx</text>
+      <rect class="s-col" x="388" y="78" width="96" height="120" rx="1"/>
+      <text class="s-h" x="544.0" y="64" text-anchor="middle">vy</text>
+      <rect class="s-col" x="492" y="78" width="96" height="120" rx="1"/>
+      <text class="s-h" x="648.0" y="64" text-anchor="middle">spin</text>
+      <rect class="s-col" x="596" y="78" width="96" height="120" rx="1"/>
+      <text class="s-h" x="752.0" y="64" text-anchor="middle">mass</text>
+      <rect class="s-col" x="700" y="78" width="96" height="120" rx="1"/>
+      <text class="s-h" x="856.0" y="64" text-anchor="middle">asleep</text>
+      <rect class="s-col" x="804" y="78" width="96" height="120" rx="1"/>
+      <text class="s-idx" x="62" y="98" text-anchor="end">0</text>
+      <text class="s-v" x="124.0" y="98" text-anchor="middle">0.00</text>
+      <text class="s-v" x="228.0" y="98" text-anchor="middle">0.50</text>
+      <text class="s-v" x="332.0" y="98" text-anchor="middle">0.00</text>
+      <text class="s-v" x="436.0" y="98" text-anchor="middle">0.00</text>
+      <text class="s-v" x="540.0" y="98" text-anchor="middle">0.00</text>
+      <text class="s-v" x="644.0" y="98" text-anchor="middle">0.00</text>
+      <text class="s-v" x="748.0" y="98" text-anchor="middle">2.50</text>
+      <text class="s-v" x="852.0" y="98" text-anchor="middle">yes</text>
+      <path class="s-grid" d="M76 108 L900 108"/>
+      <text class="s-idx" x="62" y="128" text-anchor="end">1</text>
+      <text class="s-v" x="124.0" y="128" text-anchor="middle">0.01</text>
+      <text class="s-v" x="228.0" y="128" text-anchor="middle">1.50</text>
+      <text class="s-v" x="332.0" y="128" text-anchor="middle">0.01</text>
+      <text class="s-v" x="436.0" y="128" text-anchor="middle">0.00</text>
+      <text class="s-v" x="540.0" y="128" text-anchor="middle">0.00</text>
+      <text class="s-v" x="644.0" y="128" text-anchor="middle">0.00</text>
+      <text class="s-v" x="748.0" y="128" text-anchor="middle">2.50</text>
+      <text class="s-v" x="852.0" y="128" text-anchor="middle">yes</text>
+      <path class="s-grid" d="M76 138 L900 138"/>
+      <text class="s-idx" x="62" y="158" text-anchor="end">2</text>
+      <text class="s-v" x="124.0" y="158" text-anchor="middle">0.00</text>
+      <text class="s-v" x="228.0" y="158" text-anchor="middle">2.49</text>
+      <text class="s-v" x="332.0" y="158" text-anchor="middle">0.00</text>
+      <text class="s-v" x="436.0" y="158" text-anchor="middle">0.00</text>
+      <text class="s-v" x="540.0" y="158" text-anchor="middle">0.00</text>
+      <text class="s-v" x="644.0" y="158" text-anchor="middle">0.00</text>
+      <text class="s-v" x="748.0" y="158" text-anchor="middle">2.50</text>
+      <text class="s-v" x="852.0" y="158" text-anchor="middle">yes</text>
+      <path class="s-grid" d="M76 168 L900 168"/>
+      <rect class="s-hl" x="10" y="168" width="890" height="30"/>
+      <text class="s-idx" x="62" y="188" text-anchor="end">3</text>
+      <text class="s-v" x="124.0" y="188" text-anchor="middle">4.00</text>
+      <text class="s-v" x="228.0" y="188" text-anchor="middle">9.47</text>
+      <text class="s-v" x="332.0" y="188" text-anchor="middle">0.02</text>
+      <text class="s-v" x="436.0" y="188" text-anchor="middle">0.00</text>
+      <text class="s-v" x="540.0" y="188" text-anchor="middle">-0.01</text>
+      <text class="s-v" x="644.0" y="188" text-anchor="middle">0.00</text>
+      <text class="s-v" x="748.0" y="188" text-anchor="middle">2.50</text>
+      <text class="s-v" x="852.0" y="188" text-anchor="middle">yes</text>
+      <text class="s-idx" x="62" y="218" text-anchor="end">&hellip;</text>
+      <text class="s-note" x="10" y="246">Object 3 is not an object. It is the number at index 3 in every one of these arrays.</text>
+      <text class="s-note s-dim" x="10" y="266">Contacts, joints, fields and rules are stored the same way &mdash; their own arrays, alongside.</text>
+      <text class="s-note s-dim" x="10" y="286">Why: the engine walks one column at a time, and the order never shifts, so two runs match exactly.</text>
+      </svg>
+  </div>
+</figure></div>
+
+<section><div class="wrap">
+  <p>It looks odd until you see what it buys. The engine spends its time sweeping through one
+  property at a time &mdash; <em>add gravity to every speed</em>, <em>compare every x-position</em>
+  &mdash; and that is much faster over a packed column of numbers than over three hundred
+  scattered objects.</p>
+  <p>It also fixes the order. An object&rsquo;s index never changes while it exists, so the engine
+  always walks everything in the same sequence. That is a large part of why two runs of the same
+  scene come out identical.</p>
+  <p>Contacts, joints, fields and rules sit in their own arrays beside it. A contact is just
+  &ldquo;object 3 and object 7 touch, here, this deep&rdquo; &mdash; two indexes and a few
+  numbers.</p>
+</div></section>
+
+<section><div class="wrap wide">
+  <h2>What each pass touches</h2>
+  <p>Every pass of the step reads some of those columns and writes others. Nothing else is
+  involved.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Pass</th><th>Reads</th><th>Writes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">1 &nbsp;forces</td>
+        <td>mass, what fields exist, which objects are awake</td>
+        <td><strong>speeds</strong></td></tr>
+      <tr><td class="k">2 &nbsp;broad pass</td>
+        <td>positions, shapes</td>
+        <td>a list of <strong>pairs that might touch</strong></td></tr>
+      <tr><td class="k">3 &nbsp;exact pass</td>
+        <td>those pairs, positions, shapes</td>
+        <td>a list of <strong>contacts</strong> &mdash; where, which way, how deep</td></tr>
+      <tr><td class="k">4 &nbsp;solve</td>
+        <td>contacts, speeds, mass, last step&rsquo;s pushes</td>
+        <td><strong>speeds</strong>, and the pushes it used</td></tr>
+      <tr><td class="k">5 &nbsp;move</td>
+        <td>speeds</td>
+        <td><strong>positions</strong></td></tr>
+    </tbody>
+  </table></div>
+  <p>Notice that <strong>only the last pass changes where anything is</strong>. Everything before
+  it is adjusting speeds. That ordering is deliberate: if positions moved halfway through, the
+  contacts found in pass 3 would already be stale by pass 4.</p>
+  <p class="note">Pass 4 keeps the pushes it used and starts there next time. A stack that was
+  already stable needs barely any work to stay stable &mdash; which is the difference between a
+  ten-box tower that settles and one that shivers forever.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>How a force becomes movement</h2>
+  <p>Two things decide what a push does: <strong>how hard, and where on the object.</strong></p>
+  <p>Divide the push by the weight and you have how much faster it now moves. A wall never moves
+  because it counts as infinitely heavy &mdash; share any push across infinite weight and each
+  part gets nothing, so bouncing off a wall needs no special rule.</p>
+  <p>Then the <em>where</em>. Push through the middle and the object slides. Push off to one side
+  and the same push also spins it, more so the further out you go. The engine never decides
+  &ldquo;this should rotate&rdquo; &mdash; it measures the gap between the middle and the push
+  point, and the spin comes out of that gap. Which is why a domino hit near the top topples, and
+  hit at the base just slides.</p>
 </div></section>
 
 <section><div class="wrap">
