@@ -311,3 +311,15 @@ verified — reproduce it before you build on it.
 - **`wake()` is O(touching) per call.** Waking one body of a 300-body pile is a few hundred
   thousand comparisons, once. Fine at the rate wakes happen; never call it in a loop over all
   bodies.
+
+## From the application (T015, `ui-dev`)
+
+- **Field handles are addressable only by `allocId` ordering, and that is undocumented coupling.**
+  `FieldDesc` has no `id` in §2, so serialized fields carry none. The UI addresses field *k* in
+  `scene.fields` as `f{k}`, which holds because `populate` adds fields in scene order against a
+  fresh `nextField`. Correct today; a future change to `populate`'s order breaks the field tool
+  **silently**. T017 fixes it by emitting an optional `id` the way joints already do — if you are
+  reading this before T017 landed, do not rely on the ordering without checking.
+- **`stats().stepTimeMs` is `0` unless the caller injects `clock: () => performance.now()`**
+  (ADR-012 — the core may not read a clock). It is easy to render a confident `0.00 ms` in an
+  overlay and not notice it is a missing injection rather than a fast frame.
