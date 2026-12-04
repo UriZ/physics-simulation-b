@@ -3,7 +3,7 @@ id: T011
 title: Close coverage gaps D008-D012 in collide and broadphase tests
 stage: core-unit
 owner: invariant-engineer
-status: ready
+status: done
 attempt: 1
 base: 5c7455d653e9b4d307647e1ddec8de2014899f5d
 budget: 2
@@ -360,3 +360,162 @@ Both scoped-down items accepted as reported, neither absorbed:
 - **D016's third mutant** is unrecoverable from the defect entry — my fault for writing "and one
   more named in the gate verdict" instead of transcribing it. That is exactly the information-loss
   failure PROTOCOL §1 warns about, committed by me in the one file that was supposed to prevent it.
+
+## Gate — attempt 1 — gatekeeper — 2026-12-04T03:25:00Z
+
+**Verdict**: PASS
+
+**Scripts**: `node factory/gates/gate.mjs core-unit --task T011`
+```
+GATE_RESULT PASS :: boundaries:PASS seals:PASS constraints:PASS unit:PASS
+```
+- `boundaries` → PASS — 31 files in boundary, 0 unowned, 0 forbidden
+- `seals` → PASS — 105 sealed files across 9 tasks intact; the twelve changed sealed files all
+  report `authorised — claimed by open task T011`, including the three `test/core/joints/` ones
+  that failed the handoff's run. The orchestrator's frontmatter fix is effective; the handoff's
+  `seals:FAIL` line is not inherited.
+- `constraints` → PASS — 32 core files, no banned deps, no DOM/entropy in core
+- `unit` → PASS — typecheck PASS; 35 files, **426 passed | 1 skipped**. Green at HEAD with a quiet
+  tree, so unlike the handoff's run every script here is attributable.
+
+**The central question — do the new tests bite?** I did not read the handoff's table. I re-derived
+it: an `rsync` copy of the tree at
+`scratchpad/gt11` with `node_modules` symlinked, one mutation applied per run by
+`scratchpad/sweep.py`, the full suite run under `--reporter=json`, source restored between runs.
+**Nothing was mutated in the working tree; `git status` is clean and `git diff 5c7455d..HEAD -- src/`
+shows only the two intended broadphase files.** Baseline in the copy: 426 passed | 1 skipped, 2.25 s.
+
+All eighteen mutants re-applied. **Every one is killed, by the test the handoff names, and in
+sixteen of eighteen cases by that test alone.** The table is accurate.
+
+| Mutant | Re-applied as | Killed by | Other failures |
+|---|---|---|---|
+| D008 | both `packFid(…, ie)` and `(…, ie2)` → `(…, c)` | poly-poly "builds the incident half from the vertex index, at a pose where that is not slot 0" | **none** |
+| D009 | `reach = rA + rB + MARGIN` → drop `MARGIN` | collide-pair "admits a pair separated by less than the margin…" | none |
+| D010 M24 | drop `m.count = 0` from the bounding-circle reject | collide-pair "clears a live manifold on the bounding-circle reject" | none |
+| D010 M27a | `if (d0 < 0 && d1 < 0)` → never taken | poly-poly "rejects a pair whose incident face lies wholly outside the reference face span" | none |
+| D010 M27b | `if (d0 > 0 && d1 > 0)` → never taken | the same test | none |
+| D011 | `wy = sn*vx + c*vy` → `c*vy - sn*vx` | aabbs "bounds the rotated polygon bit-identically to shapeAabb, plus margin" | none |
+| D012 | `aabbs.rows !== n` check never taken | sap "throws when the AABB arrays were computed for a different body count" | none |
+| D015a | rigid-distance position correction `c = 0` | pendulum period at 0.02% | 2 rigid-length tests |
+| D015b | `integratePositions` at `0.999 * h` | pendulum period at 0.02% | `integratePositions`, revolute motor, 2 slope, 1 restitution |
+| D015c | `js.length[k] = Math.max(0, rest) * 0.999` | pendulum period at 0.02% | 7 others |
+| D015d | `gy = gravity.y * 0.999` | pendulum period at 0.02% | `integrateVelocities`, warm-start, 4 others |
+| D016a | `localAnchor` drops `- localC` | joints/store "stores an off-centre polygon s anchor relative to its centroid, not its origin" | none |
+| D016b | position-pass angular limit correction never applied | revolute "holds the lower limit under ten times gravity" | none |
+| D017 | `applyActions` loop reversed | rules "applies the actions of one rule in `then` array order" **and** "lets an earlier action change what a later one computes: setMaterial then applyImpulse" | none |
+| D018 | `step <= 0` → `step < 0` | rules "does not fire an every-sub-step rule when h is zero or non-finite" | none |
+| D019 | `lf === 1 && af === 1` → `lf === 1` | fields "damps angular velocity alone when `linear` is zero" | none |
+| D020 | `if (!Number.isFinite(h)) return` deleted | fields "is a no-op for a non-finite h, for every field kind" | none |
+| D021 | `default: return true` → `return false` | region "treats an unrecognised region kind as no restriction, not as empty" | none |
+
+Content checks the orchestrator asked for by name, each confirmed by reading the test rather than
+the claim: **D011** uses the asymmetric triangle `[(-0.5,-0.2), (0.9,-0.2), (0.1,1.3)]` at six
+angles, not a box (`aabbs.test.ts:47-52`). **D017** has both tests, and the physical one asserts
+`vx ≈ 1` with `mass ≈ 4` — the `vx = 4` the reversed loop produces (`evaluate.test.ts:399-416`).
+**D020**'s loop contains `drag` **and** `radial` descs alongside `uniform`, over
+`[NaN, Infinity, -Infinity]` (`apply.test.ts:408-422`); I confirmed the drag path is what the
+guard protects by deleting the guard and watching only this test go red.
+
+**Pulling their weight**: 15 `it(` added, 2 removed, net **+13** — exactly the claimed
+374 → 387. Fourteen of the fifteen are the sole killer of a mutant no other test catches; the two
+D017 tests overlap on one mutant but pin different levels (event order vs. physical consequence),
+which the brief required explicitly. The one exception is the D015 tolerance change — see finding 1.
+I found no added test that can be deleted without losing a kill.
+
+| # | Acceptance item | Result | Evidence |
+|---|---|---|---|
+| 1 | gate exits 0 | PASS | `GATE_RESULT PASS` above |
+| 2 | D008 `fid` at `ie != 0`, kills the counter mutant | PASS | `polygon-polygon.test.ts:103-110` asserts `fid(false, 2, 3)` then `fid(false, 2, 0)`; mutant re-applied, sole failure |
+| 3 | D009 speculative band, kills dropped-margin | PASS | `collide-pair.test.ts:60-67`, `sep[0] ≈ 0.02`; sole failure |
+| 4 | D010 both reject paths non-vacuous | PASS | M24 test fills the manifold to `count === 2` first (`collide-pair.test.ts:44-48`); M27 test covers both side planes with two poses; three mutants, three kills |
+| 5 | D011 asymmetric polygon in the loop | PASS | verified above |
+| 6 | D012 guard fires in the normal capacity case | PASS | test asserts `ab.capacity >= s.count` before expecting the throw (`sap.test.ts:206`); add and remove halves both covered — weakening `!==` to `<` reds the test |
+| 7 | D015 tolerance tightened, derivation commented | PASS (exceeds brief) | 1% → **0.02%**, not the 0.1% asked for, with all four measured regressions in the comment (`distance.test.ts:68-74`) |
+| 8 | D016 off-centre anchor + revolute under load | PASS | `store.test.ts:31-63`, `revolute.test.ts:177-193`; both sole killers |
+| 9 | every added test verified to bite, named with its mutant | PASS | the handoff's table, independently re-derived above |
+| 10 | D017 both ordering tests incl. the physical one | PASS | verified above |
+| 11 | D018-D021 each pinned and verified | PASS | four mutants, four sole kills |
+| 12 | `src/core/{collide,rules,fields}/**` untouched | PASS | `git show --name-only e7e9942 \| grep -E 'src/core/(collide\|rules\|fields)/'` → empty. Only `src/core/broadphase/{aabbs,sap}.ts` |
+| 13 | full suite green; nothing weakened; counts stated | PASS | the complete deletion set in the T011 test diff is three hunks: the `apply.test.ts` split (strictly superseded — the replacement covers `uniform` at NaN *and* `Infinity`/`-Infinity` *and* two more kinds), one widened import line, and the pendulum bound tightened 50x. No assertion was loosened or dropped |
+
+**Residue findings**
+
+1. **Advisory — the D015 tolerance is defence-in-depth, not unique coverage, and the record
+   currently over-claims it.** I re-ran all four D015 mutants with the bound reverted to the
+   original `0.01`. The pendulum test passes in every one, exactly as the handoff says — but the
+   *suite* does not: D015a is still caught by the two rigid-length tests, D015b by
+   `integratePositions advances position and angle by velocity times h`, D015c by 7 other tests
+   and D015d by `integrateVelocities accelerates a heavy and a light body identically under
+   gravity`. So "a tolerance 200x the measured error was admitting three structural mutations"
+   (`## Orchestrator note`) is true of that one test and **false of the suite** — none of the four
+   mutations would have shipped. The handoff is honest: its own "Other tests also failing" column
+   discloses every one of those tests, and it never claimed sole coverage. The tightening is still
+   right — a test whose tolerance is 200x its error is measuring nothing — it is just not the
+   strongest argument in the run for tight tolerances, and a later reader of the note would
+   conclude more than the data supports. Not blocking; worth one correcting line in the record.
+2. **Advisory — the 0.02% bound's headroom is asymmetric.** 4.65x above the measured 0.0043% error
+   but only 1.6x below the nearest regression (0.032%). A legitimate iteration-count retune that
+   moves the period by more than 0.02% reds this test as a false positive. The handoff states this
+   as deliberate and I agree with the trade; recording the number so whoever retunes the solver
+   knows the window they are inside.
+3. **Advisory, no action — D008's single-site variants are *not* survivors, and a future sweep
+   should not read that as a discrepancy with the table.** Mutating only the `ie` site, or only
+   `ie2`, additionally reds the pre-existing "never exceeds 2 points, keeps a unit normal and keeps
+   sep inside the margin" invariants test, because one site at `c` collapses `fid[0] === fid[1]`.
+   The mutant as the defect names it — both sites → `c`, the coherent "built from array order"
+   implementation — survives everything except the new test. I verified both forms.
+4. **D012's moved-body half independently reproduced, and the honest admission is correct.** Three
+   bodies, capacity 32, `findPairs` returning `[[0,1]]`; moving body 2 onto the other two by
+   writing `s.cx/s.cy` with no add, no remove and no recompute → `findPairs` **does not throw** and
+   still returns `[[0,1]]`, silently missing `(0,2)` and `(1,2)`. `AabbArrays` records no
+   transform, so this is genuinely unreachable from inside `src/core/broadphase/`. The DEFECTS.md
+   entry says so (`D012` `**What is still open**`, and a `**Status**` that reads "fixed (T011) for
+   the add/remove class; the move class … — open"), *not* fixed, and the T012 brief carries it with
+   an explicit "say which you did" (`T012` "Added after T011: D012's unfinished half is yours").
+   Nothing absorbed.
+5. **D016's third mutant is reported as lost, not dropped.** The entry's `**Not done**` names the
+   candidate probed (`next === 0 ? 0 : next` keeping `-0` out of `jMotor`/`jUpper`), states it is
+   unreachable in the T005 configuration, and says no test was added rather than one that does not
+   bite — which is the right call, since a non-biting test is the exact failure D008 and D011 were.
+   `D023` is filed against the orchestrator for the entry that lost it. This is a finding against
+   the *brief*, not the work.
+6. **No mutation residue.** `git status --porcelain` is empty; `git diff 5c7455d..HEAD -- src/` over
+   T011's boundary shows only the `rows` field and the `findPairs` check, both with comments. The
+   handoff's claim that the working tree was never mutated holds, and the driver it points at
+   (`scratchpad/t011/sweep.py`) is present and re-runnable. Given the §4a incident this is the
+   method that should be in `TRAPS.md` as the default, which the handoff already proposes.
+
+**Blocking**: none.
+
+**Advisory**
+- Correct the `## Orchestrator note`'s D015 sentence to say the four mutations were admitted by
+  *that test*, with the suite catching all four elsewhere (finding 1). The conclusion survives; the
+  evidence is weaker than stated, and this file is the audit trail.
+- Carry finding 2's number (0.02% sits 1.6x under the nearest known regression) wherever the solver
+  iteration counts get retuned — T016 is the likely place.
+- Re-seal per PROTOCOL §4c: `node factory/bin/seal.mjs T011` plus the re-seal of T003, T004, T005,
+  T007 and T008 the `seals` output asks for.
+
+## Orchestrator correction — T011 — my D015 claim was wrong
+
+The gate is right and I was wrong, so the record is corrected here rather than edited above.
+
+My `## Orchestrator note` said *"a tolerance 200x the measured error was not merely imprecise — it
+was admitting three structural mutations."* That is true of the **pendulum test** and false of the
+**suite**. The gate re-ran all four D015 mutants with the bound reverted to `0.01`: the pendulum
+test passes in every one, but D015a is still caught by the two rigid-length tests, D015b by
+`integratePositions advances position and angle by velocity times h`, D015c by seven other tests,
+and D015d by `integrateVelocities accelerates a heavy and a light body identically under gravity`.
+**None of the four mutations would have shipped.**
+
+The handoff never claimed sole coverage — its own "Other tests also failing" column disclosed
+every one of those tests. I over-read it, and then repeated the stronger version in a commit
+message and in my report to the user. The tightening is still correct: a test whose tolerance is
+200x its own error is measuring nothing. It is just defence-in-depth rather than the dramatic
+catch I described.
+
+Worth noting what this says about the factory. The mechanism that caught my over-claim was a
+gatekeeper re-running a specialist's measurements instead of reading them — which is only in its
+brief because the solver handoff landing at the same time made me worry about T016 tuning against
+a false baseline. The check I added for one reason found something else entirely.

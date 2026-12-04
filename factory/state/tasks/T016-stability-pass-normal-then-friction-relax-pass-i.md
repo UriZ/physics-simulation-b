@@ -96,6 +96,18 @@ and `LINEAR_SLOP` in `test/core/joints/harness.ts` be folded into `SOLVER.*`. Al
 already identical, `test/core/solver/tuning.test.ts` compares them by reading both files, so the
 fold-in is mechanical and the test goes red if anyone later retunes one side only. Do it.
 
+### A tolerance you will probably trip, flagged before you do
+
+The T011 gate measured that the pendulum period bound in `test/core/joints/distance.test.ts`
+(tightened to 0.02% by T011) has **asymmetric headroom**: 4.65x above the measured 0.0043% error,
+but only **1.6x below the nearest regression at 0.032%**. A legitimate iteration-count retune can
+plausibly move the period by more than that.
+
+If it does: **that is not permission to loosen the bound.** Report the measured new period error in
+your handoff and request the adjustment under `## Requests`, addressed to the
+`invariant-engineer`, with the number. You may not edit that file — it is not in your boundary and
+it would be the exact failure your role definition exists to prevent. I will route it.
+
 ### The hard rules for your role, restated because they bind tighter here than anywhere
 
 - **You may not edit `test/oracle/**`.** It does not exist yet (T014), so in practice: you may not

@@ -3,7 +3,7 @@
   "seals": {
     "T002": {
       "attempt": "1",
-      "note": "gatekeeper PASS attempt 1 (post-T010)",
+      "note": "re-sealed after T011 closed cross-task coverage defects",
       "globs": [
         "src/core/types.ts",
         "src/core/math/**",
@@ -40,7 +40,7 @@
     },
     "T003": {
       "attempt": "1",
-      "note": "gatekeeper PASS attempt 1",
+      "note": "re-sealed after T011 closed cross-task coverage defects",
       "globs": [
         "src/core/collide/**",
         "test/core/collide/**"
@@ -51,31 +51,31 @@
         "src/core/collide/tuning.ts": "11b5bd2d0df66f12",
         "test/core/collide/circle-circle.test.ts": "60fbe5797adc14b6",
         "test/core/collide/circle-polygon.test.ts": "20cc6b12a8530b12",
-        "test/core/collide/collide-pair.test.ts": "7f228406d447e4ce",
+        "test/core/collide/collide-pair.test.ts": "902b351eaedba71e",
         "test/core/collide/exports.test.ts": "7f5618b0d029b715",
         "test/core/collide/manifold.test.ts": "2696a7dd4f50ab12",
-        "test/core/collide/polygon-polygon.test.ts": "50922d71ff240d5c"
+        "test/core/collide/polygon-polygon.test.ts": "4e56a999595c7a35"
       }
     },
     "T004": {
       "attempt": "1",
-      "note": "gatekeeper PASS attempt 1",
+      "note": "re-sealed after T011 closed cross-task coverage defects",
       "globs": [
         "src/core/broadphase/**",
         "test/core/broadphase/**"
       ],
       "files": {
-        "src/core/broadphase/aabbs.ts": "601898ccc8e42c63",
-        "src/core/broadphase/sap.ts": "f7c7d7fc2f0a2d93",
+        "src/core/broadphase/aabbs.ts": "c3927d03e6304512",
+        "src/core/broadphase/sap.ts": "a76b530f8104e28d",
         "src/core/broadphase/tuning.ts": "578346d4f0ac4eba",
-        "test/core/broadphase/aabbs.test.ts": "7b774ef7af7321af",
+        "test/core/broadphase/aabbs.test.ts": "a0664834dd14d56d",
         "test/core/broadphase/helpers.ts": "c04e9b2dc0c21260",
-        "test/core/broadphase/sap.test.ts": "8d5c2a30c6c4108d"
+        "test/core/broadphase/sap.test.ts": "32b598eb5fd0c9d9"
       }
     },
     "T005": {
       "attempt": "1",
-      "note": "gatekeeper PASS attempt 1",
+      "note": "re-sealed after T011 closed cross-task coverage defects",
       "globs": [
         "src/core/joints/**",
         "test/core/joints/**"
@@ -83,15 +83,15 @@
       "files": {
         "src/core/joints/solve.ts": "ed35a83cdb5c7a32",
         "src/core/joints/store.ts": "2ba157c75d939e9c",
-        "test/core/joints/distance.test.ts": "33f4f899d75c421a",
+        "test/core/joints/distance.test.ts": "fcb5233845ae1485",
         "test/core/joints/harness.ts": "d82287353f68bd4a",
-        "test/core/joints/revolute.test.ts": "8a95a15fb6daf69e",
-        "test/core/joints/store.test.ts": "1639e148b03b031e"
+        "test/core/joints/revolute.test.ts": "ab96d946358b2e95",
+        "test/core/joints/store.test.ts": "c08d1c60b7f90703"
       }
     },
     "T006": {
       "attempt": "1",
-      "note": "gatekeeper PASS attempt 1 (post-T010)",
+      "note": "re-sealed after T011 closed cross-task coverage defects",
       "globs": [
         "src/core/islands/**",
         "test/core/islands/**"
@@ -106,7 +106,7 @@
     },
     "T007": {
       "attempt": "1",
-      "note": "gatekeeper PASS attempt 1",
+      "note": "re-sealed after T011 closed cross-task coverage defects",
       "globs": [
         "src/core/fields/**",
         "test/core/fields/**"
@@ -116,15 +116,15 @@
         "src/core/fields/region.ts": "7923303c45ae5d20",
         "src/core/fields/store.ts": "3c8d5910c666a58c",
         "src/core/fields/tuning.ts": "29c3c26dcb0456a6",
-        "test/core/fields/apply.test.ts": "0d5882dd3bc3e487",
+        "test/core/fields/apply.test.ts": "fc1997ca3540ae7e",
         "test/core/fields/harness.ts": "58484949b88580ad",
-        "test/core/fields/region.test.ts": "de10dc6065613244",
+        "test/core/fields/region.test.ts": "4974bed05030b691",
         "test/core/fields/store.test.ts": "bea1de7e3f4d92d3"
       }
     },
     "T008": {
       "attempt": "1",
-      "note": "gatekeeper PASS attempt 1 (post-T010)",
+      "note": "re-sealed after T011 closed cross-task coverage defects",
       "globs": [
         "src/core/rules/**",
         "test/core/rules/**"
@@ -132,14 +132,14 @@
       "files": {
         "src/core/rules/evaluate.ts": "22ed452c0acf8bf6",
         "src/core/rules/store.ts": "7a7139d0e485332c",
-        "test/core/rules/evaluate.test.ts": "41bde5eaa9b8db61",
+        "test/core/rules/evaluate.test.ts": "eb71543931321ede",
         "test/core/rules/harness.ts": "dac00c61d85a87d0",
         "test/core/rules/store.test.ts": "f1ef6d5914de6731"
       }
     },
     "T010": {
       "attempt": "1",
-      "note": "gatekeeper PASS attempt 1 (post-T010)",
+      "note": "re-sealed after T011 closed cross-task coverage defects",
       "globs": [
         "src/core/bodies/**",
         "src/core/shapes/**",
@@ -172,7 +172,7 @@
     },
     "T011": {
       "attempt": "1",
-      "note": "orchestrator-verified; gatekeeper pending",
+      "note": "re-sealed after T011 closed cross-task coverage defects",
       "globs": [
         "test/core/collide/**",
         "test/core/broadphase/**",

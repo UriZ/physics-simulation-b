@@ -30,25 +30,47 @@ import { parseTask, globMatch, walk } from '../gates/lib/util.mjs'
 const SEALS = 'factory/state/seals.json'
 
 const argv = process.argv.slice(2)
+const all = argv.includes('--all')
 const taskId = argv.find(a => /^T\d{3}$/.test(a))
 const noteIdx = argv.indexOf('--note')
 const note = noteIdx >= 0 ? argv[noteIdx + 1] : ''
 
-if (!taskId) {
-  console.error('usage: seal.mjs T006 [--note "gate PASS attempt 1"]')
+if (!taskId && !all) {
+  console.error('usage: seal.mjs T006 [--note "..."]   |   seal.mjs --all [--note "..."]')
   process.exit(2)
 }
+
+/**
+ * `--all` re-seals every task whose status is `done`.
+ *
+ * Needed because a later task legitimately edits files an earlier task sealed — T011 touched
+ * files sealed by T003, T004, T005, T006, T007 and T008 to close their coverage defects. While
+ * T011 was open the gate authorised those changes ("claimed by open task T011"); the moment I
+ * marked it done the authorisation vanished and the gate correctly blocked my own commit.
+ *
+ * So accepting a task's work means re-sealing every task it touched, not just itself. Doing that
+ * by hand is six commands I would eventually forget, which is how an integrity check rots.
+ */
+const ids = all
+  ? readdirSync('factory/state/tasks').filter(n => n.endsWith('.md')).map(n => n.slice(0, 4))
+      .filter(id => { const t = parseTask(id); return t && t.status === 'done' }).sort()
+  : [taskId]
+
+for (const id of ids) sealOne(id)
+process.exit(0)
+
+function sealOne(taskId) {
 const task = parseTask(taskId)
-if (!task) { console.error(`task ${taskId} not found`); process.exit(2) }
+if (!task) { console.error(`task ${taskId} not found`); return }
 
 const globs = (Array.isArray(task.allowed) ? task.allowed : [])
   .filter(g => g.startsWith('src/') || g.startsWith('test/') || g.startsWith('scenes/') || g.startsWith('tools/'))
-if (globs.length === 0) { console.error(`${taskId} owns no source files; nothing to seal`); process.exit(0) }
+if (globs.length === 0) { console.log(`${taskId}: owns no source files; nothing to seal`); return }
 
 // Candidate files = everything under the repo's source roots that matches a boundary glob.
 const roots = ['src', 'test', 'scenes', 'tools'].filter(existsSync)
-const all = roots.flatMap(r => walk(r))
-const files = all.filter(f => globs.some(g => globMatch(g, f))).sort()
+const candidates = roots.flatMap(r => walk(r))   // NB: not `all` — that is the --all flag
+const files = candidates.filter(f => globs.some(g => globMatch(g, f))).sort()
 
 const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex').slice(0, 16)
 
@@ -64,4 +86,5 @@ db.seals = Object.fromEntries(Object.keys(db.seals).sort().map(k => [k, db.seals
 writeFileSync(SEALS, JSON.stringify(db, null, 2) + '\n')
 
 console.log(`sealed ${taskId}: ${files.length} file(s) at attempt ${task.attempt}`)
-for (const f of files) console.log(`  ${sha(f)}  ${f}`)
+if (!all) for (const f of files) console.log(`  ${sha(f)}  ${f}`)
+}
