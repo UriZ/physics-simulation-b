@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "name": "05-newtons-cradle",
+  "world": {
+    "gravity": {
+      "x": 0,
+      "y": -9.81
+    },
+    "fixedTimeStep": 0.016666666666666666,
+    "seed": 0
+  },
+  "materials": {
+    "steel": {
+      "density": 1,
+      "restitution": 1,
+      "friction": 0
+    }
+  },
+  "bodies": [
+    {
+      "id": "ball0",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.25
+      },
+      "position": {
+        "x": -1.642788,
+        "y": 4.233956
+      },
+      "material": "steel",
+      "tags": [
+        "ball"
+      ]
+    },
+    {
+      "id": "ball1",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.25
+      },
+      "position": {
+        "x": -0.5,
+        "y": 4
+      },
+      "material": "steel",
+      "tags": [
+        "ball"
+      ]
+    },
+    {
+      "id": "ball2",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.25
+      },
+      "position": {
+        "x": 0,
+        "y": 4
+      },
+      "material": "steel",
+      "tags": [
+        "ball"
+      ]
+    },
+    {
+      "id": "ball3",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.25
+      },
+      "position": {
+        "x": 0.5,
+        "y": 4
+      },
+      "material": "steel",
+      "tags": [
+        "ball"
+      ]
+    },
+    {
+      "id": "ball4",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.25
+      },
+      "position": {
+        "x": 1,
+        "y": 4
+      },
+      "material": "steel",
+      "tags": [
+        "ball"
+      ]
+    }
+  ],
+  "fields": [],
+  "joints": [
+    {
+      "id": "rod0",
+      "kind": "distance",
+      "a": "ball0",
+      "b": null,
+      "anchorB": {
+        "x": -1,
+        "y": 5
+      }
+    },
+    {
+      "id": "rod1",
+      "kind": "distance",
+      "a": "ball1",
+      "b": null,
+      "anchorB": {
+        "x": -0.5,
+        "y": 5
+      }
+    },
+    {
+      "id": "rod2",
+      "kind": "distance",
+      "a": "ball2",
+      "b": null,
+      "anchorB": {
+        "x": 0,
+        "y": 5
+      }
+    },
+    {
+      "id": "rod3",
+      "kind": "distance",
+      "a": "ball3",
+      "b": null,
+      "anchorB": {
+        "x": 0.5,
+        "y": 5
+      }
+    },
+    {
+      "id": "rod4",
+      "kind": "distance",
+      "a": "ball4",
+      "b": null,
+      "anchorB": {
+        "x": 1,
+        "y": 5
+      }
+    }
+  ],
+  "rules": []
+}

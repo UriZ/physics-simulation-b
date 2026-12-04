@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "name": "02-stack",
+  "world": {
+    "gravity": {
+      "x": 0,
+      "y": -9.81
+    },
+    "fixedTimeStep": 0.016666666666666666,
+    "seed": 0
+  },
+  "materials": {
+    "concrete": {
+      "density": 1,
+      "restitution": 0,
+      "friction": 0.6
+    },
+    "crate": {
+      "density": 1,
+      "restitution": 0,
+      "friction": 0.6
+    }
+  },
+  "bodies": [
+    {
+      "id": "ground",
+      "shape": {
+        "kind": "box",
+        "width": 20,
+        "height": 1
+      },
+      "position": {
+        "x": 0,
+        "y": -0.5
+      },
+      "static": true,
+      "material": "concrete",
+      "tags": [
+        "ground"
+      ]
+    },
+    {
+      "id": "box0",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 0,
+        "y": 0.25
+      },
+      "material": "crate",
+      "tags": [
+        "crate"
+      ]
+    },
+    {
+      "id": "box1",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 0,
+        "y": 0.75
+      },
+      "material": "crate",
+      "tags": [
+        "crate"
+      ]
+    },
+    {
+      "id": "box2",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 0,
+        "y": 1.25
+      },
+      "material": "crate",
+      "tags": [
+        "crate"
+      ]
+    },
+    {
+      "id": "box3",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 0,
+        "y": 1.75
+      },
+      "material": "crate",
+      "tags": [
+        "crate"
+      ]
+    },
+    {
+      "id": "box4",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 0,
+        "y": 2.25
+      },
+      "material": "crate",
+      "tags": [
+        "crate"
+      ]
+    },
+    {
+      "id": "box5",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 0,
+        "y": 2.75
+      },
+      "material": "crate",
+      "tags": [
+        "crate"
+      ]
+    },
+    {
+      "id": "box6",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 0,
+        "y": 3.25
+      },
+      "material": "crate",
+      "tags": [
+        "crate"
+      ]
+    },
+    {
+      "id": "box7",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 0,
+        "y": 3.75
+      },
+      "material": "crate",
+      "tags": [
+        "crate"
+      ]
+    },
+    {
+      "id": "box8",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 0,
+        "y": 4.25
+      },
+      "material": "crate",
+      "tags": [
+        "crate"
+      ]
+    },
+    {
+      "id": "box9",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 0,
+        "y": 4.75
+      },
+      "material": "crate",
+      "tags": [
+        "crate"
+      ]
+    }
+  ],
+  "fields": [],
+  "joints": [],
+  "rules": []
+}

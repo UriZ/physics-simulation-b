@@ -1,0 +1,4883 @@
+{
+  "version": 1,
+  "name": "08-stress-300",
+  "world": {
+    "gravity": {
+      "x": 0,
+      "y": -9.81
+    },
+    "fixedTimeStep": 0.016666666666666666,
+    "seed": 0
+  },
+  "materials": {
+    "wall": {
+      "density": 1,
+      "restitution": 0,
+      "friction": 0.5
+    },
+    "pebble": {
+      "density": 1,
+      "restitution": 0.1,
+      "friction": 0.4
+    }
+  },
+  "bodies": [
+    {
+      "id": "floor",
+      "shape": {
+        "kind": "box",
+        "width": 13,
+        "height": 1
+      },
+      "position": {
+        "x": 0,
+        "y": -0.5
+      },
+      "static": true,
+      "material": "wall",
+      "tags": [
+        "container",
+        "floor"
+      ]
+    },
+    {
+      "id": "wall-left",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 20
+      },
+      "position": {
+        "x": -6,
+        "y": 10
+      },
+      "static": true,
+      "material": "wall",
+      "tags": [
+        "container",
+        "wall"
+      ]
+    },
+    {
+      "id": "wall-right",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 20
+      },
+      "position": {
+        "x": 6,
+        "y": 10
+      },
+      "static": true,
+      "material": "wall",
+      "tags": [
+        "container",
+        "wall"
+      ]
+    },
+    {
+      "id": "ball0",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.19661
+      },
+      "position": {
+        "x": -5.215761,
+        "y": 0.348246
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate1",
+      "shape": {
+        "kind": "box",
+        "width": 0.338479,
+        "height": 0.338479
+      },
+      "position": {
+        "x": -4.694164,
+        "y": 0.364615
+      },
+      "angle": -0.25610403274185956,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball2",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.191348
+      },
+      "position": {
+        "x": -4.107346,
+        "y": 0.358258
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate3",
+      "shape": {
+        "kind": "box",
+        "width": 0.314403,
+        "height": 0.314403
+      },
+      "position": {
+        "x": -3.585874,
+        "y": 0.32031
+      },
+      "angle": -0.24312277478165922,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball4",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.171159
+      },
+      "position": {
+        "x": -3.024505,
+        "y": 0.361667
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate5",
+      "shape": {
+        "kind": "box",
+        "width": 0.323498,
+        "height": 0.323498
+      },
+      "position": {
+        "x": -2.46722,
+        "y": 0.370717
+      },
+      "angle": 0.21462885509245097,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball6",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.169155
+      },
+      "position": {
+        "x": -1.901334,
+        "y": 0.362999
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate7",
+      "shape": {
+        "kind": "box",
+        "width": 0.32213,
+        "height": 0.32213
+      },
+      "position": {
+        "x": -1.363503,
+        "y": 0.34624
+      },
+      "angle": 0.08964650812558829,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball8",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.183051
+      },
+      "position": {
+        "x": -0.805442,
+        "y": 0.339191
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate9",
+      "shape": {
+        "kind": "box",
+        "width": 0.287926,
+        "height": 0.287926
+      },
+      "position": {
+        "x": -0.292154,
+        "y": 0.357717
+      },
+      "angle": -0.2507133245933801,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball10",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.16243
+      },
+      "position": {
+        "x": 0.289502,
+        "y": 0.376573
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate11",
+      "shape": {
+        "kind": "box",
+        "width": 0.300043,
+        "height": 0.300043
+      },
+      "position": {
+        "x": 0.809102,
+        "y": 0.350287
+      },
+      "angle": -0.00868643713183701,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball12",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.188506
+      },
+      "position": {
+        "x": 1.389987,
+        "y": 0.331619
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate13",
+      "shape": {
+        "kind": "box",
+        "width": 0.308195,
+        "height": 0.308195
+      },
+      "position": {
+        "x": 1.932831,
+        "y": 0.321004
+      },
+      "angle": 0.21694596628658472,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball14",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.166395
+      },
+      "position": {
+        "x": 2.447617,
+        "y": 0.335434
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate15",
+      "shape": {
+        "kind": "box",
+        "width": 0.310425,
+        "height": 0.310425
+      },
+      "position": {
+        "x": 3.051228,
+        "y": 0.36021
+      },
+      "angle": -0.058595853717997665,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball16",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.189875
+      },
+      "position": {
+        "x": 3.582823,
+        "y": 0.342
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate17",
+      "shape": {
+        "kind": "box",
+        "width": 0.339627,
+        "height": 0.339627
+      },
+      "position": {
+        "x": 4.1242,
+        "y": 0.336647
+      },
+      "angle": 0.04195670331828296,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball18",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.178656
+      },
+      "position": {
+        "x": 4.667323,
+        "y": 0.340162
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate19",
+      "shape": {
+        "kind": "box",
+        "width": 0.31882,
+        "height": 0.31882
+      },
+      "position": {
+        "x": 5.246205,
+        "y": 0.366328
+      },
+      "angle": 0.1434674527030438,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball20",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.188143
+      },
+      "position": {
+        "x": -5.234665,
+        "y": 0.879377
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate21",
+      "shape": {
+        "kind": "box",
+        "width": 0.325175,
+        "height": 0.325175
+      },
+      "position": {
+        "x": -4.668165,
+        "y": 0.87515
+      },
+      "angle": -0.05855770041234791,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball22",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.191702
+      },
+      "position": {
+        "x": -4.126464,
+        "y": 0.909202
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate23",
+      "shape": {
+        "kind": "box",
+        "width": 0.302784,
+        "height": 0.302784
+      },
+      "position": {
+        "x": -3.579844,
+        "y": 0.875267
+      },
+      "angle": 0.26257611396722497,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball24",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.175427
+      },
+      "position": {
+        "x": -3.020226,
+        "y": 0.88254
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate25",
+      "shape": {
+        "kind": "box",
+        "width": 0.304185,
+        "height": 0.304185
+      },
+      "position": {
+        "x": -2.482213,
+        "y": 0.905201
+      },
+      "angle": 0.2627996056806296,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball26",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.185404
+      },
+      "position": {
+        "x": -1.919471,
+        "y": 0.902626
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate27",
+      "shape": {
+        "kind": "box",
+        "width": 0.300635,
+        "height": 0.300635
+      },
+      "position": {
+        "x": -1.359254,
+        "y": 0.893713
+      },
+      "angle": -0.23717380058951676,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball28",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.167477
+      },
+      "position": {
+        "x": -0.842879,
+        "y": 0.903775
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate29",
+      "shape": {
+        "kind": "box",
+        "width": 0.281134,
+        "height": 0.281134
+      },
+      "position": {
+        "x": -0.304975,
+        "y": 0.89742
+      },
+      "angle": 0.12119890968315303,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball30",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.199515
+      },
+      "position": {
+        "x": 0.290678,
+        "y": 0.885873
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate31",
+      "shape": {
+        "kind": "box",
+        "width": 0.280201,
+        "height": 0.280201
+      },
+      "position": {
+        "x": 0.795934,
+        "y": 0.872161
+      },
+      "angle": 0.04483721586875617,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball32",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.196177
+      },
+      "position": {
+        "x": 1.375838,
+        "y": 0.912615
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate33",
+      "shape": {
+        "kind": "box",
+        "width": 0.33439,
+        "height": 0.33439
+      },
+      "position": {
+        "x": 1.946183,
+        "y": 0.928113
+      },
+      "angle": 0.13708393718115985,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball34",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.166174
+      },
+      "position": {
+        "x": 2.453218,
+        "y": 0.873504
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate35",
+      "shape": {
+        "kind": "box",
+        "width": 0.307574,
+        "height": 0.307574
+      },
+      "position": {
+        "x": 3.032721,
+        "y": 0.928662
+      },
+      "angle": -0.016747892322018742,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball36",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.182041
+      },
+      "position": {
+        "x": 3.580617,
+        "y": 0.909588
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate37",
+      "shape": {
+        "kind": "box",
+        "width": 0.304956,
+        "height": 0.304956
+      },
+      "position": {
+        "x": 4.142318,
+        "y": 0.873017
+      },
+      "angle": -0.22632814873941243,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball38",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.182398
+      },
+      "position": {
+        "x": 4.662986,
+        "y": 0.882953
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate39",
+      "shape": {
+        "kind": "box",
+        "width": 0.295856,
+        "height": 0.295856
+      },
+      "position": {
+        "x": 5.235903,
+        "y": 0.922578
+      },
+      "angle": -0.13576274332590402,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball40",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.166719
+      },
+      "position": {
+        "x": -5.218869,
+        "y": 1.479968
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate41",
+      "shape": {
+        "kind": "box",
+        "width": 0.325222,
+        "height": 0.325222
+      },
+      "position": {
+        "x": -4.678349,
+        "y": 1.441054
+      },
+      "angle": 0.07445325250737368,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball42",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.182592
+      },
+      "position": {
+        "x": -4.120823,
+        "y": 1.428273
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate43",
+      "shape": {
+        "kind": "box",
+        "width": 0.293912,
+        "height": 0.293912
+      },
+      "position": {
+        "x": -3.593183,
+        "y": 1.428329
+      },
+      "angle": -0.07701751780696213,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball44",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.185491
+      },
+      "position": {
+        "x": -3.049219,
+        "y": 1.477525
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate45",
+      "shape": {
+        "kind": "box",
+        "width": 0.327714,
+        "height": 0.327714
+      },
+      "position": {
+        "x": -2.471677,
+        "y": 1.43808
+      },
+      "angle": -0.1993078209925443,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball46",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.171039
+      },
+      "position": {
+        "x": -1.93591,
+        "y": 1.443888
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate47",
+      "shape": {
+        "kind": "box",
+        "width": 0.295118,
+        "height": 0.295118
+      },
+      "position": {
+        "x": -1.377907,
+        "y": 1.479144
+      },
+      "angle": 0.0812010410707444,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball48",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.179772
+      },
+      "position": {
+        "x": -0.834547,
+        "y": 1.448276
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate49",
+      "shape": {
+        "kind": "box",
+        "width": 0.333845,
+        "height": 0.333845
+      },
+      "position": {
+        "x": -0.288859,
+        "y": 1.430634
+      },
+      "angle": -0.03107389365322888,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball50",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.174409
+      },
+      "position": {
+        "x": 0.261881,
+        "y": 1.468345
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate51",
+      "shape": {
+        "kind": "box",
+        "width": 0.286113,
+        "height": 0.286113
+      },
+      "position": {
+        "x": 0.812405,
+        "y": 1.450808
+      },
+      "angle": 0.2846296276431531,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball52",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.18961
+      },
+      "position": {
+        "x": 1.382259,
+        "y": 1.434234
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate53",
+      "shape": {
+        "kind": "box",
+        "width": 0.322665,
+        "height": 0.322665
+      },
+      "position": {
+        "x": 1.922333,
+        "y": 1.429687
+      },
+      "angle": -0.011534052388742565,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball54",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.194251
+      },
+      "position": {
+        "x": 2.497309,
+        "y": 1.44806
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate55",
+      "shape": {
+        "kind": "box",
+        "width": 0.295544,
+        "height": 0.295544
+      },
+      "position": {
+        "x": 3.02122,
+        "y": 1.465419
+      },
+      "angle": 0.2405283737462014,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball56",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.186183
+      },
+      "position": {
+        "x": 3.578295,
+        "y": 1.467158
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate57",
+      "shape": {
+        "kind": "box",
+        "width": 0.339612,
+        "height": 0.339612
+      },
+      "position": {
+        "x": 4.096292,
+        "y": 1.444398
+      },
+      "angle": -0.20110394661314784,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball58",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.199501
+      },
+      "position": {
+        "x": 4.67449,
+        "y": 1.471072
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate59",
+      "shape": {
+        "kind": "box",
+        "width": 0.322825,
+        "height": 0.322825
+      },
+      "position": {
+        "x": 5.243546,
+        "y": 1.46513
+      },
+      "angle": -0.24481915128417311,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball60",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.184305
+      },
+      "position": {
+        "x": -5.230615,
+        "y": 2.002301
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate61",
+      "shape": {
+        "kind": "box",
+        "width": 0.305258,
+        "height": 0.305258
+      },
+      "position": {
+        "x": -4.691669,
+        "y": 1.975854
+      },
+      "angle": 0.20757421175949275,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball62",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.198973
+      },
+      "position": {
+        "x": -4.104353,
+        "y": 2.020789
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate63",
+      "shape": {
+        "kind": "box",
+        "width": 0.326878,
+        "height": 0.326878
+      },
+      "position": {
+        "x": -3.555313,
+        "y": 2.005904
+      },
+      "angle": 0.27139405938796696,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball64",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.194921
+      },
+      "position": {
+        "x": -3.031166,
+        "y": 2.022166
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate65",
+      "shape": {
+        "kind": "box",
+        "width": 0.304064,
+        "height": 0.304064
+      },
+      "position": {
+        "x": -2.446571,
+        "y": 2.00083
+      },
+      "angle": 0.22713164831511676,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball66",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.193868
+      },
+      "position": {
+        "x": -1.940145,
+        "y": 2.019742
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate67",
+      "shape": {
+        "kind": "box",
+        "width": 0.334887,
+        "height": 0.334887
+      },
+      "position": {
+        "x": -1.361013,
+        "y": 2.001263
+      },
+      "angle": -0.19400154990144072,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball68",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.177608
+      },
+      "position": {
+        "x": -0.853821,
+        "y": 1.980249
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate69",
+      "shape": {
+        "kind": "box",
+        "width": 0.333126,
+        "height": 0.333126
+      },
+      "position": {
+        "x": -0.295014,
+        "y": 1.975533
+      },
+      "angle": -0.1870269738603383,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball70",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.170269
+      },
+      "position": {
+        "x": 0.301798,
+        "y": 2.013333
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate71",
+      "shape": {
+        "kind": "box",
+        "width": 0.311049,
+        "height": 0.311049
+      },
+      "position": {
+        "x": 0.848585,
+        "y": 2.026036
+      },
+      "angle": -0.11265209731645881,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball72",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.193079
+      },
+      "position": {
+        "x": 1.365936,
+        "y": 2.024794
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate73",
+      "shape": {
+        "kind": "box",
+        "width": 0.290929,
+        "height": 0.290929
+      },
+      "position": {
+        "x": 1.953566,
+        "y": 1.999353
+      },
+      "angle": 0.20077644581906498,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball74",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.171638
+      },
+      "position": {
+        "x": 2.470512,
+        "y": 1.973582
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate75",
+      "shape": {
+        "kind": "box",
+        "width": 0.325323,
+        "height": 0.325323
+      },
+      "position": {
+        "x": 3.002163,
+        "y": 2.000113
+      },
+      "angle": -0.10718026352114975,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball76",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.195677
+      },
+      "position": {
+        "x": 3.56635,
+        "y": 2.012538
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate77",
+      "shape": {
+        "kind": "box",
+        "width": 0.326092,
+        "height": 0.326092
+      },
+      "position": {
+        "x": 4.105655,
+        "y": 2.008614
+      },
+      "angle": 0.04399344543926418,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball78",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.171326
+      },
+      "position": {
+        "x": 4.688141,
+        "y": 1.972885
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate79",
+      "shape": {
+        "kind": "box",
+        "width": 0.302177,
+        "height": 0.302177
+      },
+      "position": {
+        "x": 5.253695,
+        "y": 1.982189
+      },
+      "angle": -0.21368529167957603,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball80",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.185879
+      },
+      "position": {
+        "x": -5.241849,
+        "y": 2.542469
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate81",
+      "shape": {
+        "kind": "box",
+        "width": 0.286122,
+        "height": 0.286122
+      },
+      "position": {
+        "x": -4.677597,
+        "y": 2.570324
+      },
+      "angle": -0.04865099941380322,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball82",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.185061
+      },
+      "position": {
+        "x": -4.111316,
+        "y": 2.557755
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate83",
+      "shape": {
+        "kind": "box",
+        "width": 0.309345,
+        "height": 0.309345
+      },
+      "position": {
+        "x": -3.598803,
+        "y": 2.543522
+      },
+      "angle": -0.14424298745580016,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball84",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.162794
+      },
+      "position": {
+        "x": -3.016705,
+        "y": 2.579567
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate85",
+      "shape": {
+        "kind": "box",
+        "width": 0.306164,
+        "height": 0.306164
+      },
+      "position": {
+        "x": -2.461618,
+        "y": 2.565925
+      },
+      "angle": -0.1756584756541997,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball86",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.183458
+      },
+      "position": {
+        "x": -1.923255,
+        "y": 2.552578
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate87",
+      "shape": {
+        "kind": "box",
+        "width": 0.306569,
+        "height": 0.306569
+      },
+      "position": {
+        "x": -1.374519,
+        "y": 2.571676
+      },
+      "angle": -0.14940571901388466,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball88",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.196664
+      },
+      "position": {
+        "x": -0.84628,
+        "y": 2.578559
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate89",
+      "shape": {
+        "kind": "box",
+        "width": 0.317747,
+        "height": 0.317747
+      },
+      "position": {
+        "x": -0.279671,
+        "y": 2.55504
+      },
+      "angle": -0.2052571326959878,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball90",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.164513
+      },
+      "position": {
+        "x": 0.286284,
+        "y": 2.543362
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate91",
+      "shape": {
+        "kind": "box",
+        "width": 0.314354,
+        "height": 0.314354
+      },
+      "position": {
+        "x": 0.8489,
+        "y": 2.574273
+      },
+      "angle": -0.080702417017892,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball92",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.181365
+      },
+      "position": {
+        "x": 1.370095,
+        "y": 2.527669
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate93",
+      "shape": {
+        "kind": "box",
+        "width": 0.337539,
+        "height": 0.337539
+      },
+      "position": {
+        "x": 1.945899,
+        "y": 2.57923
+      },
+      "angle": -0.03790168245323002,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball94",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.186105
+      },
+      "position": {
+        "x": 2.479366,
+        "y": 2.561483
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate95",
+      "shape": {
+        "kind": "box",
+        "width": 0.282717,
+        "height": 0.282717
+      },
+      "position": {
+        "x": 3.054098,
+        "y": 2.542745
+      },
+      "angle": -0.25313857463188466,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball96",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.186905
+      },
+      "position": {
+        "x": 3.58057,
+        "y": 2.562368
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate97",
+      "shape": {
+        "kind": "box",
+        "width": 0.336093,
+        "height": 0.336093
+      },
+      "position": {
+        "x": 4.122418,
+        "y": 2.535736
+      },
+      "angle": 0.13122660066001116,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball98",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.198495
+      },
+      "position": {
+        "x": 4.68491,
+        "y": 2.577441
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate99",
+      "shape": {
+        "kind": "box",
+        "width": 0.319936,
+        "height": 0.319936
+      },
+      "position": {
+        "x": 5.242767,
+        "y": 2.566082
+      },
+      "angle": 0.09230375248007476,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball100",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.171924
+      },
+      "position": {
+        "x": -5.220476,
+        "y": 3.09912
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate101",
+      "shape": {
+        "kind": "box",
+        "width": 0.286601,
+        "height": 0.286601
+      },
+      "position": {
+        "x": -4.694373,
+        "y": 3.091233
+      },
+      "angle": 0.14971987972967327,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball102",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.196828
+      },
+      "position": {
+        "x": -4.102555,
+        "y": 3.114606
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate103",
+      "shape": {
+        "kind": "box",
+        "width": 0.321303,
+        "height": 0.321303
+      },
+      "position": {
+        "x": -3.545612,
+        "y": 3.084583
+      },
+      "angle": 0.12616594615392387,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball104",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.176196
+      },
+      "position": {
+        "x": -3.033684,
+        "y": 3.119137
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate105",
+      "shape": {
+        "kind": "box",
+        "width": 0.33364,
+        "height": 0.33364
+      },
+      "position": {
+        "x": -2.461565,
+        "y": 3.125582
+      },
+      "angle": 0.24544375534169374,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball106",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.173633
+      },
+      "position": {
+        "x": -1.90415,
+        "y": 3.11297
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate107",
+      "shape": {
+        "kind": "box",
+        "width": 0.317868,
+        "height": 0.317868
+      },
+      "position": {
+        "x": -1.395015,
+        "y": 3.113606
+      },
+      "angle": 0.1680128257256001,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball108",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.193127
+      },
+      "position": {
+        "x": -0.835962,
+        "y": 3.112128
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate109",
+      "shape": {
+        "kind": "box",
+        "width": 0.301923,
+        "height": 0.301923
+      },
+      "position": {
+        "x": -0.250329,
+        "y": 3.095574
+      },
+      "angle": 0.16403726558201015,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball110",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.191318
+      },
+      "position": {
+        "x": 0.262113,
+        "y": 3.112893
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate111",
+      "shape": {
+        "kind": "box",
+        "width": 0.285195,
+        "height": 0.285195
+      },
+      "position": {
+        "x": 0.805878,
+        "y": 3.127316
+      },
+      "angle": 0.22393264803104102,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball112",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.162257
+      },
+      "position": {
+        "x": 1.37826,
+        "y": 3.120046
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate113",
+      "shape": {
+        "kind": "box",
+        "width": 0.285052,
+        "height": 0.285052
+      },
+      "position": {
+        "x": 1.95283,
+        "y": 3.078687
+      },
+      "angle": 0.10641288603655993,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball114",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.174677
+      },
+      "position": {
+        "x": 2.460077,
+        "y": 3.11886
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate115",
+      "shape": {
+        "kind": "box",
+        "width": 0.31211,
+        "height": 0.31211
+      },
+      "position": {
+        "x": 3.022426,
+        "y": 3.102438
+      },
+      "angle": -0.2759628925938159,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball116",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.161757
+      },
+      "position": {
+        "x": 3.555785,
+        "y": 3.110842
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate117",
+      "shape": {
+        "kind": "box",
+        "width": 0.334263,
+        "height": 0.334263
+      },
+      "position": {
+        "x": 4.144826,
+        "y": 3.086831
+      },
+      "angle": -0.13374347020871938,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball118",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.183387
+      },
+      "position": {
+        "x": 4.674189,
+        "y": 3.093225
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate119",
+      "shape": {
+        "kind": "box",
+        "width": 0.28945,
+        "height": 0.28945
+      },
+      "position": {
+        "x": 5.212785,
+        "y": 3.072005
+      },
+      "angle": 0.2599613356869668,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball120",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.160932
+      },
+      "position": {
+        "x": -5.216607,
+        "y": 3.652212
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate121",
+      "shape": {
+        "kind": "box",
+        "width": 0.327182,
+        "height": 0.327182
+      },
+      "position": {
+        "x": -4.675259,
+        "y": 3.620098
+      },
+      "angle": -0.2324724525678903,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball122",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.164505
+      },
+      "position": {
+        "x": -4.111747,
+        "y": 3.629964
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate123",
+      "shape": {
+        "kind": "box",
+        "width": 0.318814,
+        "height": 0.318814
+      },
+      "position": {
+        "x": -3.59335,
+        "y": 3.679109
+      },
+      "angle": -0.07763609779067338,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball124",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.172721
+      },
+      "position": {
+        "x": -3.053403,
+        "y": 3.655348
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate125",
+      "shape": {
+        "kind": "box",
+        "width": 0.316569,
+        "height": 0.316569
+      },
+      "position": {
+        "x": -2.487426,
+        "y": 3.650517
+      },
+      "angle": -0.1980412729550153,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball126",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.184973
+      },
+      "position": {
+        "x": -1.895822,
+        "y": 3.638423
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate127",
+      "shape": {
+        "kind": "box",
+        "width": 0.281312,
+        "height": 0.281312
+      },
+      "position": {
+        "x": -1.395987,
+        "y": 3.62065
+      },
+      "angle": 0.2384268138092011,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball128",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.166192
+      },
+      "position": {
+        "x": -0.83161,
+        "y": 3.678688
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate129",
+      "shape": {
+        "kind": "box",
+        "width": 0.339072,
+        "height": 0.339072
+      },
+      "position": {
+        "x": -0.292006,
+        "y": 3.625799
+      },
+      "angle": -0.03344370578415692,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball130",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.184116
+      },
+      "position": {
+        "x": 0.300727,
+        "y": 3.64707
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate131",
+      "shape": {
+        "kind": "box",
+        "width": 0.306316,
+        "height": 0.306316
+      },
+      "position": {
+        "x": 0.853905,
+        "y": 3.671087
+      },
+      "angle": -0.09064448517747223,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball132",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.179051
+      },
+      "position": {
+        "x": 1.347995,
+        "y": 3.671668
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate133",
+      "shape": {
+        "kind": "box",
+        "width": 0.283975,
+        "height": 0.283975
+      },
+      "position": {
+        "x": 1.909085,
+        "y": 3.633087
+      },
+      "angle": 0.0010999120306223631,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball134",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.16614
+      },
+      "position": {
+        "x": 2.452271,
+        "y": 3.667244
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate135",
+      "shape": {
+        "kind": "box",
+        "width": 0.280211,
+        "height": 0.280211
+      },
+      "position": {
+        "x": 3.033153,
+        "y": 3.646188
+      },
+      "angle": -0.05212111291475594,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball136",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.190131
+      },
+      "position": {
+        "x": 3.599617,
+        "y": 3.648467
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate137",
+      "shape": {
+        "kind": "box",
+        "width": 0.301948,
+        "height": 0.301948
+      },
+      "position": {
+        "x": 4.131101,
+        "y": 3.652711
+      },
+      "angle": -0.27435731892473997,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball138",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.192637
+      },
+      "position": {
+        "x": 4.667536,
+        "y": 3.626904
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate139",
+      "shape": {
+        "kind": "box",
+        "width": 0.315142,
+        "height": 0.315142
+      },
+      "position": {
+        "x": 5.225126,
+        "y": 3.676778
+      },
+      "angle": -0.1842507500667125,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball140",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.191904
+      },
+      "position": {
+        "x": -5.208811,
+        "y": 4.181762
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate141",
+      "shape": {
+        "kind": "box",
+        "width": 0.313801,
+        "height": 0.313801
+      },
+      "position": {
+        "x": -4.694785,
+        "y": 4.17193
+      },
+      "angle": -0.02198886056430638,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball142",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.175078
+      },
+      "position": {
+        "x": -4.151649,
+        "y": 4.224382
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate143",
+      "shape": {
+        "kind": "box",
+        "width": 0.317766,
+        "height": 0.317766
+      },
+      "position": {
+        "x": -3.561515,
+        "y": 4.222493
+      },
+      "angle": 0.16124236020259558,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball144",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.182969
+      },
+      "position": {
+        "x": -3.016874,
+        "y": 4.206477
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate145",
+      "shape": {
+        "kind": "box",
+        "width": 0.299228,
+        "height": 0.299228
+      },
+      "position": {
+        "x": -2.462735,
+        "y": 4.228692
+      },
+      "angle": -0.0486947373021394,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball146",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.187319
+      },
+      "position": {
+        "x": -1.931597,
+        "y": 4.192129
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate147",
+      "shape": {
+        "kind": "box",
+        "width": 0.338003,
+        "height": 0.338003
+      },
+      "position": {
+        "x": -1.374065,
+        "y": 4.175525
+      },
+      "angle": 0.1566574122291058,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball148",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.160562
+      },
+      "position": {
+        "x": -0.852927,
+        "y": 4.20353
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate149",
+      "shape": {
+        "kind": "box",
+        "width": 0.285559,
+        "height": 0.285559
+      },
+      "position": {
+        "x": -0.293491,
+        "y": 4.175374
+      },
+      "angle": -0.06860153605230153,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball150",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.178098
+      },
+      "position": {
+        "x": 0.291984,
+        "y": 4.20047
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate151",
+      "shape": {
+        "kind": "box",
+        "width": 0.317784,
+        "height": 0.317784
+      },
+      "position": {
+        "x": 0.822974,
+        "y": 4.224377
+      },
+      "angle": 0.2358170378487557,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball152",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.19305
+      },
+      "position": {
+        "x": 1.364657,
+        "y": 4.183585
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate153",
+      "shape": {
+        "kind": "box",
+        "width": 0.336513,
+        "height": 0.336513
+      },
+      "position": {
+        "x": 1.904372,
+        "y": 4.20254
+      },
+      "angle": -0.16556240622885524,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball154",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.163537
+      },
+      "position": {
+        "x": 2.452741,
+        "y": 4.181347
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate155",
+      "shape": {
+        "kind": "box",
+        "width": 0.3198,
+        "height": 0.3198
+      },
+      "position": {
+        "x": 3.046642,
+        "y": 4.177609
+      },
+      "angle": 0.03156730639748275,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball156",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.172434
+      },
+      "position": {
+        "x": 3.546232,
+        "y": 4.180805
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate157",
+      "shape": {
+        "kind": "box",
+        "width": 0.300944,
+        "height": 0.300944
+      },
+      "position": {
+        "x": 4.153199,
+        "y": 4.172684
+      },
+      "angle": 0.1443429402541369,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball158",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.17964
+      },
+      "position": {
+        "x": 4.652427,
+        "y": 4.182078
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate159",
+      "shape": {
+        "kind": "box",
+        "width": 0.336257,
+        "height": 0.336257
+      },
+      "position": {
+        "x": 5.254274,
+        "y": 4.17759
+      },
+      "angle": -0.08672227528877556,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball160",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.166845
+      },
+      "position": {
+        "x": -5.250363,
+        "y": 4.746596
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate161",
+      "shape": {
+        "kind": "box",
+        "width": 0.281594,
+        "height": 0.281594
+      },
+      "position": {
+        "x": -4.695001,
+        "y": 4.773988
+      },
+      "angle": -0.1496917710173875,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball162",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.194793
+      },
+      "position": {
+        "x": -4.120351,
+        "y": 4.739097
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate163",
+      "shape": {
+        "kind": "box",
+        "width": 0.33762,
+        "height": 0.33762
+      },
+      "position": {
+        "x": -3.577755,
+        "y": 4.774248
+      },
+      "angle": 0.12434123712591827,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball164",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.17305
+      },
+      "position": {
+        "x": -3.041063,
+        "y": 4.753362
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate165",
+      "shape": {
+        "kind": "box",
+        "width": 0.32384,
+        "height": 0.32384
+      },
+      "position": {
+        "x": -2.459796,
+        "y": 4.724063
+      },
+      "angle": -0.21569937695749103,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball166",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.182267
+      },
+      "position": {
+        "x": -1.911379,
+        "y": 4.741713
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate167",
+      "shape": {
+        "kind": "box",
+        "width": 0.321368,
+        "height": 0.321368
+      },
+      "position": {
+        "x": -1.375274,
+        "y": 4.728819
+      },
+      "angle": -0.08032577452249824,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball168",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.188948
+      },
+      "position": {
+        "x": -0.83682,
+        "y": 4.758251
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate169",
+      "shape": {
+        "kind": "box",
+        "width": 0.284449,
+        "height": 0.284449
+      },
+      "position": {
+        "x": -0.273591,
+        "y": 4.733707
+      },
+      "angle": -0.041439276980236174,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball170",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.192713
+      },
+      "position": {
+        "x": 0.277913,
+        "y": 4.735854
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate171",
+      "shape": {
+        "kind": "box",
+        "width": 0.300738,
+        "height": 0.300738
+      },
+      "position": {
+        "x": 0.812429,
+        "y": 4.737597
+      },
+      "angle": -0.2967834908980876,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball172",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.166069
+      },
+      "position": {
+        "x": 1.375145,
+        "y": 4.74691
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate173",
+      "shape": {
+        "kind": "box",
+        "width": 0.300321,
+        "height": 0.300321
+      },
+      "position": {
+        "x": 1.917131,
+        "y": 4.770651
+      },
+      "angle": -0.09689743299968541,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball174",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.186668
+      },
+      "position": {
+        "x": 2.449198,
+        "y": 4.72782
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate175",
+      "shape": {
+        "kind": "box",
+        "width": 0.293484,
+        "height": 0.293484
+      },
+      "position": {
+        "x": 3.01136,
+        "y": 4.755688
+      },
+      "angle": 0.16543134483508765,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball176",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.162078
+      },
+      "position": {
+        "x": 3.59009,
+        "y": 4.74723
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate177",
+      "shape": {
+        "kind": "box",
+        "width": 0.297244,
+        "height": 0.297244
+      },
+      "position": {
+        "x": 4.130552,
+        "y": 4.733307
+      },
+      "angle": 0.20321363057009875,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball178",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.187048
+      },
+      "position": {
+        "x": 4.686007,
+        "y": 4.738031
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate179",
+      "shape": {
+        "kind": "box",
+        "width": 0.310617,
+        "height": 0.310617
+      },
+      "position": {
+        "x": 5.221567,
+        "y": 4.730751
+      },
+      "angle": 0.22080542701296507,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball180",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.173272
+      },
+      "position": {
+        "x": -5.195496,
+        "y": 5.323098
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate181",
+      "shape": {
+        "kind": "box",
+        "width": 0.338643,
+        "height": 0.338643
+      },
+      "position": {
+        "x": -4.691725,
+        "y": 5.304524
+      },
+      "angle": -0.16304517318494618,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball182",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.191655
+      },
+      "position": {
+        "x": -4.127525,
+        "y": 5.294781
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate183",
+      "shape": {
+        "kind": "box",
+        "width": 0.285162,
+        "height": 0.285162
+      },
+      "position": {
+        "x": -3.564108,
+        "y": 5.276759
+      },
+      "angle": -0.25465111252851785,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball184",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.167081
+      },
+      "position": {
+        "x": -3.025144,
+        "y": 5.318148
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate185",
+      "shape": {
+        "kind": "box",
+        "width": 0.314331,
+        "height": 0.314331
+      },
+      "position": {
+        "x": -2.485933,
+        "y": 5.275334
+      },
+      "angle": 0.11266050632111728,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball186",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.165673
+      },
+      "position": {
+        "x": -1.927908,
+        "y": 5.297981
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate187",
+      "shape": {
+        "kind": "box",
+        "width": 0.300905,
+        "height": 0.300905
+      },
+      "position": {
+        "x": -1.401282,
+        "y": 5.29774
+      },
+      "angle": -0.08590470445342362,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball188",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.194567
+      },
+      "position": {
+        "x": -0.843654,
+        "y": 5.279511
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate189",
+      "shape": {
+        "kind": "box",
+        "width": 0.289256,
+        "height": 0.289256
+      },
+      "position": {
+        "x": -0.287383,
+        "y": 5.3287
+      },
+      "angle": 0.20643845717422663,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball190",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.194168
+      },
+      "position": {
+        "x": 0.246457,
+        "y": 5.322916
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate191",
+      "shape": {
+        "kind": "box",
+        "width": 0.281146,
+        "height": 0.281146
+      },
+      "position": {
+        "x": 0.804725,
+        "y": 5.291532
+      },
+      "angle": -0.061398341925814746,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball192",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.182925
+      },
+      "position": {
+        "x": 1.401655,
+        "y": 5.321561
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate193",
+      "shape": {
+        "kind": "box",
+        "width": 0.312252,
+        "height": 0.312252
+      },
+      "position": {
+        "x": 1.908279,
+        "y": 5.303271
+      },
+      "angle": -0.1003300950396806,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball194",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.19459
+      },
+      "position": {
+        "x": 2.454019,
+        "y": 5.303991
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate195",
+      "shape": {
+        "kind": "box",
+        "width": 0.337442,
+        "height": 0.337442
+      },
+      "position": {
+        "x": 3.017631,
+        "y": 5.273532
+      },
+      "angle": -0.19555158060975372,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball196",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.167985
+      },
+      "position": {
+        "x": 3.599693,
+        "y": 5.319671
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate197",
+      "shape": {
+        "kind": "box",
+        "width": 0.284792,
+        "height": 0.284792
+      },
+      "position": {
+        "x": 4.103827,
+        "y": 5.28713
+      },
+      "angle": -0.08349048723466694,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball198",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.189271
+      },
+      "position": {
+        "x": 4.688838,
+        "y": 5.328482
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate199",
+      "shape": {
+        "kind": "box",
+        "width": 0.338366,
+        "height": 0.338366
+      },
+      "position": {
+        "x": 5.20895,
+        "y": 5.270444
+      },
+      "angle": 0.00873946133069694,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball200",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.166707
+      },
+      "position": {
+        "x": -5.205649,
+        "y": 5.82396
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate201",
+      "shape": {
+        "kind": "box",
+        "width": 0.309734,
+        "height": 0.309734
+      },
+      "position": {
+        "x": -4.680798,
+        "y": 5.871541
+      },
+      "angle": -0.1386146188247949,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball202",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.177925
+      },
+      "position": {
+        "x": -4.100676,
+        "y": 5.830288
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate203",
+      "shape": {
+        "kind": "box",
+        "width": 0.318251,
+        "height": 0.318251
+      },
+      "position": {
+        "x": -3.563261,
+        "y": 5.874033
+      },
+      "angle": 0.09760210323147475,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball204",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.169685
+      },
+      "position": {
+        "x": -3.036748,
+        "y": 5.863041
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate205",
+      "shape": {
+        "kind": "box",
+        "width": 0.320074,
+        "height": 0.320074
+      },
+      "position": {
+        "x": -2.449738,
+        "y": 5.834704
+      },
+      "angle": -0.24350095172412692,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball206",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.17015
+      },
+      "position": {
+        "x": -1.933003,
+        "y": 5.873675
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate207",
+      "shape": {
+        "kind": "box",
+        "width": 0.285942,
+        "height": 0.285942
+      },
+      "position": {
+        "x": -1.375652,
+        "y": 5.86487
+      },
+      "angle": 0.20368710192851722,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball208",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.173646
+      },
+      "position": {
+        "x": -0.843502,
+        "y": 5.827774
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate209",
+      "shape": {
+        "kind": "box",
+        "width": 0.307693,
+        "height": 0.307693
+      },
+      "position": {
+        "x": -0.272464,
+        "y": 5.865501
+      },
+      "angle": -0.22067451034672558,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball210",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.177928
+      },
+      "position": {
+        "x": 0.285231,
+        "y": 5.857035
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate211",
+      "shape": {
+        "kind": "box",
+        "width": 0.333545,
+        "height": 0.333545
+      },
+      "position": {
+        "x": 0.819167,
+        "y": 5.876086
+      },
+      "angle": 0.18366865175776184,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball212",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.173948
+      },
+      "position": {
+        "x": 1.395421,
+        "y": 5.875016
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate213",
+      "shape": {
+        "kind": "box",
+        "width": 0.312111,
+        "height": 0.312111
+      },
+      "position": {
+        "x": 1.914967,
+        "y": 5.82725
+      },
+      "angle": 0.00011311839334666729,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball214",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.168121
+      },
+      "position": {
+        "x": 2.478003,
+        "y": 5.856627
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate215",
+      "shape": {
+        "kind": "box",
+        "width": 0.325179,
+        "height": 0.325179
+      },
+      "position": {
+        "x": 3.031383,
+        "y": 5.837121
+      },
+      "angle": -0.0442556154448539,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball216",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.197085
+      },
+      "position": {
+        "x": 3.571334,
+        "y": 5.821369
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate217",
+      "shape": {
+        "kind": "box",
+        "width": 0.289232,
+        "height": 0.289232
+      },
+      "position": {
+        "x": 4.148669,
+        "y": 5.851449
+      },
+      "angle": 0.11938378508202731,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball218",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.174975
+      },
+      "position": {
+        "x": 4.65865,
+        "y": 5.820333
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate219",
+      "shape": {
+        "kind": "box",
+        "width": 0.305724,
+        "height": 0.305724
+      },
+      "position": {
+        "x": 5.252723,
+        "y": 5.827472
+      },
+      "angle": -0.1628646303433925,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball220",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.173182
+      },
+      "position": {
+        "x": -5.235718,
+        "y": 6.416933
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate221",
+      "shape": {
+        "kind": "box",
+        "width": 0.2801,
+        "height": 0.2801
+      },
+      "position": {
+        "x": -4.664327,
+        "y": 6.411533
+      },
+      "angle": -0.19456722219474612,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball222",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.172621
+      },
+      "position": {
+        "x": -4.111388,
+        "y": 6.421406
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate223",
+      "shape": {
+        "kind": "box",
+        "width": 0.309571,
+        "height": 0.309571
+      },
+      "position": {
+        "x": -3.584791,
+        "y": 6.390446
+      },
+      "angle": 0.2815861138980836,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball224",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.168496
+      },
+      "position": {
+        "x": -3.038212,
+        "y": 6.429051
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate225",
+      "shape": {
+        "kind": "box",
+        "width": 0.339642,
+        "height": 0.339642
+      },
+      "position": {
+        "x": -2.487323,
+        "y": 6.426618
+      },
+      "angle": 0.2318288221489638,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball226",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.187569
+      },
+      "position": {
+        "x": -1.943817,
+        "y": 6.382221
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate227",
+      "shape": {
+        "kind": "box",
+        "width": 0.289375,
+        "height": 0.289375
+      },
+      "position": {
+        "x": -1.350094,
+        "y": 6.396909
+      },
+      "angle": -0.18313543838448823,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball228",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.177919
+      },
+      "position": {
+        "x": -0.802394,
+        "y": 6.426065
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate229",
+      "shape": {
+        "kind": "box",
+        "width": 0.285424,
+        "height": 0.285424
+      },
+      "position": {
+        "x": -0.255201,
+        "y": 6.385256
+      },
+      "angle": 0.21491408119909464,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball230",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.171214
+      },
+      "position": {
+        "x": 0.255265,
+        "y": 6.378022
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate231",
+      "shape": {
+        "kind": "box",
+        "width": 0.2848,
+        "height": 0.2848
+      },
+      "position": {
+        "x": 0.825669,
+        "y": 6.409034
+      },
+      "angle": 0.18226209464482962,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball232",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.197473
+      },
+      "position": {
+        "x": 1.390473,
+        "y": 6.401061
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate233",
+      "shape": {
+        "kind": "box",
+        "width": 0.286399,
+        "height": 0.286399
+      },
+      "position": {
+        "x": 1.904323,
+        "y": 6.38918
+      },
+      "angle": 0.15130415554158388,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball234",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.192333
+      },
+      "position": {
+        "x": 2.504114,
+        "y": 6.420675
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate235",
+      "shape": {
+        "kind": "box",
+        "width": 0.291274,
+        "height": 0.291274
+      },
+      "position": {
+        "x": 3.0479,
+        "y": 6.424053
+      },
+      "angle": 0.06609353232197464,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball236",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.176815
+      },
+      "position": {
+        "x": 3.602853,
+        "y": 6.385622
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate237",
+      "shape": {
+        "kind": "box",
+        "width": 0.311656,
+        "height": 0.311656
+      },
+      "position": {
+        "x": 4.109453,
+        "y": 6.407058
+      },
+      "angle": -0.044611916737630965,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball238",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.189588
+      },
+      "position": {
+        "x": 4.704093,
+        "y": 6.412418
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate239",
+      "shape": {
+        "kind": "box",
+        "width": 0.308734,
+        "height": 0.308734
+      },
+      "position": {
+        "x": 5.197291,
+        "y": 6.428008
+      },
+      "angle": 0.24319713148288427,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball240",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.171735
+      },
+      "position": {
+        "x": -5.240308,
+        "y": 6.943577
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate241",
+      "shape": {
+        "kind": "box",
+        "width": 0.299171,
+        "height": 0.299171
+      },
+      "position": {
+        "x": -4.676941,
+        "y": 6.948243
+      },
+      "angle": -0.0031716600526124237,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball242",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.164021
+      },
+      "position": {
+        "x": -4.101581,
+        "y": 6.939608
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate243",
+      "shape": {
+        "kind": "box",
+        "width": 0.330382,
+        "height": 0.330382
+      },
+      "position": {
+        "x": -3.571422,
+        "y": 6.949498
+      },
+      "angle": -0.2875654135365039,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball244",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.176654
+      },
+      "position": {
+        "x": -3.032833,
+        "y": 6.974752
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate245",
+      "shape": {
+        "kind": "box",
+        "width": 0.324555,
+        "height": 0.324555
+      },
+      "position": {
+        "x": -2.448571,
+        "y": 6.926519
+      },
+      "angle": 0.238060838682577,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball246",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.171557
+      },
+      "position": {
+        "x": -1.949085,
+        "y": 6.956476
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate247",
+      "shape": {
+        "kind": "box",
+        "width": 0.331429,
+        "height": 0.331429
+      },
+      "position": {
+        "x": -1.35071,
+        "y": 6.923431
+      },
+      "angle": 0.23419102909974754,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball248",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.197128
+      },
+      "position": {
+        "x": -0.828565,
+        "y": 6.958718
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate249",
+      "shape": {
+        "kind": "box",
+        "width": 0.289809,
+        "height": 0.289809
+      },
+      "position": {
+        "x": -0.256979,
+        "y": 6.963854
+      },
+      "angle": -0.02820506994612515,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball250",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.195506
+      },
+      "position": {
+        "x": 0.304759,
+        "y": 6.968872
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate251",
+      "shape": {
+        "kind": "box",
+        "width": 0.317849,
+        "height": 0.317849
+      },
+      "position": {
+        "x": 0.8385,
+        "y": 6.934773
+      },
+      "angle": 0.06787502872757613,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball252",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.162343
+      },
+      "position": {
+        "x": 1.357383,
+        "y": 6.938541
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate253",
+      "shape": {
+        "kind": "box",
+        "width": 0.332068,
+        "height": 0.332068
+      },
+      "position": {
+        "x": 1.927209,
+        "y": 6.954152
+      },
+      "angle": -0.041486597852781415,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball254",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.17906
+      },
+      "position": {
+        "x": 2.461235,
+        "y": 6.958018
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate255",
+      "shape": {
+        "kind": "box",
+        "width": 0.315128,
+        "height": 0.315128
+      },
+      "position": {
+        "x": 3.005572,
+        "y": 6.962301
+      },
+      "angle": -0.2905814078170806,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball256",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.19762
+      },
+      "position": {
+        "x": 3.567379,
+        "y": 6.954536
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate257",
+      "shape": {
+        "kind": "box",
+        "width": 0.332355,
+        "height": 0.332355
+      },
+      "position": {
+        "x": 4.113036,
+        "y": 6.976997
+      },
+      "angle": -0.23602751945145428,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball258",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.177792
+      },
+      "position": {
+        "x": 4.658483,
+        "y": 6.934256
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate259",
+      "shape": {
+        "kind": "box",
+        "width": 0.297014,
+        "height": 0.297014
+      },
+      "position": {
+        "x": 5.208914,
+        "y": 6.932348
+      },
+      "angle": -0.1712228361982852,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball260",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.176913
+      },
+      "position": {
+        "x": -5.199978,
+        "y": 7.478011
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate261",
+      "shape": {
+        "kind": "box",
+        "width": 0.324329,
+        "height": 0.324329
+      },
+      "position": {
+        "x": -4.692037,
+        "y": 7.49141
+      },
+      "angle": -0.10329817165620625,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball262",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.192159
+      },
+      "position": {
+        "x": -4.149754,
+        "y": 7.490799
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate263",
+      "shape": {
+        "kind": "box",
+        "width": 0.294264,
+        "height": 0.294264
+      },
+      "position": {
+        "x": -3.545273,
+        "y": 7.512556
+      },
+      "angle": -0.19257037458010018,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball264",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.195307
+      },
+      "position": {
+        "x": -3.031111,
+        "y": 7.515023
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate265",
+      "shape": {
+        "kind": "box",
+        "width": 0.303037,
+        "height": 0.303037
+      },
+      "position": {
+        "x": -2.463382,
+        "y": 7.499593
+      },
+      "angle": -0.2544954538810998,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball266",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.160002
+      },
+      "position": {
+        "x": -1.935373,
+        "y": 7.487484
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate267",
+      "shape": {
+        "kind": "box",
+        "width": 0.3234,
+        "height": 0.3234
+      },
+      "position": {
+        "x": -1.404246,
+        "y": 7.495628
+      },
+      "angle": -0.12412170362658798,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball268",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.161522
+      },
+      "position": {
+        "x": -0.838709,
+        "y": 7.490123
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate269",
+      "shape": {
+        "kind": "box",
+        "width": 0.33366,
+        "height": 0.33366
+      },
+      "position": {
+        "x": -0.260453,
+        "y": 7.490684
+      },
+      "angle": -0.2830428280401975,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball270",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.189044
+      },
+      "position": {
+        "x": 0.30283,
+        "y": 7.474515
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate271",
+      "shape": {
+        "kind": "box",
+        "width": 0.315454,
+        "height": 0.315454
+      },
+      "position": {
+        "x": 0.830033,
+        "y": 7.523071
+      },
+      "angle": 0.25114893349818884,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball272",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.190409
+      },
+      "position": {
+        "x": 1.357017,
+        "y": 7.470109
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate273",
+      "shape": {
+        "kind": "box",
+        "width": 0.300269,
+        "height": 0.300269
+      },
+      "position": {
+        "x": 1.911965,
+        "y": 7.484501
+      },
+      "angle": -0.22709031854756176,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball274",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.189389
+      },
+      "position": {
+        "x": 2.497916,
+        "y": 7.496221
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate275",
+      "shape": {
+        "kind": "box",
+        "width": 0.28472,
+        "height": 0.28472
+      },
+      "position": {
+        "x": 2.999644,
+        "y": 7.528955
+      },
+      "angle": 0.27429073113016783,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball276",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.195452
+      },
+      "position": {
+        "x": 3.567088,
+        "y": 7.477775
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate277",
+      "shape": {
+        "kind": "box",
+        "width": 0.31457,
+        "height": 0.31457
+      },
+      "position": {
+        "x": 4.122506,
+        "y": 7.5253
+      },
+      "angle": -0.23201451231725512,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball278",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.186027
+      },
+      "position": {
+        "x": 4.653553,
+        "y": 7.524799
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate279",
+      "shape": {
+        "kind": "box",
+        "width": 0.317505,
+        "height": 0.317505
+      },
+      "position": {
+        "x": 5.209459,
+        "y": 7.473657
+      },
+      "angle": -0.05212367889471352,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball280",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.161269
+      },
+      "position": {
+        "x": -5.207497,
+        "y": 8.045661
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate281",
+      "shape": {
+        "kind": "box",
+        "width": 0.284656,
+        "height": 0.284656
+      },
+      "position": {
+        "x": -4.648032,
+        "y": 8.055518
+      },
+      "angle": -0.21291855876334012,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball282",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.191328
+      },
+      "position": {
+        "x": -4.137238,
+        "y": 8.074068
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate283",
+      "shape": {
+        "kind": "box",
+        "width": 0.320875,
+        "height": 0.320875
+      },
+      "position": {
+        "x": -3.574107,
+        "y": 8.077612
+      },
+      "angle": 0.27350177275948223,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball284",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.176111
+      },
+      "position": {
+        "x": -3.017006,
+        "y": 8.079803
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate285",
+      "shape": {
+        "kind": "box",
+        "width": 0.323756,
+        "height": 0.323756
+      },
+      "position": {
+        "x": -2.487929,
+        "y": 8.079525
+      },
+      "angle": -0.11713216979987918,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball286",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.197548
+      },
+      "position": {
+        "x": -1.91333,
+        "y": 8.063219
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate287",
+      "shape": {
+        "kind": "box",
+        "width": 0.31141,
+        "height": 0.31141
+      },
+      "position": {
+        "x": -1.384344,
+        "y": 8.025065
+      },
+      "angle": -0.010713407071307302,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball288",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.184359
+      },
+      "position": {
+        "x": -0.824226,
+        "y": 8.043483
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate289",
+      "shape": {
+        "kind": "box",
+        "width": 0.318987,
+        "height": 0.318987
+      },
+      "position": {
+        "x": -0.295799,
+        "y": 8.047377
+      },
+      "angle": -0.18671161984093487,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball290",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.169321
+      },
+      "position": {
+        "x": 0.293263,
+        "y": 8.060563
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate291",
+      "shape": {
+        "kind": "box",
+        "width": 0.283951,
+        "height": 0.283951
+      },
+      "position": {
+        "x": 0.824499,
+        "y": 8.047817
+      },
+      "angle": 0.10737372594885528,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball292",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.17903
+      },
+      "position": {
+        "x": 1.394283,
+        "y": 8.060979
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate293",
+      "shape": {
+        "kind": "box",
+        "width": 0.280102,
+        "height": 0.280102
+      },
+      "position": {
+        "x": 1.938163,
+        "y": 8.078561
+      },
+      "angle": -0.02093974580056965,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball294",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.196169
+      },
+      "position": {
+        "x": 2.476126,
+        "y": 8.027284
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate295",
+      "shape": {
+        "kind": "box",
+        "width": 0.320351,
+        "height": 0.320351
+      },
+      "position": {
+        "x": 3.015966,
+        "y": 8.06898
+      },
+      "angle": 0.05142955365590751,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball296",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.194272
+      },
+      "position": {
+        "x": 3.546944,
+        "y": 8.051315
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate297",
+      "shape": {
+        "kind": "box",
+        "width": 0.328241,
+        "height": 0.328241
+      },
+      "position": {
+        "x": 4.150928,
+        "y": 8.03575
+      },
+      "angle": -0.038825947092846036,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "ball298",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.164993
+      },
+      "position": {
+        "x": 4.673206,
+        "y": 8.051183
+      },
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    },
+    {
+      "id": "crate299",
+      "shape": {
+        "kind": "box",
+        "width": 0.338224,
+        "height": 0.338224
+      },
+      "position": {
+        "x": 5.210146,
+        "y": 8.056724
+      },
+      "angle": -0.2058561046142131,
+      "material": "pebble",
+      "tags": [
+        "poured"
+      ]
+    }
+  ],
+  "fields": [],
+  "joints": [],
+  "rules": []
+}

@@ -134,6 +134,18 @@ pass will trip them. Replace with a bound many orders under `SLEEP.linearToleran
 which is still far stronger than anything physical. `TRAPS.md` warns about exact-zero float
 assertions twice; this is the instance.
 
+### Added mid-task: a penetration bound that will bite you (D029)
+
+`scene-author` measured that a **rolling** circle at 4.58 m/s rests at **0.016982 m** of overlap —
+3.4x `COLLIDE.linearSlop` — where `02-stack`'s resting boxes sag at most 4.24 mm. Nobody knows why
+yet; `solver-surgeon` is investigating under T018.
+
+So: **a penetration-bound oracle written against `linearSlop` alone will fail on a fast rolling
+body.** Either write a separate, justified bound for that case and say in a comment that it is
+3.4x slop and currently unexplained, or wait for T018's answer. Do **not** quietly widen the single
+bound to 3.4x slop to cover both — that would hide the resting-box property, which is the one §4
+actually requires ("neither visible sinking nor jitter").
+
 ### Rules specific to you
 
 - **Prove each oracle can fail.** Break the thing it tests — flip a sign, zero a term — in a

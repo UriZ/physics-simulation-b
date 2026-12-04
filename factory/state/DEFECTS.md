@@ -449,3 +449,47 @@ first-second peak from 0.005150 to 0.005260 (2%).
 **Resolution**: the design is still right (correct by construction, costs nothing), but the trap is
 promoted in two halves with the measurement attached, not as one claim.
 **Status**: fixed in TRAPS.md
+
+### D028 — a simultaneous elastic contact chain transfers only half its momentum; `05-newtons-cradle` does not work — severity: major
+**Found by**: `scene-author` on T013, by experiment rather than inference, citing the TRAPS trust
+rule explicitly.
+**Repro**: `npx vitest run test/scenes/05-newtons-cradle.test.ts`. The two `it.fails` blocks in
+that file *are* the repro — they encode §6's requirement (`far/incident > 0.7`,
+`middlePeak < 0.2 * incident`) and currently throw. **Promote them to plain `it` when fixed.**
+**Measured**: `far/incident = 0.494`, middle-ball peak `1.703 m/s` at §6's specified touching
+configuration.
+**Mechanism (experimentally established)**: `prepareContacts` fixes each contact point's
+restitution target (`cp.bias`) from the approach velocity **at the start of the sub-step**, and
+`applyRestitution` is a **single** Gauss-Seidel pass (`src/core/solver/contacts.ts:347`). In a
+chain of touching bodies the whole collision happens inside one sub-step, so only the ball-0/ball-1
+contact has a non-zero target; the other three pairs were not approaching when the sub-step began,
+are therefore perfectly inelastic for it, and one restitution pass cannot propagate a bounce
+through them.
+**The experiment that pins it** — widening the initial gap so each pair collides in a *different*
+sub-step restores transfer monotonically and completely:
+
+| initial gap (m) | far / incident | middle-ball peak |
+|---|---|---|
+| 0.000 (as shipped, §6's "touching") | 0.494 | 1.703 m/s |
+| 0.005 | 0.519 | 1.615 m/s |
+| 0.010 | 0.655 | 0.863 m/s |
+| 0.019 | **0.994** | **0.111 m/s** |
+
+0.019 m is the widest gap that still reaches the narrowphase for a stationary pair (`2 *
+BROAD.margin = 0.02 m`). So the deficiency is **temporal, not a sweep count**: at 0.019 m the same
+solver with the same 24+4+3 iterations produces a textbook cradle.
+**Candidate fixes**: iterate `applyRestitution`, or re-derive `cp.bias` per sweep from the current
+relative velocity rather than caching it at prepare time. Both change restitution behaviour
+globally, which is why this is a `solver-surgeon` task and not a scene patch.
+**Scope**: breaks one of the eight §6 scenes' named phenomenon. `01`–`04` and `06`–`08` unaffected.
+**Status**: assigned T018
+
+### D029 — a fast rolling circle rests at 3.4x `linearSlop` of overlap — severity: minor, unexplained
+**Found by**: `scene-author` on T013, in passing.
+A *rolling* circle at 4.58 m/s rests at **0.016982 m** of overlap — 3.4x `COLLIDE.linearSlop` —
+where the resting boxes of `02-stack` sag at most 4.24 mm. Not investigated: may be the position
+pass's `maxLinearCorrection` or something else.
+**Consequence for T014**: a penetration-bound oracle written against `linearSlop` alone will fail
+on `01-projectile`. It needs a separate, justified bound for a fast rolling body — or the
+underlying cause found first.
+**Status**: open — carried into T014's brief and T018's brief as a secondary question

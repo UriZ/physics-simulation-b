@@ -323,3 +323,19 @@ verified — reproduce it before you build on it.
 - **`stats().stepTimeMs` is `0` unless the caller injects `clock: () => performance.now()`**
   (ADR-012 — the core may not read a clock). It is easy to render a confident `0.00 ms` in an
   overlay and not notice it is a missing injection rather than a fast frame.
+
+## From the benchmark scenes (T013, `scene-author`)
+
+- **`06-attractor` sets `world.gravity` to `{0, 0}`, and an explicit `WorldOptions` beats the
+  scene's own `world` block** (`mergeOptions`). A UI scene menu that re-applies a global gravity
+  setting on load will silently kill that scene. Pass the scene's world block through untouched.
+- **All eight scenes carry a `name` field equal to their filename stem**, so the §7.2 scene menu
+  can key on either.
+- **A simultaneous elastic contact chain only transfers half its momentum** (D028). Restitution
+  targets are fixed at sub-step start and applied in one pass, so in a chain of *touching* bodies
+  only the first pair has a non-zero target. Consequence for anyone writing an elastic-chain test:
+  at a 0.019 m initial gap the same solver produces a textbook result, so a test that passes with
+  gaps proves nothing about the touching case §6 actually specifies.
+- **A fast rolling circle rests much deeper than a resting box** — 0.016982 m at 4.58 m/s versus
+  4.24 mm for `02-stack`'s boxes (D029). A penetration oracle written against `linearSlop` alone
+  will fail on `01-projectile`.

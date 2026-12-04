@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "name": "01-projectile",
+  "world": {
+    "gravity": {
+      "x": 0,
+      "y": -9.81
+    },
+    "fixedTimeStep": 0.016666666666666666,
+    "seed": 0
+  },
+  "bodies": [
+    {
+      "id": "ground",
+      "shape": {
+        "kind": "box",
+        "width": 200,
+        "height": 1
+      },
+      "position": {
+        "x": 0,
+        "y": -0.5
+      },
+      "static": true,
+      "restitution": 0,
+      "friction": 0.3,
+      "tags": [
+        "ground"
+      ]
+    },
+    {
+      "id": "ball",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.25
+      },
+      "position": {
+        "x": -20,
+        "y": 1
+      },
+      "velocity": {
+        "x": 8,
+        "y": 14
+      },
+      "restitution": 0,
+      "friction": 0.3,
+      "tags": [
+        "projectile"
+      ]
+    }
+  ],
+  "fields": [],
+  "joints": [],
+  "rules": []
+}

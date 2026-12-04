@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "name": "03-ramp-friction",
+  "world": {
+    "gravity": {
+      "x": 0,
+      "y": -9.81
+    },
+    "fixedTimeStep": 0.016666666666666666,
+    "seed": 0
+  },
+  "materials": {
+    "rough": {
+      "density": 1,
+      "restitution": 0,
+      "friction": 0.5
+    }
+  },
+  "bodies": [
+    {
+      "id": "ground",
+      "shape": {
+        "kind": "box",
+        "width": 48,
+        "height": 1
+      },
+      "position": {
+        "x": 0,
+        "y": -0.5
+      },
+      "static": true,
+      "material": "rough",
+      "tags": [
+        "ground"
+      ]
+    },
+    {
+      "id": "ramp10",
+      "shape": {
+        "kind": "box",
+        "width": 8,
+        "height": 0.4
+      },
+      "position": {
+        "x": -10.060769,
+        "y": 0.891554
+      },
+      "static": true,
+      "angle": 0.17453292519943295,
+      "material": "rough",
+      "tags": [
+        "ramp"
+      ]
+    },
+    {
+      "id": "ramp25",
+      "shape": {
+        "kind": "box",
+        "width": 8,
+        "height": 0.4
+      },
+      "position": {
+        "x": 3.625231,
+        "y": 1.871735
+      },
+      "static": true,
+      "angle": 0.4363323129985824,
+      "material": "rough",
+      "tags": [
+        "ramp"
+      ]
+    },
+    {
+      "id": "ramp40",
+      "shape": {
+        "kind": "box",
+        "width": 8,
+        "height": 0.4
+      },
+      "position": {
+        "x": 17.064178,
+        "y": 2.724359
+      },
+      "static": true,
+      "angle": 0.6981317007977318,
+      "material": "rough",
+      "tags": [
+        "ramp"
+      ]
+    },
+    {
+      "id": "block10",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": -7.676891,
+        "y": 1.768838
+      },
+      "angle": 0.17453292519943295,
+      "material": "rough",
+      "tags": [
+        "block"
+      ]
+    },
+    {
+      "id": "block25",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 5.700822,
+        "y": 3.336119
+      },
+      "angle": 0.4363323129985824,
+      "material": "rough",
+      "tags": [
+        "block"
+      ]
+    },
+    {
+      "id": "block40",
+      "shape": {
+        "kind": "box",
+        "width": 0.5,
+        "height": 0.5
+      },
+      "position": {
+        "x": 18.690034,
+        "y": 4.676048
+      },
+      "angle": 0.6981317007977318,
+      "material": "rough",
+      "tags": [
+        "block"
+      ]
+    }
+  ],
+  "fields": [],
+  "joints": [],
+  "rules": []
+}

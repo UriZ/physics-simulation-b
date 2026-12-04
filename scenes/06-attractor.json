@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "name": "06-attractor",
+  "world": {
+    "gravity": {
+      "x": 0,
+      "y": 0
+    },
+    "fixedTimeStep": 0.016666666666666666,
+    "seed": 0
+  },
+  "bodies": [
+    {
+      "id": "sun",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.4
+      },
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "static": true,
+      "tags": [
+        "attractor"
+      ]
+    },
+    {
+      "id": "orbiter0",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.12
+      },
+      "position": {
+        "x": 2,
+        "y": 0
+      },
+      "velocity": {
+        "x": 0,
+        "y": 2.44949
+      },
+      "restitution": 0,
+      "tags": [
+        "orbiter"
+      ]
+    },
+    {
+      "id": "orbiter1",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.12
+      },
+      "position": {
+        "x": 0,
+        "y": -2.5
+      },
+      "velocity": {
+        "x": 2.19089,
+        "y": 0
+      },
+      "restitution": 0,
+      "tags": [
+        "orbiter"
+      ]
+    },
+    {
+      "id": "orbiter2",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.12
+      },
+      "position": {
+        "x": -3,
+        "y": 0
+      },
+      "velocity": {
+        "x": 0,
+        "y": -2
+      },
+      "restitution": 0,
+      "tags": [
+        "orbiter"
+      ]
+    },
+    {
+      "id": "orbiter3",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.12
+      },
+      "position": {
+        "x": 0,
+        "y": 4
+      },
+      "velocity": {
+        "x": -1.732051,
+        "y": 0
+      },
+      "restitution": 0,
+      "tags": [
+        "orbiter"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "kind": "radial",
+      "center": {
+        "x": 0,
+        "y": 0
+      },
+      "strength": 12,
+      "falloff": "inverseSquare"
+    }
+  ],
+  "joints": [],
+  "rules": []
+}

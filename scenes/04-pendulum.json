@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "04-pendulum",
+  "world": {
+    "gravity": {
+      "x": 0,
+      "y": -9.81
+    },
+    "fixedTimeStep": 0.016666666666666666,
+    "seed": 0
+  },
+  "bodies": [
+    {
+      "id": "mount",
+      "shape": {
+        "kind": "box",
+        "width": 0.3,
+        "height": 0.3
+      },
+      "position": {
+        "x": 0,
+        "y": 5.15
+      },
+      "static": true,
+      "tags": [
+        "mount"
+      ]
+    },
+    {
+      "id": "bob",
+      "shape": {
+        "kind": "circle",
+        "radius": 0.1
+      },
+      "position": {
+        "x": 0.087156,
+        "y": 4.003805
+      },
+      "restitution": 0,
+      "tags": [
+        "bob"
+      ]
+    }
+  ],
+  "fields": [],
+  "joints": [
+    {
+      "id": "rod",
+      "kind": "distance",
+      "a": "bob",
+      "b": null,
+      "anchorB": {
+        "x": 0,
+        "y": 5
+      }
+    }
+  ],
+  "rules": []
+}
