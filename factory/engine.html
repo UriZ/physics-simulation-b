@@ -92,6 +92,13 @@
   .m-d { font-family:Archivo,sans-serif; font-size:11px; fill:var(--muted); }
   .m-cap { font-family:Archivo,sans-serif; font-weight:700; font-size:10px; fill:var(--muted);
            letter-spacing:0.1em; }
+  .q-life { stroke:var(--rule); stroke-width:1.25; stroke-dasharray:4 4; }
+  .q-head { fill:var(--panel); stroke:var(--ink); stroke-width:1.25; }
+  .q-n { font-family:var(--mono); font-size:13px; fill:var(--ink); }
+  .q-msg { stroke:var(--ink); stroke-width:1.5; }
+  .q-ret { stroke:var(--muted); stroke-width:1.25; stroke-dasharray:5 4; }
+  .q-l { font-family:Archivo,sans-serif; font-size:12px; fill:var(--ink); }
+  .q-dim { fill:var(--muted); }
   .m-lane { fill:none; stroke:var(--rule); stroke-width:1.25; stroke-dasharray:4 3; }
   .m-arr { fill:none; stroke:var(--muted); stroke-width:1.25; }
   .m-flow { fill:none; stroke:var(--ink); stroke-width:1.5; }
@@ -491,91 +498,51 @@
 
 <div class="band"><figure>
   <div class="scroller">
-      <svg viewBox="0 0 940 534" role="img" aria-label="One step flowing down through the engine layers: world calls each module in turn and every one reads or writes the bodies arrays">
-      <title>One step, through the layers</title>
-      <text class="m-cap" x="10" y="22">CALLED BY</text>
-      <text class="m-cap" x="176" y="22">IN THIS ORDER</text>
-      <text class="m-cap" x="700" y="22">TOUCHES</text>
-      <rect class="m-box" x="176" y="40" width="452" height="44" rx="1"/>
-      <text class="m-n" x="190" y="60">fields</text>
-      <text class="m-d" x="190" y="76">gravity, wind, drag</text>
-      <path class="m-arr" d="M636 62 L685 62"/>
-      <path d="M692 62 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <text class="m-rw" x="700" y="58">writes</text>
-      <text class="m-col" x="700" y="76">vx, vy</text>
-      <path class="m-flow" d="M196 84 L196 110"/>
-      <path d="M196 110 l-4 -8 h8 z" fill="var(--ink)"/>
-      <rect class="m-box" x="176" y="110" width="452" height="44" rx="1"/>
-      <text class="m-n" x="190" y="130">broadphase</text>
-      <text class="m-d" x="190" y="146">boxes that overlap</text>
-      <path class="m-arr" d="M636 132 L685 132"/>
-      <path d="M692 132 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <path d="M636 132 l8 -4.5 v9 z" fill="var(--muted)"/>
-      <text class="m-rw" x="700" y="128">reads</text>
-      <text class="m-col" x="700" y="146">cx, cy, radius</text>
-      <path class="m-flow" d="M196 154 L196 180"/>
-      <path d="M196 180 l-4 -8 h8 z" fill="var(--ink)"/>
-      <text class="m-out" x="208" y="172">pairs</text>
-      <rect class="m-box" x="176" y="180" width="452" height="44" rx="1"/>
-      <text class="m-n" x="190" y="200">collide</text>
-      <text class="m-d" x="190" y="216">exact touch points</text>
-      <path class="m-arr" d="M636 202 L685 202"/>
-      <path d="M692 202 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <path d="M636 202 l8 -4.5 v9 z" fill="var(--muted)"/>
-      <text class="m-rw" x="700" y="198">reads</text>
-      <text class="m-col" x="700" y="216">cx, cy, angle, shape</text>
-      <path class="m-flow" d="M196 224 L196 250"/>
-      <path d="M196 250 l-4 -8 h8 z" fill="var(--ink)"/>
-      <text class="m-out" x="208" y="242">contacts</text>
-      <rect class="m-box" x="176" y="250" width="452" height="44" rx="1"/>
-      <text class="m-n" x="190" y="270">islands</text>
-      <text class="m-d" x="190" y="286">who is connected, who sleeps</text>
-      <path class="m-arr" d="M636 272 L685 272"/>
-      <path d="M692 272 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <path d="M636 272 l8 -4.5 v9 z" fill="var(--muted)"/>
-      <text class="m-rw" x="700" y="268">reads</text>
-      <text class="m-col" x="700" y="286">sleep flags</text>
-      <path class="m-flow" d="M196 294 L196 320"/>
-      <path d="M196 320 l-4 -8 h8 z" fill="var(--ink)"/>
-      <text class="m-out" x="208" y="312">groups</text>
-      <rect class="m-box m-hl" x="176" y="320" width="452" height="44" rx="1"/>
-      <text class="m-n" x="190" y="340">solver</text>
-      <text class="m-d m-acc" x="190" y="356">HOW HARD TO PUSH</text>
-      <path class="m-arr" d="M636 342 L685 342"/>
-      <path d="M692 342 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <path d="M636 342 l8 -4.5 v9 z" fill="var(--muted)"/>
-      <text class="m-rw" x="700" y="338">reads + writes</text>
-      <text class="m-col" x="700" y="356">vx, vy, spin &nbsp;&amp;&nbsp; 1/mass</text>
-      <path class="m-flow" d="M196 364 L196 390"/>
-      <path d="M196 390 l-4 -8 h8 z" fill="var(--ink)"/>
-      <text class="m-out" x="208" y="382">impulses</text>
-      <rect class="m-box" x="176" y="390" width="452" height="44" rx="1"/>
-      <text class="m-n" x="190" y="410">integrate</text>
-      <text class="m-d" x="190" y="426">speeds become positions</text>
-      <path class="m-arr" d="M636 412 L685 412"/>
-      <path d="M692 412 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <text class="m-rw" x="700" y="408">writes</text>
-      <text class="m-col" x="700" y="426">cx, cy, angle</text>
-      <path class="m-flow" d="M196 434 L196 460"/>
-      <path d="M196 460 l-4 -8 h8 z" fill="var(--ink)"/>
-      <rect class="m-box" x="176" y="460" width="452" height="44" rx="1"/>
-      <text class="m-n" x="190" y="480">events</text>
-      <text class="m-d" x="190" y="496">tell the app what happened</text>
-      <rect class="m-lane" x="10" y="40" width="130" height="464" rx="1"/>
-      <text class="m-n" x="75" y="272.0" text-anchor="middle" transform="rotate(-90 75 272.0)">world</text>
-      <path class="m-arr" d="M140 62 L161 62"/><path d="M168 62 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <path class="m-arr" d="M140 132 L161 132"/><path d="M168 132 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <path class="m-arr" d="M140 202 L161 202"/><path d="M168 202 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <path class="m-arr" d="M140 272 L161 272"/><path d="M168 272 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <path class="m-arr" d="M140 342 L161 342"/><path d="M168 342 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <path class="m-arr" d="M140 412 L161 412"/><path d="M168 412 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <path class="m-arr" d="M140 482 L161 482"/><path d="M168 482 l-8 -4.5 v9 z" fill="var(--muted)"/>
-      <rect class="m-lane" x="700" y="40" width="230" height="464" rx="1"/>
-      <text class="m-cap" x="920" y="494" text-anchor="end">bodies &mdash; the arrays</text>
+      <svg viewBox="0 0 940 498" role="img" aria-label="Sequence diagram of one step: the app calls world, which calls collide, solver and the body arrays in turn">
+      <title>One step, as a sequence</title>
+      <line class="q-life" x1="80" y1="48" x2="80" y2="484"/>
+      <rect class="q-head" x="12" y="14" width="136" height="32" rx="1"/>
+      <text class="q-n" x="80" y="35" text-anchor="middle">app</text>
+      <line class="q-life" x1="265" y1="48" x2="265" y2="484"/>
+      <rect class="q-head" x="197" y="14" width="136" height="32" rx="1"/>
+      <text class="q-n" x="265" y="35" text-anchor="middle">world</text>
+      <line class="q-life" x1="470" y1="48" x2="470" y2="484"/>
+      <rect class="q-head" x="402" y="14" width="136" height="32" rx="1"/>
+      <text class="q-n" x="470" y="35" text-anchor="middle">collide</text>
+      <line class="q-life" x1="665" y1="48" x2="665" y2="484"/>
+      <rect class="q-head" x="597" y="14" width="136" height="32" rx="1"/>
+      <text class="q-n" x="665" y="35" text-anchor="middle">solver</text>
+      <line class="q-life" x1="860" y1="48" x2="860" y2="484"/>
+      <rect class="q-head" x="792" y="14" width="136" height="32" rx="1"/>
+      <text class="q-n" x="860" y="35" text-anchor="middle">bodies</text>
+      <line class="q-msg" x1="80" y1="64" x2="258" y2="64"/>
+      <path d="M265 64 l-8 -4.5 v9 z" fill="var(--ink)"/>
+      <text class="q-l" x="172.5" y="55" text-anchor="middle">step()</text>
+      <line class="q-msg" x1="265" y1="114" x2="853" y2="114"/>
+      <path d="M860 114 l-8 -4.5 v9 z" fill="var(--ink)"/>
+      <text class="q-l" x="562.5" y="105" text-anchor="middle">gravity: speed &minus;= 0.16</text>
+      <line class="q-msg" x1="265" y1="164" x2="463" y2="164"/>
+      <path d="M470 164 l-8 -4.5 v9 z" fill="var(--ink)"/>
+      <text class="q-l" x="367.5" y="155" text-anchor="middle">anything touching?</text>
+      <line class="q-ret" x1="470" y1="214" x2="272" y2="214"/>
+      <path d="M265 214 l8 -4.5 v9 z" fill="var(--ink)"/>
+      <text class="q-l q-dim" x="367.5" y="205" text-anchor="middle">ball &amp; ground, 1.7 cm deep</text>
+      <line class="q-msg" x1="265" y1="264" x2="658" y2="264"/>
+      <path d="M665 264 l-8 -4.5 v9 z" fill="var(--ink)"/>
+      <text class="q-l" x="465.0" y="255" text-anchor="middle">solve this contact</text>
+      <line class="q-msg" x1="665" y1="314" x2="853" y2="314"/>
+      <path d="M860 314 l-8 -4.5 v9 z" fill="var(--ink)"/>
+      <text class="q-l" x="762.5" y="305" text-anchor="middle">cancel the fall: speed &rarr; 0</text>
+      <line class="q-msg" x1="265" y1="364" x2="853" y2="364"/>
+      <path d="M860 364 l-8 -4.5 v9 z" fill="var(--ink)"/>
+      <text class="q-l" x="562.5" y="355" text-anchor="middle">speeds become positions</text>
+      <line class="q-ret" x1="265" y1="414" x2="87" y2="414"/>
+      <path d="M80 414 l8 -4.5 v9 z" fill="var(--ink)"/>
+      <text class="q-l q-dim" x="172.5" y="405" text-anchor="middle">&ldquo;contact started&rdquo;</text>
       </svg>
   </div>
-  <figcaption><code>world</code> calls each one in turn. Every one of them reads or writes the
-  same arrays &mdash; that is the only thing they share.</figcaption>
+  <figcaption>Solid lines are calls, dashed lines are answers. <code>world</code> is the only one
+  that talks to everybody.</figcaption>
 </figure></div>
 
 <section><div class="wrap">
