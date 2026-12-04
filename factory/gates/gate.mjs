@@ -15,15 +15,15 @@ import { parseTask } from './lib/util.mjs'
 const STAGES = {
   design: ['contracts'],
   // 'core-unit' is for modules not yet reachable from src/core/index.ts (no api/vite-build yet).
-  'core-unit': ['boundaries', 'constraints', 'unit'],
-  'core-impl': ['boundaries', 'constraints', 'api', 'build'],
-  oracle: ['boundaries', 'constraints', 'invariants', 'build'],
-  stability: ['boundaries', 'constraints', 'api', 'invariants', 'build'],
-  'app-impl': ['boundaries', 'constraints', 'testids', 'build'],
+  'core-unit': ['boundaries', 'seals', 'constraints', 'unit'],
+  'core-impl': ['boundaries', 'seals', 'constraints', 'api', 'build'],
+  oracle: ['boundaries', 'seals', 'constraints', 'invariants', 'build'],
+  stability: ['boundaries', 'seals', 'constraints', 'api', 'invariants', 'build'],
+  'app-impl': ['boundaries', 'seals', 'constraints', 'testids', 'build'],
   'browser-qa': ['boundaries', 'constraints', 'testids', 'browser'],
-  scenes: ['boundaries', 'constraints', 'scenes', 'build'],
-  report: ['constraints', 'api', 'build', 'invariants', 'scenes'],
-  all: ['constraints', 'api', 'build', 'invariants', 'scenes', 'testids', 'browser'],
+  scenes: ['boundaries', 'seals', 'constraints', 'scenes', 'build'],
+  report: ['seals', 'constraints', 'api', 'build', 'invariants', 'scenes'],
+  all: ['seals', 'constraints', 'api', 'build', 'invariants', 'scenes', 'testids', 'browser'],
   // 'quick' is for the orchestrator's own mid-flight sanity checks, not for a handoff.
   quick: ['constraints', 'api'],
 }
@@ -34,6 +34,7 @@ const LOADERS = {
   api: () => import('./api.mjs'),
   build: () => import('./build.mjs'),
   unit: () => import('./unit.mjs'),
+  seals: () => import('./seals.mjs'),
   invariants: () => import('./invariants.mjs'),
   scenes: () => import('./scenes.mjs'),
   testids: () => import('./testids.mjs'),

@@ -70,3 +70,18 @@ Had I phrased the brief as authoritative, the agent would have broken `08-stress
 budget to obey me.
 
 **Resolution:** the contract stands unchanged; the brief was wrong. No code change.
+
+## 2026-12-04 — the worst failure so far, and it was mine
+
+A `git add -A` committed a specialist's transient mutation-verification edit as shipped code.
+Silent against the full suite. Caught by the specialist, not by any gate, not by me.
+
+Audited all twelve commits for other swept-in changes. Method: per-file commit history across
+`src/core/**`, looking for any file touched by a commit whose subject belongs to a different
+module. Two files had multiple commits — `joints/solve.ts` (second commit was its own handoff
+work, and the T005 gate verified the code at that exact HEAD) and `islands/sleep.ts` (the
+corruption). The `fields/**` and `rules/**` files I swept into `2e3afe9` are in-flight work by
+still-running agents, not mutants, and will be superseded by their handoffs. One real corruption,
+now reverted, with the revert committed on its own.
+
+Fixes: `seals` gate, `commit.mjs`, PROTOCOL §4a/§4c. Detailed in CHANGELOG.

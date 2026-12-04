@@ -76,3 +76,118 @@ each restrictable to a `Region` (`all`, `aabb`, `circle`). All three are §4 MUS
 - [ ] `drag` cannot reverse velocity at any `linear` value
 - [ ] Sleeping and static bodies are skipped — tested, and the existing islands sleep test still
       passes
+
+## Handoff — physics-dev — 2026-12-04T00:27:22Z
+**Result**: DONE
+**Gates**: `GATE_RESULT PASS :: boundaries:PASS constraints:PASS unit:PASS` (unit: 28 files, 330 passed | 1 skipped)
+**Files touched**: `src/core/fields/{tuning,region,store,apply}.ts`,
+`test/core/fields/{harness,region.test,store.test,apply.test}.ts` (453 src+test lines of code,
+882 with comments). Nothing outside the boundary; the islands sleep test was not touched and
+still passes.
+
+**What I did**:
+- `region.ts`: point-in-region for `all`/`aabb`/`circle`, `undefined` → whole world. Boundaries
+  **inclusive** on every kind. A negative or `NaN` circle radius is empty (`!(r >= 0)`), not a
+  mirrored circle; an inverted `aabb` is empty by the comparison itself. An unrecognised `kind`
+  returns `true` (same as `undefined`) — a scene with a typo'd region keeps its field, which is
+  the louder failure than the field silently vanishing.
+- `store.ts`: `count`/`id[]`/`desc[]` plain arrays (a world has a handful of fields, and
+  `serialize` re-emits the desc verbatim). `pushField` deep-copies the desc field-by-field, so a
+  caller mutating its own object afterwards cannot change the sim; the copy happens *before* any
+  store mutation so an unknown kind throws `RangeError` with the store untouched. Absent
+  optionals are omitted, not written as `undefined`. `removeFieldAt` is an order-preserving
+  splice (insertion order is application order, ADR-004).
+- `apply.ts`: one pass per field over all bodies, field insertion order outer / body index inner.
+  `uniform` is `v += force * h` with **no mass term**; nothing in the file reads `mass` or
+  `inertia`. Skip is by flag bit `Static | Asleep` (never `invMass === 0`), so sensors are
+  affected and sleepers and statics are not — and nothing here can wake anything.
+- `radial`: `d = center - position` (so `strength > 0` attracts), `r = max(dist, minRadius)`,
+  magnitude `strength` / `strength/r` / `strength/r²`, and the direction is divided by the same
+  `r`. That double use of `r` is what makes the centre safe: at `dist = 0` the numerator is
+  exactly `0`, so the result is a finite `0` rather than `0/0`, and inside `minRadius` the
+  magnitude stops growing *and* the direction shrinks linearly to zero.
+- `drag`: multiplicative, `v *= 1 - min(rate*h, maxDragFactor)` with the rate clamped by
+  `rate > 0 ? rate : 0` — that form (not `Math.max`) maps a negative rate *and* a `NaN` rate to
+  0. At the clamp the factor is exactly 0, and the write is `lf === 0 ? 0 : v*lf` so full drag
+  produces `+0` rather than `-0` for a negative velocity.
+- Every kind skips its whole body loop if its hoisted per-field scalars are non-finite (and
+  `applyFields` returns early on a non-finite `h`), which makes the contract's "never produces a
+  non-finite velocity" true for an arbitrary desc, not just for the two cases `fields.md` names.
+- Tests: 66, including the full 3 kinds × 4 region cases (`omitted`, `all`, `aabb`, `circle`)
+  matrix with a body **on** each boundary (inside) and `1e-9` past it (outside).
+
+**What is not done**: none of the committed scope. Not mine and still absent by design: the
+`buoyancy` fourth kind (ADR-001 stretch), explosion/wind fields (MAY), handle-id allocation and
+the `serialize()` projection of the field store (`world.md`), and the call site — nothing invokes
+`applyFields` yet because `src/core/world/` does not exist. See **Requests**.
+
+**Numbers**:
+- `FIELD.minRadius = 1e-3`, `FIELD.maxDragFactor = 1.0` — unchanged from the contract, not tuned.
+- Drag factor at `h = 1/60` reaches exactly 0 at `linear >= 60`; the test sweeps
+  `1, 59, 60, 61, 1e3, 1e9, MAX_VALUE, Infinity` and asserts no sign change at any of them.
+- Closed-form radial check uses `strength = 12` at `r = 2` and `r = 4`: `none` → `12, 12`;
+  `linear` → `6, 3`; `inverseSquare` → `3, 0.75`. `scene-author` can take `06-attractor`'s
+  circular-orbit speed straight from `v = sqrt(strength/r)` for `inverseSquare`.
+- Mutation-tested six mutants to prove the suite bites, each killed: `uniform` × `invMass`
+  (4 fails), radial sign flip (4), subtractive drag (3), `Asleep` dropped from the skip mask (3),
+  `minRadius` removed (2), region check removed (6). Mutants were reverted; `git diff` on
+  `src/core/fields/` is clean against the committed version.
+- Full suite 4.7 s. Field pass is O(fields × bodies) with per-field scalars hoisted; no
+  allocation in the loop.
+
+**Requests**:
+- To `physics-dev`/whoever owns `world.md`: call `applyFields(fs, s, h)` once per sub-step
+  **before** `integrateVelocities`, or at least before the solver — it writes velocities, not the
+  force accumulator, so `clearForces` neither helps nor hurts it. Order between fields and
+  gravity does not matter for `uniform`/`radial` (both are additive) but it *does* for `drag`:
+  calling `applyFields` after `integrateVelocities` drags this sub-step's gravity increment too,
+  which is the more physical choice and the one I would pick. Pin it in `world.md` either way —
+  it changes every scene's numbers by a sub-step of damping.
+- To the same owner: `applyFields` does **not** consult the island set, by design. It cannot wake
+  anything, so it needs no island input; do not pass one "for symmetry".
+- To `core-architect`: `fields.md` specifies no `fieldToDesc` projection. `fs.desc[k]` is already
+  a defensive copy of exactly a `FieldDesc`, so `serialize()` can emit it directly — but it must
+  **copy again** on the way out if `Scene` objects are handed to user code, or a caller can
+  mutate live sim state through the scene it was given.
+
+**Traps**:
+- **`uniform.force` is an acceleration. There is no mass term anywhere in `src/core/fields/`.**
+  The heavy-vs-light test uses `Object.is`, not `toBeCloseTo`, because an `invMass` factor is
+  invisible at `density: 1` — every disc in a naive test weighs the same and the bug ships. If
+  you add a field kind, express it as an acceleration too.
+- **Fields write velocities directly, not `fx`/`fy`.** Two consequences: `clearForces` has no
+  effect on them, and a drag field's result depends on whether gravity has already been
+  integrated this sub-step. Anything that assumes "all external influence arrives via the force
+  accumulator" is wrong about this module.
+- **Region membership is the centre of mass, at a point.** A body is fully in or fully out, and a
+  10 m body centred 1 m outside an `aabb` is outside. `regionContains` takes `(x, y)` and not an
+  AABB precisely so this cannot be "improved" into an overlap test; `06-attractor`'s radii depend
+  on the point test. Boundaries are inclusive.
+- **`radial` divides by `max(dist, minRadius)` twice** — once for the falloff magnitude and once
+  to normalise the direction. Replacing the direction divisor with the true `dist` reintroduces
+  `0/0` at the centre, and the symptom is one `NaN` body that poisons everything it contacts.
+  There is no `if (dist === 0)` branch and there should not be one.
+- **A drag field reaching the clamp writes `+0`, deliberately**, via `lf === 0 ? 0 : v*lf`. Plain
+  `v *= 0` gives `-0` for a negative `v`, which `Object.is`/`toEqual` distinguish and which does
+  not survive a JSON round-trip — the same trap as `jUpper` in T005.
+- **A sensor *is* affected by fields.** Sensors are excluded from contact response only. Every
+  "skip these bodies" mask elsewhere in the engine is a different mask from this one; copying
+  `FROZEN` from `integrate.ts` is correct, copying a contact filter is not.
+- **A non-finite desc skips the field silently** rather than throwing or writing `NaN`. If a
+  scene's field appears to do nothing, check `Number.isFinite` on its numbers before suspecting
+  the region. `world.md`'s loader should sanitise and report via `missing` so this path is never
+  the user's first clue.
+- **Nothing calls `applyFields` yet.** It is unreachable from any pipeline, so a `core-unit`
+  green here is not evidence that fields work *in a world*. The first real test of the sign and
+  the falloff is `06-attractor`.
+
+**Factory feedback**:
+- The brief and `fields.md` disagreed on nothing, which is new and worth recording — but both are
+  silent on the one thing I could not settle inside my boundary: **where in the sub-step
+  `applyFields` is called**. For `uniform` and `radial` it is a free choice; for `drag` it is a
+  physics decision that changes every scene's damping and that no test in my boundary can pin.
+  Contracts specify signatures and units well and pipeline *position* not at all — `joints.md`
+  had the same gap (T005's handoff leaned on a test harness to encode the order). Suggest
+  `world.md` carry a numbered sub-step list that each module contract points into, so "step 7"
+  is a citable fact rather than something each implementer re-derives and the integrator
+  guesses.

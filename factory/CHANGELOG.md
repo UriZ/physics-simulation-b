@@ -181,3 +181,47 @@ I considered requiring reproduction before promotion and rejected it — it woul
 bottleneck on every trap and most traps are cheap-to-follow advice whose mechanism does not matter.
 Marking the epistemic status is the proportionate fix. Both wrong mechanisms were found by gates
 reading the code, which is the layer that should be finding them.
+
+## 2026-12-04 — `seals` gate, `commit.mjs`, and a protocol rule about committing
+**Prompted by**: `dev-defects` (T010) reporting, unprompted and with proof, that commit `8c36f33`
+contained a live mutation of shipped code.
+
+**What happened.** D005 requires the fixer to verify a new boundary test actually kills mutant M5,
+so T010 flipped `>=` to `>` in `src/core/islands/sleep.ts`, ran the test, and restored it. My
+`git add -A` landed inside that window and committed the mutant. It is silent: at `h = 1/60` the
+sleep timer never lands exactly on `0.5` (thirty additions of `1/60` give `0.49999999999999994`),
+so `>` and `>=` are indistinguishable and all 257 tests pass. It would have become observable
+only when `solver-surgeon` retuned `timeToSleep` — which is precisely what D005 was filed to warn
+about. No gate could have caught it, because every gate asks "does the tree pass?" and it did.
+
+**Three things were wrong, in increasing order of interest.**
+
+1. *I used `git add -A` during a wave.* Now `factory/bin/commit.mjs`: explicit paths or `--task`,
+   refuses `-A`, runs `seals` first and hard-blocks.
+2. *PROTOCOL §4a said gates are not concurrency-safe against a shared tree and did not say the
+   same of `git commit`.* I had not noticed that a commit is also a measurement of the tree — and
+   the only one that persists. §4a now says so.
+3. *The factory required an activity it had no way to make safe.* Mutation verification became a
+   required deliverable (my own briefs demand it, and D004/D008/D011 exist because nobody did it),
+   and the only place to perform it is the shared working tree. I mandated a practice whose
+   failure mode I had not thought through. That is the real defect here, and it is mine.
+
+**The fix for (3) is `factory/gates/seals.mjs`** — the only gate that compares against a recorded
+baseline rather than against the spec. It asks the complementary question: *has a file a gatekeeper
+already verified changed without being re-verified?* Verified in both directions before committing
+it: PASS on a clean tree (with T010's authorised edit to a T002-sealed file correctly noted rather
+than failed), FAIL naming the exact file and hash when the mutant is re-applied.
+
+**I was wrong in `DESIGN.md`.** I rejected the FSM factory's evidence records — gate results bound
+to a content digest — as cryptographic over-engineering for a team with no adversaries. The threat
+model was never adversaries; it was concurrency. This is the second time that document's reasoning
+has failed the same way: I evaluated a mechanism against the risk of malice and missed the risk of
+accident. (The first was rejecting worktree isolation, which cost the soundness of the boundary
+gate.) Both were judged on the wrong axis. I have kept the seals simple — plain sha256, no HMAC,
+no chain — because *that* part of the original judgement still holds.
+
+**Credit where it belongs**: no gate found this. A specialist noticed its own work had been
+corrupted by mine, diagnosed the mechanism correctly including the exact commit timestamp window,
+told me not to resolve it by reverting (which would have re-installed the mutant), declined to
+commit the fix itself since the file was outside its boundary, and asked me to audit the rest of
+the commit. That is the behaviour `PREAMBLE.md` rule 5 is trying to buy.

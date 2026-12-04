@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "seals": {
+    "T002": {
+      "attempt": "1",
+      "note": "gatekeeper PASS attempt 1",
+      "globs": [
+        "src/core/types.ts",
+        "src/core/math/**",
+        "src/core/shapes/**",
+        "src/core/bodies/**",
+        "test/core/foundation/**",
+        "test/core/bodies/**"
+      ],
+      "files": {
+        "src/core/bodies/flags.ts": "4d6fc7d83cfe1e34",
+        "src/core/bodies/integrate.ts": "56f9c67bd3c77c23",
+        "src/core/bodies/material.ts": "ebabda0bed999ed7",
+        "src/core/bodies/state.ts": "fa02eeddb595959e",
+        "src/core/bodies/store.ts": "112d5056855108a3",
+        "src/core/math/aabb.ts": "dbfce07626d7e6f7",
+        "src/core/math/rng.ts": "5f31089be96a2a3a",
+        "src/core/math/rot.ts": "748e002ab9c3dd05",
+        "src/core/math/vec2.ts": "6e013b879e0e3e03",
+        "src/core/shapes/massprops.ts": "8bb28a85f2a73674",
+        "src/core/shapes/shape.ts": "331f58fa84a1df95",
+        "src/core/types.ts": "a34e0d0ff7da18ea",
+        "test/core/bodies/integrate.test.ts": "69bcb6ab1c46a285",
+        "test/core/bodies/material.test.ts": "15d8eb2077b316da",
+        "test/core/bodies/state.test.ts": "fd2113f0ad2cc4b7",
+        "test/core/bodies/store.test.ts": "f94a22664389014e",
+        "test/core/foundation/aabb.test.ts": "0bfe08b3bd835c8c",
+        "test/core/foundation/dag.test.ts": "64175cc82b29003c",
+        "test/core/foundation/massprops.test.ts": "8d4b179a7de2b8e4",
+        "test/core/foundation/rng.test.ts": "c358fcb6e0f59112",
+        "test/core/foundation/rot.test.ts": "ede2cbc4b8cb6f0c",
+        "test/core/foundation/shape.test.ts": "68f25850cdcda1bc",
+        "test/core/foundation/vec2.test.ts": "6f0f641caaf43951"
+      }
+    },
+    "T003": {
+      "attempt": "1",
+      "note": "gatekeeper PASS attempt 1",
+      "globs": [
+        "src/core/collide/**",
+        "test/core/collide/**"
+      ],
+      "files": {
+        "src/core/collide/manifold.ts": "daf9b9974de4169c",
+        "src/core/collide/narrowphase.ts": "b4cfcac32ce4c51a",
+        "src/core/collide/tuning.ts": "11b5bd2d0df66f12",
+        "test/core/collide/circle-circle.test.ts": "60fbe5797adc14b6",
+        "test/core/collide/circle-polygon.test.ts": "20cc6b12a8530b12",
+        "test/core/collide/collide-pair.test.ts": "7f228406d447e4ce",
+        "test/core/collide/exports.test.ts": "7f5618b0d029b715",
+        "test/core/collide/manifold.test.ts": "2696a7dd4f50ab12",
+        "test/core/collide/polygon-polygon.test.ts": "50922d71ff240d5c"
+      }
+    },
+    "T004": {
+      "attempt": "1",
+      "note": "gatekeeper PASS attempt 1",
+      "globs": [
+        "src/core/broadphase/**",
+        "test/core/broadphase/**"
+      ],
+      "files": {
+        "src/core/broadphase/aabbs.ts": "601898ccc8e42c63",
+        "src/core/broadphase/sap.ts": "f7c7d7fc2f0a2d93",
+        "src/core/broadphase/tuning.ts": "578346d4f0ac4eba",
+        "test/core/broadphase/aabbs.test.ts": "7b774ef7af7321af",
+        "test/core/broadphase/helpers.ts": "c04e9b2dc0c21260",
+        "test/core/broadphase/sap.test.ts": "8d5c2a30c6c4108d"
+      }
+    },
+    "T005": {
+      "attempt": "1",
+      "note": "gatekeeper PASS attempt 1",
+      "globs": [
+        "src/core/joints/**",
+        "test/core/joints/**"
+      ],
+      "files": {
+        "src/core/joints/solve.ts": "ed35a83cdb5c7a32",
+        "src/core/joints/store.ts": "2ba157c75d939e9c",
+        "test/core/joints/distance.test.ts": "33f4f899d75c421a",
+        "test/core/joints/harness.ts": "d82287353f68bd4a",
+        "test/core/joints/revolute.test.ts": "8a95a15fb6daf69e",
+        "test/core/joints/store.test.ts": "1639e148b03b031e"
+      }
+    },
+    "T006": {
+      "attempt": "1",
+      "note": "gatekeeper PASS attempt 1",
+      "globs": [
+        "src/core/islands/**",
+        "test/core/islands/**"
+      ],
+      "files": {
+        "src/core/islands/build.ts": "131ec3be17f2d5d5",
+        "src/core/islands/sleep.ts": "9af7ec2e9f95491b",
+        "src/core/islands/tuning.ts": "2f087d512eddcded",
+        "test/core/islands/build.test.ts": "8fb55988f14d8a40",
+        "test/core/islands/sleep.test.ts": "8acde3b342f1b177"
+      }
+    }
+  }
+}

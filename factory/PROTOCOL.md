@@ -134,7 +134,14 @@ once, every task's report contains every other task's half-written files: `bound
 peers' directories as violations, and `unit` went red on code belonging to a task that had not
 finished yet.
 
-Two consequences, both binding:
+**A commit is also a measurement of the tree, and it is the one that persists.** This cost real
+damage: a `git add -A` of mine snapshotted the working tree while a specialist held a
+*mutation-verification window* open — it had deliberately flipped `>=` to `>` in
+`src/core/islands/sleep.ts` for a few seconds to confirm a new test catches that mutant — and the
+mutant went into `HEAD`, silently, past 257 green tests. No gate could see it: every gate asks
+"does the tree pass?", and it did.
+
+Three consequences, all binding:
 
 - `boundaries` is scoped to what a diff can actually prove — *nothing touches a file no task
   owns* — and reports peers' files separately as "claimed by another task". Collision safety
@@ -144,6 +151,28 @@ Two consequences, both binding:
   build.** Running a gate while peers are mid-edit produces a verdict about the tree, not about
   the task. If a verdict is needed mid-wave, the gatekeeper must say which red scripts it could
   not attribute.
+- **The orchestrator never runs `git add -A` while any specialist is running.** Use
+  `node factory/bin/commit.mjs -m "..." <paths>` or `--task TNNN`, which stages explicit paths
+  only, refuses `-A`, and runs the `seals` gate first. Mutation verification is a *required*
+  deliverable in this factory and the shared working tree is the only place to do it, so every
+  sweep is a window in which an undisciplined commit poisons shipped code.
+
+### 4c. Seals: the one gate that asks a different question
+
+`factory/state/seals.json` records a sha256 per file in a task's boundary at the moment a
+gatekeeper passed it. The `seals` gate fails if a sealed file changed and **no open task claims
+it** — a task reopened for a new attempt, or a later task whose boundary covers the file, is
+authorised and merely noted.
+
+Every other gate asks *"does the tree pass right now?"*, which by construction cannot catch a
+change that passes. This one asks *"has something already verified changed without being
+re-verified?"*. It needs a recorded baseline, which is the idea I read in the FSM factory — gate
+results bound to a content digest — and rejected in `DESIGN.md` as over-engineering for a
+non-adversarial team. The threat model was never adversaries. It was concurrency, and I was
+wrong. Kept deliberately simpler than that factory's version: plain sha256, no HMAC, no hash
+chain, because nobody here has an incentive to forge a seal.
+
+Re-seal after a task passes: `node factory/bin/seal.mjs TNNN --note "gatekeeper PASS attempt N"`.
 
 ### 4b. `FAIL (not attributable)`
 
