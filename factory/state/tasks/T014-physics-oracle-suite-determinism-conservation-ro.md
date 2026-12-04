@@ -9,6 +9,7 @@ base: 6705f1e24c8cd5897d40cfd15a0fb841faf20317
 budget: 3
 allowed:
   - test/oracle/**
+  - test/core/solver/**
 forbidden: []
 depends_on:
   - T012
@@ -79,6 +80,29 @@ Required properties:
 - **API conformance (§2)** — the exported surface name by name, and that the module imports
   cleanly in bare Node with no DOM.
 
+### Three warm-start properties routed to you from the T009 gate
+
+`test/core/solver/**` is in your boundary for these alone. Read **D024, D025, D026**. All three are
+cases where the implementation is correct and a forbidden alternative passes all 426 tests.
+
+- **D024 is the important one and it belongs in `test/oracle/` as a physics property, not just a
+  unit test**, because it is observable through the public API: warm starting must survive a body
+  being removed. T009's acceptance criterion said warm starting "matches on `(uid, uid, fid)`,
+  never body index" and only the *write* side was pinned — switching the **read** in
+  `prepareContacts` to body indices passes everything, and a five-box stack with a lower-indexed
+  body removed beneath it goes from 0.00136 m to 0.02791 m deepest overlap over 120 sub-steps,
+  5.6x `linearSlop`. Bodies are removed by the `destroy` rule action, by the UI delete, and in
+  `07-domino-rules`, so this is live. Write it as: build a stack, let it settle, `removeBody` one
+  underneath, assert the deepest overlap over the next 120 steps stays under a stated bound.
+- **D025**: `warmStartKey`'s injectivity test samples a 7x6x6 grid and therefore cannot detect a
+  wrong field scale — two wrong scales both survive because their colliding partners are not in
+  the sample. The packing is also exactly saturated (`MAX_UID * UID_B_SCALE = 2**32 =
+  UID_A_SCALE`), so one more uid bit silently aliases two contacts onto one accumulator. Replace
+  sampling with a **structural** assertion on the scale relationship.
+- **D026**: `importWarmStart` storing the caller's object rather than a copy survives. It matters
+  at `loadScene` — a world importing from parsed scene JSON would have the solver mutating the
+  scene's own objects every sub-step. Add the mirror of the existing export-copy assertion.
+
 ### Rules specific to you
 
 - **Prove each oracle can fail.** Break the thing it tests — flip a sign, zero a term — in a
@@ -103,4 +127,6 @@ Required properties:
 - [ ] Each oracle verified able to fail, by mutation in a scratch copy outside the repo; the list
       is in your handoff
 - [ ] Suite runs in under 30 s; state the measured time
+- [ ] D024 written as a public-API oracle (stack + removal + overlap bound), D025 as a structural
+      key-scale assertion, D026 as the import-copy mirror — each verified to kill its mutant
 - [ ] Any failure is filed as a defect with a repro, not worked around

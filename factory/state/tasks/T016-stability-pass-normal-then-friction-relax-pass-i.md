@@ -96,6 +96,14 @@ and `LINEAR_SLOP` in `test/core/joints/harness.ts` be folded into `SOLVER.*`. Al
 already identical, `test/core/solver/tuning.test.ts` compares them by reading both files, so the
 fold-in is mechanical and the test goes red if anyone later retunes one side only. Do it.
 
+### One baseline number you must NOT inherit as stated
+
+T009's handoff gives the ten-box steady-state deepest overlap as "0.0042–0.0046 m". The T009 gate
+re-measured it over sub-steps 60–600: it is **0.004792 m**, peaking at sub-step 77. That is
+**4.2% of headroom** under the `linearSlop` that `test/core/solver/stack.test.ts:62` asserts
+against — not the ~10% the quoted range implies. Use 0.004792 as your before-figure, and note that
+you have much less room than the handoff suggests if a change makes the stack slightly worse.
+
 ### A tolerance you will probably trip, flagged before you do
 
 The T011 gate measured that the pendulum period bound in `test/core/joints/distance.test.ts`

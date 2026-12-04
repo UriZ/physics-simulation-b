@@ -401,3 +401,51 @@ know — and this entry, written by me, broke that rule inside the file designed
 self-contained: transcribe the mutant, the measurement and the repro, never cite another artifact
 as the carrier.
 **Status**: process note — D016's third item remains open and is reported as such
+
+### D024 — warm starting: only the WRITE side of the uid-keying is pinned — severity: major
+**Found by**: `gatekeeper` on T009, mutant M4 (survivor). This is on T009's own acceptance
+criterion 5 ("matches on `(uid, uid, fid)`, never body index"), of which only half was checked.
+**Repro**: switch only the **read** in `prepareContacts` to `warmStartKey(a, b, cp.fid)` using body
+indices. `warmstart.test.ts:86` asserts the exported entry *contents*, which is `storeImpulses`'
+write side, so the write-side mutant dies and the read-side mutant passes all 426 tests.
+**Measured**: physically observable. A five-box stack with a lower-indexed body removed beneath it
+goes from **0.00136 m to 0.02791 m** deepest overlap over the next 120 sub-steps — 20x worse and
+5.6x `linearSlop` — because every lookup misses after the removal and the solve is silently cold
+from then on.
+**Why it is live**: body indices shift on `removeBodyAt` (TRAPS), and bodies are removed by the
+`destroy` rule action, by the UI delete, and in `07-domino-rules`.
+**Fix**: after the removal in that test, assert a *loaded accumulator*, not only its key.
+**Status**: assigned T014
+
+### D025 — `warmStartKey` injectivity is sample-tested and the packing is exactly saturated — severity: major
+**Found by**: `gatekeeper` on T009, mutants M31 and N16 (both survivors).
+The "injective and exact as a double across the whole declared range" test probes a 7x6x6 grid of
+hand-picked values, which **cannot detect a wrong field scale**: both `UID_A_SCALE = 2**19` and
+`UID_B_SCALE = 2**14` alias real key triples and both survive the whole suite, because the
+colliding partners (`ub = 64`, `ub = 2**18`) are not in the sampled set.
+Worse, the packing is **exactly saturated**: `MAX_UID * UID_B_SCALE = 2**19 * 2**13 = 2**32 =
+UID_A_SCALE`. Raising `MAX_UID` by one bit silently aliases two contacts onto one warm-start
+accumulator — precisely the failure the `RangeError` exists to prevent, arriving without it.
+**Fix**: a structural assertion on the scale relationship, two lines, not dependent on sampling.
+**Status**: assigned T014
+
+### D026 — `importWarmStart` may alias the caller's entries, untested — severity: major, latent
+**Found by**: `gatekeeper` on T009, mutant M32 (survivor).
+The round-trip test pins the **export** copy (`out[0].jn = 99`) but not the import side, so
+`cache.map.set(key, e)` — storing the caller's object rather than a copy — survives.
+**Why it matters at `loadScene`**: a world importing straight from parsed scene JSON would have the
+solver mutating the scene's own objects every sub-step. The implementation is currently right.
+**Fix**: the mirror assertion, once `serialize()`/`loadScene` exist. **Status**: assigned T014;
+also carried into the T012 world brief as a hazard
+
+### D027 — a TRAPS claim whose mechanism measured an order of magnitude smaller than stated — severity: process
+**Found by**: `gatekeeper` on T009, finding 2 — the third time a gate has corrected a trap's stated
+mechanism, and the trust rule in `TRAPS.md` is what makes this reportable rather than silent.
+T009's trap said the position pass must re-derive separation or it "will over-correct by `v*h`
+every step". The **lever-arm rotation** carry-forward is genuinely load-bearing (four mutants
+killed). The **separation re-derivation is not measurable**: using `cp.sep` directly passes all 426
+tests and moves the ten-box steady-state deepest overlap from 0.004792 to 0.004806 (0.3%) and the
+first-second peak from 0.005150 to 0.005260 (2%).
+**Resolution**: the design is still right (correct by construction, costs nothing), but the trap is
+promoted in two halves with the measurement attached, not as one claim.
+**Status**: fixed in TRAPS.md

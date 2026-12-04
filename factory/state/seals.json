@@ -3,7 +3,7 @@
   "seals": {
     "T002": {
       "attempt": "1",
-      "note": "re-sealed after T011 closed cross-task coverage defects",
+      "note": "post-T009 PASS",
       "globs": [
         "src/core/types.ts",
         "src/core/math/**",
@@ -40,7 +40,7 @@
     },
     "T003": {
       "attempt": "1",
-      "note": "re-sealed after T011 closed cross-task coverage defects",
+      "note": "post-T009 PASS",
       "globs": [
         "src/core/collide/**",
         "test/core/collide/**"
@@ -59,7 +59,7 @@
     },
     "T004": {
       "attempt": "1",
-      "note": "re-sealed after T011 closed cross-task coverage defects",
+      "note": "post-T009 PASS",
       "globs": [
         "src/core/broadphase/**",
         "test/core/broadphase/**"
@@ -75,7 +75,7 @@
     },
     "T005": {
       "attempt": "1",
-      "note": "re-sealed after T011 closed cross-task coverage defects",
+      "note": "post-T009 PASS",
       "globs": [
         "src/core/joints/**",
         "test/core/joints/**"
@@ -91,7 +91,7 @@
     },
     "T006": {
       "attempt": "1",
-      "note": "re-sealed after T011 closed cross-task coverage defects",
+      "note": "post-T009 PASS",
       "globs": [
         "src/core/islands/**",
         "test/core/islands/**"
@@ -106,7 +106,7 @@
     },
     "T007": {
       "attempt": "1",
-      "note": "re-sealed after T011 closed cross-task coverage defects",
+      "note": "post-T009 PASS",
       "globs": [
         "src/core/fields/**",
         "test/core/fields/**"
@@ -124,7 +124,7 @@
     },
     "T008": {
       "attempt": "1",
-      "note": "re-sealed after T011 closed cross-task coverage defects",
+      "note": "post-T009 PASS",
       "globs": [
         "src/core/rules/**",
         "test/core/rules/**"
@@ -137,9 +137,29 @@
         "test/core/rules/store.test.ts": "f1ef6d5914de6731"
       }
     },
+    "T009": {
+      "attempt": "1",
+      "note": "post-T009 PASS",
+      "globs": [
+        "src/core/solver/**",
+        "test/core/solver/**"
+      ],
+      "files": {
+        "src/core/solver/contacts.ts": "1fbfb297826bf87d",
+        "src/core/solver/tuning.ts": "fa2a5b3de195c79c",
+        "src/core/solver/warmstart.ts": "b4c599ff79f9d067",
+        "test/core/solver/contacts.test.ts": "24fa772087e64016",
+        "test/core/solver/friction.test.ts": "c599368133aa013f",
+        "test/core/solver/harness.ts": "034ec021eaf0de51",
+        "test/core/solver/restitution.test.ts": "89bd380308d1778d",
+        "test/core/solver/stack.test.ts": "f7a18919e047cbeb",
+        "test/core/solver/tuning.test.ts": "3d6673f2d39d85af",
+        "test/core/solver/warmstart.test.ts": "fbfee35fe3d7fa9b"
+      }
+    },
     "T010": {
       "attempt": "1",
-      "note": "re-sealed after T011 closed cross-task coverage defects",
+      "note": "post-T009 PASS",
       "globs": [
         "src/core/bodies/**",
         "src/core/shapes/**",
@@ -172,7 +192,7 @@
     },
     "T011": {
       "attempt": "1",
-      "note": "re-sealed after T011 closed cross-task coverage defects",
+      "note": "post-T009 PASS",
       "globs": [
         "test/core/collide/**",
         "test/core/broadphase/**",

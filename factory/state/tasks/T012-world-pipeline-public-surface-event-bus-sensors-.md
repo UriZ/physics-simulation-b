@@ -95,6 +95,15 @@ Implement it if it is cheap. If it is not, **the operational rule still protects
 already in your brief: call `computeAabbs` every sub-step, after any add or remove. Either way say
 which you did, because `spec-auditor` will read D012 and ask.
 
+### A deserialise hazard, from the T009 gate (D026)
+
+`importWarmStart` currently copies its argument entries — correctly — but nothing tests that it
+does. If it ever aliases instead, a world that imports warm-start entries **straight from parsed
+scene JSON** would have the solver mutating the scene's own objects every sub-step: silent, and it
+would corrupt a `Scene` the caller still holds. So in `loadScene`, do not hand the solver objects
+you did not copy, and do not assume the import side defends you. The `invariant-engineer` is adding
+the missing assertion in T014.
+
 ### The parts that will be hardest, named
 
 - **The exact round-trip (§3) is the single hardest requirement in the core.** `SceneState` exists

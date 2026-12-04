@@ -204,3 +204,37 @@ verified — reproduce it before you build on it.
   missing every real pair those bodies have. That is the symptomless tunnelling the guard was
   meant to prevent, one branch over. **The pipeline must call `computeAabbs` every sub-step after
   any add or remove; do not rely on being told.** See D012.
+
+## From the contact solver (T009, `physics-dev` + gate)
+
+- **Warm starting keys on `(uidA, uidB, fid)`, never body index.** Indices shift on
+  `removeBodyAt`; uids never do. Measured consequence of getting the *read* side wrong: a five-box
+  stack with a body removed beneath it goes from 0.00136 m to 0.02791 m deepest overlap over 120
+  sub-steps — 20x worse and 5.6x `linearSlop`, because every lookup misses from the removal
+  onwards and the solve is silently cold. See D024.
+- **The warm-start key packing is exactly saturated.** `MAX_UID * UID_B_SCALE = 2**19 * 2**13 =
+  2**32 = UID_A_SCALE`. Raising `MAX_UID` by one bit silently aliases two contacts onto one
+  accumulator. There is a `RangeError` guard; do not raise the bound without re-deriving the
+  scales. See D025.
+- **The position pass carries the lever arms forward, and that half is load-bearing** — four
+  mutants die on it. **Correction (T009 gate):** the same trap originally claimed the *separation*
+  re-derivation prevents over-correcting "by `v*h` every step". Measured, that half is worth 0.3%
+  of steady-state overlap and 2% of the first-second peak, and using `cp.sep` directly passes all
+  426 tests. The design is right — correct by construction, free — but the stated consequence was
+  an order of magnitude too large. Third time a gate has corrected a trap's mechanism; see the
+  trust rule at the top of this file.
+- **`positionIterations` does nothing for stack settling.** First sleep lands at sub-step 584 for
+  1, 2, 3, 4 and 8 position iterations, with overlap varying 0.00477–0.00482. The only lever is
+  `velocityIterations`. Verified independently by the gate. Do not spend time there.
+- **`e = 1` gains energy, and it is the integrator, not the solver.** `integrateVelocities` runs
+  before the restitution reference is captured, so a bounce returns `v + g*h`, gaining
+  `v*g*h + (g*h)²/2` of specific energy per bounce. Measured 0.34% *below* that closed form over
+  20 bounces. Consequence: `e <= 0.7` settles to exactly zero; `e >= 0.75` limit-cycles at a
+  2.8–7.8 cm apex. Do **not** write an oracle demanding zero growth — bound it by the closed form
+  from both sides. ADR-013 has the reasoning.
+- **`solveContactVelocities` takes no island range, deliberately.** Islands share no dynamic body,
+  and a static body shared between islands cannot carry coupling because every write to it is
+  multiplied by a zero inverse mass — so all-joints-then-all-contacts in ascending index order is
+  bit-identical to a per-island loop. Do not "fix" the missing parameter.
+- **`out` indices are not manifold indices.** A zero-point manifold produces no constraint, so
+  island endpoint arrays must be built from the `ContactArray`, not from the manifold list.
