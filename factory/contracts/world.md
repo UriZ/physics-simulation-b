@@ -134,6 +134,24 @@ import type { Scene } from './world/scene-types'
 Do not rewrite the file and do not duplicate `Scene` — `factory/gates/fixtures/api.conformance.ts`
 imports both `Scene` and `World` from `src/core/index`, so both must be re-exported there.
 
+### Orchestrator amendment 2, 2026-12-04 — sub-stepping (T021)
+
+A sub-step is now internally **`n` micro-steps**, where `n` is derived per step by
+`src/core/world/substep.ts` from the fastest awake body against the smallest relevant extent
+(`TUNING.tunnelSafeFraction = 0.25`, `maxMicroSteps = 16`). This was needed for §4's
+anti-tunnelling SHOULD: speculative contacts alone covered only 0.04 m of approach, which is
+2.4 m/s of per-sub-step travel.
+
+Two corrections to the text above:
+
+- The invariant *"`step()` with no argument runs exactly one fixed sub-step"* remains true of
+  everything observable — `stats().steps`, `state.steps`, one `flush()` per `step()` — but a
+  sub-step is no longer atomic internally.
+- The Conventions pipeline list should be read as **"the order below is one *micro*-step"**.
+
+`n` is a pure function of world state (§1.4), and the §3 round-trip stays bit-exact: all 11
+`runtime-probe` checks pass. Cost measured at +10% solver time at 200 and 300 bodies.
+
 ## Dependencies
 
 Every other contract. In DAG terms this is the single sink:

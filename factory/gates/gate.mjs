@@ -12,16 +12,20 @@
  */
 import { parseTask } from './lib/util.mjs'
 
+// `seals` runs FIRST in every stage. It is the 29 ms gate, it is the one that catches a
+// brief/boundary conflict, and — solver-surgeon's point — `boundaries` *passing* reads as
+// permission, so a specialist that saw the seals objection in the first second would have asked
+// before doing the work rather than after. Ordering is free; the information arrives 30 s earlier.
 const STAGES = {
   design: ['contracts'],
   // 'core-unit' is for modules not yet reachable from src/core/index.ts (no api/vite-build yet).
-  'core-unit': ['boundaries', 'seals', 'constraints', 'unit'],
-  'core-impl': ['boundaries', 'seals', 'constraints', 'api', 'build'],
-  oracle: ['boundaries', 'seals', 'constraints', 'invariants', 'build'],
-  stability: ['boundaries', 'seals', 'constraints', 'unit', 'api', 'invariants'],
-  'app-impl': ['boundaries', 'seals', 'constraints', 'testids', 'build'],
+  'core-unit': ['seals', 'boundaries', 'constraints', 'unit'],
+  'core-impl': ['seals', 'boundaries', 'constraints', 'api', 'build'],
+  oracle: ['seals', 'boundaries', 'constraints', 'invariants', 'build'],
+  stability: ['seals', 'boundaries', 'constraints', 'unit', 'api', 'invariants'],
+  'app-impl': ['seals', 'boundaries', 'constraints', 'testids', 'build'],
   'browser-qa': ['boundaries', 'constraints', 'testids', 'browser'],
-  scenes: ['boundaries', 'seals', 'constraints', 'scenes', 'build'],
+  scenes: ['seals', 'boundaries', 'constraints', 'scenes', 'build'],
   report: ['seals', 'constraints', 'api', 'build', 'invariants', 'scenes'],
   all: ['seals', 'constraints', 'api', 'build', 'invariants', 'scenes', 'testids', 'browser'],
   // 'quick' is for the orchestrator's own mid-flight sanity checks, not for a handoff.

@@ -45,3 +45,30 @@ it are `01-projectile` and `08-stress-300`.
   too small and fast bodies tunnel. `solver-surgeon` owns the number, with a measurement.
 - Angular tunnelling (a thin plank spinning fast) is **not** covered. Accepted, and it must be
   reported as such in `STATUS.md` rather than claimed.
+
+
+---
+
+## Amendment, 2026-12-04 (T021) — speculative contacts were not sufficient
+
+**This ADR's conclusion was wrong, and the oracle proved it.** The claim that "a body arriving at
+30 m/s therefore stops at the surface instead of passing through it" is false as written: measured,
+a 0.1 m circle at 30 m/s passed a 0.1 m wall on **11 of 24 start phases**, and tunnelling began at
+**9 m/s** — *below* the speed at which the body crosses the obstacle in one step.
+
+The reason is arithmetic the original decision did not do. The swept broadphase AABB worked
+correctly and always had; but `collidePair` then produces a manifold only up to
+`COLLIDE.speculativeMargin = 0.04 m` of separation, **and that margin does not scale with closing
+speed**. So a speculative contact could only catch a body whose per-sub-step travel was under
+0.04 m — **2.4 m/s**. Above that, the body was stopped only when a sample happened to land inside
+the wall, which is ordinary discrete detection and is exactly what this ADR set out to replace.
+
+**Resolution:** §4 SHOULD sanctions three mechanisms — "continuous collision, speculative contacts,
+or sub-stepping" — and this ADR implemented one. T021 added **adaptive sub-stepping**
+(`src/core/world/substep.ts`): a sub-step is now `n` micro-steps, `n` derived from the fastest
+awake body against the smallest relevant extent. Measured result: tunnelling moves from 9 m/s to
+clean up to **150 m/s**, at a cost of **+10% solver time** at 200 and 300 bodies.
+
+Speculative contacts are retained — they are what makes a resting contact behave well — but they
+are no longer the anti-tunnelling mechanism. **Angular sweeping remains absent** and is still
+reported rather than claimed: a fast-spinning thin plank can tunnel.

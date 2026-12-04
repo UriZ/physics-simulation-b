@@ -52,6 +52,20 @@ MUST in that section, or name the excluded ones explicitly and say who owns them
 orchestrator writes both halves; a specialist cannot be expected to notice that its scope and its
 boundary disagree.
 
+**Mechanically checked, before dispatch:**
+
+```bash
+node factory/bin/checkbrief.mjs TNNN     # or --all
+```
+
+It compares the paths named in a task's **`## Acceptance`** section against its `allowed:` and
+`forbidden:` globs. The insight is `solver-surgeon`'s, from T021: prose is argumentative and a path
+in it may be an instruction, a prohibition or a cross-reference — but **an acceptance criterion is
+a commitment**, so a path there is a declared intent to change it. My first attempt scanned the
+whole brief and produced 20 warnings on 21 tasks; scoped to Acceptance, with parenthetical asides
+and negative items ("`X` untouched") excluded, it finds 3 — two of them genuine, including one in
+T009 that nobody noticed at the time. Run it on every new task.
+
 ### Rules about task files
 
 - The **orchestrator** is the only writer of frontmatter. Agents never change `status`, `owner`,
