@@ -241,6 +241,14 @@ function applyJointState(st: WorldState, k: number, raw: JointRuntimeState | und
   if (finite(raw.jMotor)) js.jMotor[k] = raw.jMotor
   if (finite(raw.jLower)) js.jLower[k] = raw.jLower
   if (finite(raw.jUpper)) js.jUpper[k] = raw.jUpper
+  // The distance axis. Both halves or neither: half a unit vector is not a direction, and the
+  // other half would then be `pushJoint`'s default `(0, 1)`. It is overwritten on the next
+  // `prepareJoints` for any joint whose anchors are further apart than 1e-9, so this only has an
+  // observable effect for the zero-length case it exists for.
+  if (finite(raw.ux) && finite(raw.uy)) {
+    js.ux[k] = raw.ux
+    js.uy[k] = raw.uy
+  }
 }
 
 /**

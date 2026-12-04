@@ -84,17 +84,32 @@ describe('a block on a slope', () => {
     return { moved: Math.hypot(r.s.cx[i] - x0, r.s.cy[i] - y0), speed: Math.hypot(r.s.vx[i], r.s.vy[i]) }
   }
 
+  // The two "stays put" bounds below are `< STUCK`, not `=== 0`.
+  //
+  // They were written as `expect(m.speed).toBe(0)` and they held on the shipped configuration,
+  // which is why T016 changed nothing — but it measured that they die under **five of its sixteen**
+  // solver mutants, every one a reordering or an iteration-count change rather than a physics
+  // error, and reconstructed the speeds at 24 + 1 sweeps as **1.42e-17** and **3.25e-18** m/s.
+  // `factory/state/TRAPS.md` warns twice about exact-float-zero assertions; this was the instance,
+  // and the next tuning pass would have tripped it.
+  //
+  // 1e-12 m/s is 5e-11 of `SLEEP.linearTolerance` and 1e-12 of any speed this scene produces, so
+  // it is still a far stronger claim than anything physical: the block slides 8.7 m at 3.47 m/s
+  // one degree above the friction angle, which is 3.5e12 times this bound. What it buys is
+  // immunity to the last few bits of a Gauss-Seidel reordering.
+  const STUCK = 1e-12
+
   it('stays put below the friction angle', () => {
     // 20 degrees with mu = 0.9 (friction angle 42 deg). Static friction holds it: the only
     // movement is the initial settle onto the surface.
     const m = block(20, 0.9)
-    expect(m.speed).toBe(0)                            // exactly, not approximately
+    expect(m.speed).toBeLessThan(STUCK)                // measured 1.42e-17 at 24 + 1 sweeps
     expect(m.moved).toBeLessThan(0.05)                 // measured 0.025 m of settling
   })
 
   it('stays put just below the friction angle', () => {
     const m = block(35, 0.9)
-    expect(m.speed).toBe(0)
+    expect(m.speed).toBeLessThan(STUCK)                // measured 3.25e-18 at 24 + 1 sweeps
     expect(m.moved).toBeLessThan(0.15)                 // measured 0.085 m
   })
 

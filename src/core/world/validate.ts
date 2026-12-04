@@ -24,9 +24,9 @@
  * can keep mutating (`serialize()` must re-emit what was *added*, §3).
  */
 import type {
-  BodyDesc, FieldDesc, JointDesc, Material, MaterialTable, Region, RuleDesc, ShapeDesc, Vec2,
+  BodyDesc, JointDesc, Material, MaterialTable, Region, RuleDesc, ShapeDesc, Vec2,
 } from '../types'
-import type { SceneJoint } from './scene-types'
+import type { SceneField, SceneJoint } from './scene-types'
 
 export type Report = (message: string) => void
 
@@ -167,13 +167,22 @@ export function bodyDesc(v: unknown, report: Report): BodyDesc | null {
   return out
 }
 
-/** A copied `FieldDesc`, or `null`. Non-finite scalars make the field inert, so they are fatal. */
-export function fieldDesc(v: unknown, report: Report): FieldDesc | null {
+/**
+ * A copied `FieldDesc`, or `null`. Non-finite scalars make the field inert, so they are fatal.
+ *
+ * The handle id is the one extension carried through, exactly as `jointDesc` carries it: §2 gives
+ * `FieldDesc` no `id`, so without this a serialized field cannot be named on reload. It is
+ * optional on input — the hand-authored benchmark scenes have none — and a non-string is simply
+ * absent rather than reported, since `allocId` then generates one and the result is still a
+ * working field.
+ */
+export function fieldDesc(v: unknown, report: Report): SceneField | null {
   if (!isObject(v)) {
     report('field entry is not an object; skipped')
     return null
   }
   const reg = region(v.region, report)
+  const id = typeof v.id === 'string' ? v.id : undefined
   switch (v.kind) {
     case 'uniform': {
       const force = vec2(v.force)
@@ -181,7 +190,8 @@ export function fieldDesc(v: unknown, report: Report): FieldDesc | null {
         report('uniform field has a non-finite force; skipped')
         return null
       }
-      const out: FieldDesc = { kind: 'uniform', force }
+      const out: SceneField = { kind: 'uniform', force }
+      if (id !== undefined) out.id = id
       if (reg !== null) out.region = reg
       return out
     }
@@ -191,12 +201,13 @@ export function fieldDesc(v: unknown, report: Report): FieldDesc | null {
         report('radial field has a non-finite center or strength; skipped')
         return null
       }
-      const out: FieldDesc = { kind: 'radial', center, strength: v.strength }
+      const out: SceneField = { kind: 'radial', center, strength: v.strength }
       if (v.falloff === 'none' || v.falloff === 'linear' || v.falloff === 'inverseSquare') {
         out.falloff = v.falloff
       } else if (v.falloff !== undefined) {
         report(`radial field falloff "${String(v.falloff)}" is unknown; using "none"`)
       }
+      if (id !== undefined) out.id = id
       if (reg !== null) out.region = reg
       return out
     }
@@ -205,8 +216,9 @@ export function fieldDesc(v: unknown, report: Report): FieldDesc | null {
         report('drag field has a non-finite linear rate; skipped')
         return null
       }
-      const out: FieldDesc = { kind: 'drag', linear: v.linear }
+      const out: SceneField = { kind: 'drag', linear: v.linear }
       if (v.angular !== undefined) out.angular = num(v.angular, 0)
+      if (id !== undefined) out.id = id
       if (reg !== null) out.region = reg
       return out
     }

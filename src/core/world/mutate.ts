@@ -139,11 +139,19 @@ export function removeBodyIndex(st: WorldState, i: number): void {
   st.bus.queue({ type: 'bodyRemoved', a: id })
 }
 
+/**
+ * Adds a field. A `SceneField`'s `id` is preferred over a generated one, the same way `addJoint`
+ * prefers a `SceneJoint`'s — that is what makes `remove(handleId)` keep working against a
+ * reloaded world, and what lets the §5 field tool address a field by name rather than by its
+ * position in `scene.fields` (T015 handoff). §2's `FieldDesc` has no `id`, so a §2 caller simply
+ * never supplies one and gets `f0, f1, …` as before; `allocId`'s thunk means a supplied id does
+ * not consume `nextField`, which is what keeps a reload's counters identical to the original's.
+ */
 export function addField(st: WorldState, descIn: FieldDesc): string {
   const report = (m: string): void => pushDiagnostic(st, m)
   const desc = check.fieldDesc(descIn, report)
   if (desc === null) return ''
-  const id = allocId(undefined, () => `f${st.nextField++}`, handleTaken(st), report)
+  const id = allocId(desc.id, () => `f${st.nextField++}`, handleTaken(st), report)
   try {
     pushField(st.fs, desc, id)
   } catch (err) {

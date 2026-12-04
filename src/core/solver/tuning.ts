@@ -41,6 +41,19 @@ export const SOLVER = {
    *  0.78 and cost 0.3 ms more at 300 bodies, so 4 is where the curve flattens. It does not and
    *  cannot reach `e = 1`: that residual is the integrator's (ADR-013 §4), not the solver's. */
   relaxIterations: 4,
+  /** Passes of `applyRestitution` per sub-step — the third stage of ADR-013 §4's scheme.
+   *
+   *  One pass is enough whenever the `ContactArray` order runs *with* the collision wave, which
+   *  is why `05-newtons-cradle` (striker at body index 0, contacts ascending) is fixed at 1. It
+   *  is not enough when the wave runs against that order. Measured on five free touching `e = 1`
+   *  discs struck from the high-index end, far/incident: **0.545 at 1 pass, 0.599 at 2, 0.627 at
+   *  4, 0.627 at 8** — saturated at one pass per contact the chain has to cross. The cradle
+   *  itself is bit-identical at 1, 2, 4, 8 and 16.
+   *
+   *  4 therefore buys order-independence for a five-body chain and nothing beyond it. It is also
+   *  very nearly free: `applyRestitution` stops as soon as a pass applies no impulse, so a scene
+   *  with no restitution and every settled pile pays for exactly one pass over the contacts. */
+  restitutionIterations: 4,
   /** Sweeps of the pseudo-position pass per sub-step. Measured to make **no difference at all**
    *  to stack settling — 1, 2, 3, 4 and 8 all give first sleep at the same sub-step and an
    *  overlap inside 0.00001 m of each other (T009, re-derived by its gate). Left at the

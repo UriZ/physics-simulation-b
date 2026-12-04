@@ -11,6 +11,11 @@ import { readBodyState } from '../../../src/core/bodies/state'
 import { applyImpulseAt, integratePositions, integrateVelocities }
   from '../../../src/core/bodies/integrate'
 import type { BodyDesc } from '../../../src/core/types'
+import { SOLVER } from '../../../src/core/solver/tuning'
+// The full ADR-002 sub-step, which the "released ten-box stack" test needs: the island structure
+// and the sleep decision are testable from this module alone, but "does a released stack get
+// quiet enough to sleep?" is a question about the solver and can only be asked by running it.
+import { body, deepestOverlap, ground as solverGround, rig, step } from '../solver/harness'
 
 const H = 1 / 60
 
@@ -290,14 +295,111 @@ describe('updateSleep — per island, not per body', () => {
     expect(boxes.every(i => isAsleep(s, i))).toBe(true)
   })
 
-  // Skipped deliberately: this is the brief's "ten-box stack settles and then sleeps" test, and
-  // it needs the solver — `factory/contracts/solver.md` is the next slice and nothing resolves a
-  // contact yet, so ten boxes released under gravity interpenetrate and fall through the ground
-  // rather than coming to rest. The island *structure* and the sleep *decision* are both tested
-  // above with velocities supplied directly. Loosening a tolerance to make this green would hide
-  // exactly the settling defect `solver-surgeon` exists to find.
-  it.skip('settles a released ten-box stack and sleeps it within 2 s (needs the solver)', () => {
-    expect(true).toBe(false)
+  /**
+   * The real body of what T006 left as `it.skip(... 'within 2 s' ...)` with an
+   * `expect(true).toBe(false)` placeholder. T006 wrote it that way deliberately, because the
+   * solver did not exist yet and a test that could not pass must not be allowed to rot into a
+   * false green; T016 then correctly refused to un-skip a test whose own title named a bound that
+   * fails. So this is a new test with a new title and a justified bound, not an un-skip.
+   *
+   * **The title no longer says 2 s, and the bound is not 120 sub-steps.** Measured on the shipped
+   * tree at 24 biased + 4 relax sweeps, every box in the stack reports asleep at **sub-step 134
+   * (2.233 s)**. 150 has 1.12x margin and matches `test/core/solver/stack.test.ts`, where 20 + 5
+   * sweeps gives 143 and still passes while 16 + 4 gives 206 and does not — so it is a regression
+   * guard rather than a restatement of the current constants. 120 would be red, no §4 requirement
+   * asks for 2 s, and writing a bound known to fail is worse than writing no test.
+   *
+   * This runs the **whole sub-step** — the ADR-002 pipeline from `test/core/solver/harness.ts`,
+   * plus `updateSleep` — which is the only way the question "does a released stack sleep?" can be
+   * asked at all: the island structure and the sleep decision are both covered above with
+   * velocities supplied directly, and neither of them can tell you whether the solver gets the
+   * stack quiet enough to qualify.
+   *
+   * Measured alongside the settle, over the same 600 sub-steps:
+   * deepest overlap 0.001042 m (21% of `linearSlop`), peak 0.001102 m, lateral excursion
+   * 0.0299 m, tilt 0.00459 rad, top box 9.49576 m against a placed 9.5.
+   */
+  it('settles a released ten-box stack and sleeps every box by sub-step 150', () => {
+    const r = rig()
+    solverGround(r)
+    const idx: number[] = []
+    for (let k = 0; k < 10; k++) {
+      idx.push(body(r, { shape: { kind: 'box', width: 1, height: 1 }, position: { x: 0, y: 0.5 + k } }))
+    }
+    const x0 = idx.map(i => r.s.cx[i])
+
+    let allAsleep = -1
+    let peak = 0, steady = 0, drift = 0, tilt = 0
+    let islandsWhileAwake = 0
+    for (let n = 1; n <= 600; n++) {
+      step(r)
+      if (n === 60) islandsWhileAwake = r.islands.count
+      // `step` rebuilds `r.islands` from this sub-step's contacts, which is what the pipeline
+      // hands `updateSleep` (`world.md` step 16).
+      updateSleep(r.s, r.islands, H)
+      const ov = deepestOverlap(r)
+      peak = Math.max(peak, ov)
+      if (n >= 60) steady = Math.max(steady, ov)
+      for (let j = 0; j < idx.length; j++) {
+        drift = Math.max(drift, Math.abs(r.s.cx[idx[j]] - x0[j]))
+        tilt = Math.max(tilt, Math.abs(r.s.angle[idx[j]]))
+      }
+      if (allAsleep < 0 && idx.every(i => isAsleep(r.s, i))) allAsleep = n
+    }
+
+    // Measured 134. See the bound's derivation above.
+    expect(allAsleep).toBeGreaterThan(0)
+    expect(allAsleep).toBeLessThan(150)
+    // One island while the stack is awake, so they sleep together rather than one at a time: ten
+    // boxes on one ground plane are ten islands until they touch each other, and a stack that
+    // settled as ten separate islands would be a contact-graph defect this test should not pass.
+    // Sampled at sub-step 60, not at the end: once every box is asleep the harness's narrowphase
+    // drops every both-asleep pair, so there are no contacts left and `islands.count` is back to
+    // ten singletons. That is correct and it is why reading the count at the end measures the
+    // wrong thing.
+    expect(islandsWhileAwake).toBe(1)
+    expect(r.islands.count).toBe(10)
+
+    // Asleep means stopped dead: `updateSleep` zeroes velocity exactly.
+    for (const i of idx) {
+      expect(isAsleep(r.s, i)).toBe(true)
+      expect(Object.is(r.s.vx[i], 0)).toBe(true)
+      expect(Object.is(r.s.vy[i], 0)).toBe(true)
+      expect(Object.is(r.s.w[i], 0)).toBe(true)
+    }
+    // Still standing, in order, one box-height apart.
+    for (let j = 0; j < idx.length; j++) {
+      expect(r.s.cy[idx[j]]).toBeGreaterThan(0.5 + j - 0.05)
+      expect(r.s.cy[idx[j]]).toBeLessThanOrEqual(0.5 + j)
+    }
+    // Bounds at roughly 2x each measurement, the same policy as `stack.test.ts`.
+    expect(peak).toBeLessThan(0.5 * SOLVER.linearSlop)        // measured 0.001102
+    expect(steady).toBeLessThan(0.4 * SOLVER.linearSlop)      // measured 0.001042
+    expect(drift).toBeLessThan(0.06)                          // measured 0.0299
+    expect(tilt).toBeLessThan(0.01)                           // measured 0.00459
+    expect(0.5 + 9 - r.s.cy[idx[9]]).toBeLessThan(2 * SOLVER.linearSlop)   // measured 0.00424
+  })
+
+  it('leaves the settled stack bit-identical over 600 further sub-steps', () => {
+    // The other half of "comes to rest and stays at rest". A sleeping stack produces no
+    // constraints at all, so the only way it can move is if something writes to a sleeper
+    // without waking it — which is D007's failure mode, asserted here on the configuration most
+    // likely to expose it.
+    const r = rig()
+    solverGround(r)
+    const idx: number[] = []
+    for (let k = 0; k < 10; k++) {
+      idx.push(body(r, { shape: { kind: 'box', width: 1, height: 1 }, position: { x: 0, y: 0.5 + k } }))
+    }
+    for (let n = 0; n < 200; n++) { step(r); updateSleep(r.s, r.islands, H) }
+    expect(idx.every(i => isAsleep(r.s, i))).toBe(true)
+
+    const freeze = (): string => JSON.stringify(idx.map(i =>
+      [r.s.cx[i], r.s.cy[i], r.s.angle[i], r.s.vx[i], r.s.vy[i], r.s.w[i]]))
+    const before = freeze()
+    for (let n = 0; n < 600; n++) { step(r); updateSleep(r.s, r.islands, H) }
+    expect(freeze()).toBe(before)
+    expect(idx.every(i => isAsleep(r.s, i))).toBe(true)
   })
 })
 

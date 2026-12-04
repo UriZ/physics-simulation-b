@@ -12,6 +12,60 @@ import { body, deepestOverlap, ground, rig, steps } from './harness'
 import { SOLVER } from '../../../src/core/solver/tuning'
 
 describe('warmStartKey', () => {
+  /**
+   * D025: the structural assertion, replacing what the sampled grid below cannot do.
+   *
+   * The 7x6x6 grid of hand-picked values **cannot detect a wrong field scale**. Both
+   * `UID_A_SCALE = 2**19` and `UID_B_SCALE = 2**14` alias real key triples and both survive the
+   * whole suite, because the colliding partners (`ub = 64`, `ub = 2**18`) are not in the sample.
+   * So the scales are checked as *relationships between the field widths*, which is what
+   * injectivity actually rests on and what no amount of sampling establishes:
+   *
+   *   key = ua * A + ub * B + fid,  injective over [0, MAX_UID) x [0, MAX_UID) x [0, MAX_FID)
+   *   iff  B >= MAX_FID  and  A >= MAX_UID * B,  and exact as a double iff the maximum < 2**53.
+   *
+   * The bounds are recovered from `warmStartKey` itself by differencing, not re-declared here: the
+   * module keeps them private, and a test that restated `2**13` would pass after a change to the
+   * module that moved it.
+   */
+  it('D025: the field scales are wide enough for the declared ranges, structurally', () => {
+    // `warmStartKey(0, 0, 1) - warmStartKey(0, 0, 0)` is the fid stride, which is 1 by
+    // construction; the other two strides are the scales.
+    const fidStride = warmStartKey(0, 0, 1) - warmStartKey(0, 0, 0)
+    const scaleB = warmStartKey(0, 1, 0) - warmStartKey(0, 0, 0)
+    const scaleA = warmStartKey(1, 0, 0) - warmStartKey(0, 0, 0)
+    expect(fidStride).toBe(1)
+
+    // The declared ranges, recovered from the `RangeError` boundary rather than restated.
+    const limit = (f: (n: number) => number): number => {
+      let n = 1
+      for (; n < 2 ** 40; n *= 2) { try { f(n) } catch { break } }
+      // `n` now throws and `n / 2` does not; the exclusive bound is a power of two by design.
+      return n
+    }
+    const maxFid = limit(n => warmStartKey(0, 0, n))
+    const maxUid = limit(n => warmStartKey(n, 0, 0))
+    expect(maxUid).toBe(limit(n => warmStartKey(0, n, 0)))     // both uid fields, same bound
+
+    // The two inequalities injectivity rests on. `>=`, not `===`: a *wider* scale is still
+    // injective, only wasteful. A narrower one aliases, which is the defect.
+    expect(scaleB).toBeGreaterThanOrEqual(maxFid)
+    expect(scaleA).toBeGreaterThanOrEqual(maxUid * scaleB)
+
+    // And D025's second half: the packing is **exactly saturated** —
+    // `MAX_UID * UID_B_SCALE = 2**19 * 2**13 = 2**32 = UID_A_SCALE`. There is no spare bit, so
+    // raising `MAX_UID` by one aliases two contacts onto one accumulator. Asserted so that a
+    // future widening of the uid range fails *here*, with this comment attached, rather than
+    // silently in a stack that mysteriously stops warm-starting.
+    expect(maxUid * scaleB).toBe(scaleA)
+    expect(maxUid).toBe(2 ** 19)
+    expect(maxFid).toBe(2 ** 13)
+
+    // Exactness as a double, over the whole range rather than at sampled points.
+    expect((maxUid - 1) * scaleA + (maxUid - 1) * scaleB + (maxFid - 1))
+      .toBeLessThan(Number.MAX_SAFE_INTEGER)
+  })
+
   it('is injective and exact as a double across the whole declared range', () => {
     const max = warmStartKey(2 ** 19 - 1, 2 ** 19 - 1, 2 ** 13 - 1)
     expect(max).toBeLessThan(2 ** 52)
@@ -72,6 +126,34 @@ describe('the cache', () => {
     const d = createWarmStartCache()
     importWarmStart(d, exportWarmStart(c))
     expect(exportWarmStart(d)).toEqual(exportWarmStart(c))
+  })
+
+  it('D026: import copies too, so the caller keeps no handle into the cache', () => {
+    // The mirror of the export assertion above, which pinned only one direction — so
+    // `cache.map.set(key, e)`, storing the caller's object rather than a copy, survived.
+    //
+    // It matters at `loadScene`: a world importing straight from parsed scene JSON would have the
+    // solver mutating the scene's own objects every sub-step, so the app's "reset to the loaded
+    // scene" would reset to whatever the simulation last wrote. `test/oracle/roundtrip.test.ts`
+    // asserts the consequence through the §2 surface; this asserts the mechanism.
+    const source = [entry(1, 2, 3, 0.25, -0.5)]
+    const c = createWarmStartCache()
+    importWarmStart(c, source)
+
+    // Mutating the caller's array afterwards must not reach the cache.
+    source[0].jn = 99
+    source[0].jt = 99
+    source[0].fid = 7
+    expect(exportWarmStart(c)).toEqual([entry(1, 2, 3, 0.25, -0.5)])
+
+    // And the stored entry must not be the caller's object by identity, which is the mutant
+    // stated exactly: `cache.map.set(warmStartKey(...), e)`.
+    const stored = c.map.get(warmStartKey(1, 2, 3))!
+    expect(stored).not.toBe(source[0])
+    // Writing through the cache's own entry (which the solver does every sub-step) must not
+    // reach the caller's array either.
+    stored.jn = 42
+    expect(source[0].jn).toBe(99)
   })
 
   it('import replaces rather than merges', () => {

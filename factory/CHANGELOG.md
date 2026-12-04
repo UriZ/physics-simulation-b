@@ -295,3 +295,30 @@ over-serialises a dependency DAG whose sink unblocks three parallel tasks.
 
 Not amending §4a to say so, because I have one data point and the coarse rule is the safe default
 for anyone reading this factory later. Recorded here as the better rule with its evidence.
+
+## 2026-12-04 — a snapshot is a measurement too: PROTOCOL §4a extended
+**Prompted by**: T017's `## Traps`, reporting that its own mutation sweep produced three false
+results.
+
+I have been telling every specialist to "mutate only in a scratch copy outside the repo". That
+protects the repo. It does **not** protect the scratch copy — because taking the copy is itself a
+read of the shared working tree, and a peer may have a mutation window open at that instant. T017
+tarred the tree while another agent had `serialize.ts` flipped to `touching: []`, and the poisoned
+copy reported two mutants as *surviving* when both die.
+
+This is the same error as the `git add -A` incident wearing different clothes, and I did not see
+it coming even after fixing the first one. The lesson I should have drawn then was general —
+*any* snapshot of a shared mutable tree during concurrent mutation is unsound — and instead I drew
+the specific one about commits. §4a now states the general form and gives the check:
+`git status --porcelain` before and after a copy, confirming every modified path is one you own.
+
+**This is the strongest argument yet for per-agent worktree isolation, which `DESIGN.md` rejected
+and which I have now been wrong about three times** — once on boundary-gate soundness, once on
+seals, and now on scratch-copy integrity. All three failures have the same root: I reasoned about
+a *shared mutable tree* as if the only hazard were two agents editing the same file, when the real
+hazard is that every read of it is a measurement with no author. I am still not switching
+mid-build — 14 tasks are sealed against the current layout — but this goes in `STATUS.md` as the
+single thing I would change about the factory, with the evidence.
+
+Mitigation shipped instead: the check above in §4a, and the trap in `TRAPS.md` where every
+specialist reads it before starting.

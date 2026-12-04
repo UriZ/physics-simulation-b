@@ -16,12 +16,14 @@
  * passes a naive round-trip test — positions match at t0 — and diverges a hundred steps later,
  * which is exactly what `factory/gates/fixtures/runtime-probe.ts` measures.
  */
-import type { BodyDesc, FieldDesc, MaterialTable, RuleDesc } from '../types'
+import type { BodyDesc, MaterialTable, RuleDesc } from '../types'
 import { originOf } from '../bodies/state'
 import { BodyFlag } from '../bodies/flags'
 import { jointToDesc } from '../joints/store'
 import { exportWarmStart } from '../solver/warmstart'
-import type { BodyRuntimeState, JointRuntimeState, Scene, SceneJoint, SceneState } from './scene-types'
+import type {
+  BodyRuntimeState, JointRuntimeState, Scene, SceneField, SceneJoint, SceneState,
+} from './scene-types'
 import type { WorldState } from './state'
 import { keyUidA, keyUidB } from './state'
 
@@ -105,8 +107,17 @@ export function serializeWorld(st: WorldState): Scene {
     })
   }
 
-  const fields: FieldDesc[] = []
-  for (let k = 0; k < st.fs.count; k++) fields.push(cloneDeep(st.fs.desc[k]))
+  // Each field carries its handle id, which may have been generated or de-duplicated (ADR-008),
+  // for the same reason the rules below do: `remove(handleId)` and the §5 field tool must be able
+  // to name a specific field after a reload. Set after the clone so the key lands last, matching
+  // the rules block; the id is an *optional* §3 extension, so a hand-authored scene without one
+  // still loads.
+  const fields: SceneField[] = []
+  for (let k = 0; k < st.fs.count; k++) {
+    const desc = cloneDeep(st.fs.desc[k]) as SceneField
+    desc.id = st.fs.id[k]
+    fields.push(desc)
+  }
 
   const joints: SceneJoint[] = []
   const jointState: JointRuntimeState[] = []
@@ -118,6 +129,10 @@ export function serializeWorld(st: WorldState): Scene {
       jMotor: st.js.jMotor[k],
       jLower: st.js.jLower[k],
       jUpper: st.js.jUpper[k],
+      // The distance axis, which `prepareJoints` reuses rather than re-derives when the anchors
+      // are closer together than 1e-9 — the only state a zero-length distance joint has.
+      ux: st.js.ux[k],
+      uy: st.js.uy[k],
     })
   }
 

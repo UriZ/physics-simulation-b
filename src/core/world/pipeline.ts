@@ -265,15 +265,32 @@ function freezeSleepers(st: WorldState): void {
   }
 }
 
-/** Step 12. The cache keeps only keys this sub-step's contacts actually used. */
+/**
+ * Step 12. The cache keeps only keys this sub-step's contacts actually used.
+ *
+ * The same loop snapshots each constraint's two body **uids** for `contacts()`, since it already
+ * has them in hand. `ContactConstraint.a/b` are indices and step 16 can remove a body, which
+ * shifts every index above it — so a debug reader that trusted `c.a` after a sub-step with a
+ * destroy would name the wrong body with no symptom. Two typed-array stores per contact.
+ */
 function prune(st: WorldState): void {
   const live = st.liveKeys
   live.clear()
   const s = st.s
-  for (let i = 0; i < st.contacts.count; i++) {
+  const n = st.contacts.count
+  if (st.contactUidA.length < n) {
+    let cap = Math.max(16, st.contactUidA.length)
+    while (cap < n) cap *= 2
+    st.contactUidA = new Int32Array(cap)
+    st.contactUidB = new Int32Array(cap)
+  }
+  for (let i = 0; i < n; i++) {
     const c = st.contacts.items[i]
+    const ua = s.uid[c.a], ub = s.uid[c.b]
+    st.contactUidA[i] = ua
+    st.contactUidB[i] = ub
     for (let p = 0; p < c.count; p++) {
-      live.add(warmStartKey(s.uid[c.a], s.uid[c.b], c.points[p].fid))
+      live.add(warmStartKey(ua, ub, c.points[p].fid))
     }
   }
   pruneWarmStartCache(st.cache, live)

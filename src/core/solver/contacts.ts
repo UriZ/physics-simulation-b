@@ -10,7 +10,10 @@
  *    on an approach faster than `SOLVER.restitutionThreshold`.
  *  - **Restitution recomputed from the already-resolved velocity**, which turns one bounce into
  *    a compounding one. The approach speed is sampled once, in `prepareContacts`, before any
- *    impulse of this sub-step exists, and baked into `bias`; the iteration loop never re-reads it.
+ *    impulse of this sub-step exists, and baked into `bias`; the velocity sweeps never re-read it.
+ *    `applyRestitution` does read a *new* approach for a point that had no target at all and was
+ *    driven into one by an upstream bounce (D028), and realises any one point's target at most
+ *    once per sub-step, which is what keeps that from compounding. See there.
  *  - **Friction solved against the post-restitution normal impulse.** The cone is
  *    `|jt| <= friction * jn` against the *accumulated* `jn`, so static and dynamic friction are
  *    one mechanism and the cone cannot be widened by a single large iteration. The normal pass
@@ -40,6 +43,7 @@ export interface ContactPoint {
   normalMass: number            // 1 / (effective mass along n)
   tangentMass: number
   bias: number                  // restitution target velocity; see `prepareContacts`
+  target: number                // `applyRestitution` scratch; see there. Not a prepare-time field.
   jn: number                    // accumulated normal impulse (warm-started)
   jt: number                    // accumulated tangent impulse (warm-started)
   fid: number
@@ -49,6 +53,9 @@ export interface ContactConstraint {
   a: number; b: number          // body indices
   nx: number; ny: number        // from A to B
   friction: number; restitution: number
+  /** Whether each side's contact point is a *material* point of that body; see
+   *  `solveContactPositions`. False for a circle, whose contact point is not. */
+  spinA: boolean; spinB: boolean
   count: number
   points: [ContactPoint, ContactPoint]
 }
@@ -62,6 +69,7 @@ function createPoint(): ContactPoint {
     sep: 0,
     normalMass: 0, tangentMass: 0,
     bias: 0,
+    target: 0,
     jn: 0, jt: 0,
     fid: 0,
   }
@@ -72,6 +80,7 @@ function createConstraint(): ContactConstraint {
     a: -1, b: -1,
     nx: 0, ny: 0,
     friction: 0, restitution: 0,
+    spinA: false, spinB: false,
     count: 0,
     points: [createPoint(), createPoint()],
   }
@@ -167,6 +176,11 @@ export function prepareContacts(s: BodyStore, manifolds: Manifold[], n: number,
     // Fixed combination rules, so no caller re-derives them differently.
     k.friction = Math.sqrt(s.friction[a] * s.friction[b])
     k.restitution = Math.max(s.restitution[a], s.restitution[b])
+    // A circle's contact point is not a material point of the circle (D029); the position pass
+    // needs to know, and the shape kind is only reachable from here. `makeShape` returns
+    // `'polygon'` for a §2 box, so there are two kinds, never three (TRAPS, T002).
+    k.spinA = s.shape[a].kind !== 'circle'
+    k.spinB = s.shape[b].kind !== 'circle'
     k.count = m.count
 
     const imA = s.invMass[a], imB = s.invMass[b]
@@ -329,9 +343,9 @@ export function solveContactVelocities(s: BodyStore, c: ContactArray, h: number,
 }
 
 /**
- * The third stage of ADR-013 §4's solve → relax → restitution scheme: applies the restitution
- * target once, after the relax sweeps have driven the approach speed out of the contact, so the
- * bounce is built from the approach speed sampled at prepare time and from nothing else.
+ * The third stage of ADR-013 §4's solve → relax → restitution scheme: realises each contact
+ * point's restitution target once, after the relax sweeps have driven the approach speed out of
+ * the contact, so the bounce is built from an approach speed and from nothing else.
  *
  * `jn` is only ever raised here. Restitution adds a push; it never removes one the non-penetration
  * solve established, and keeping the correction one-sided is also what preserves the cone
@@ -343,25 +357,77 @@ export function solveContactVelocities(s: BodyStore, c: ContactArray, h: number,
  * there is the integrator's (`integrateVelocities` runs before the approach speed is sampled, so
  * an `e = 1` bounce returns `v + g*h`) and is bounded in closed form by
  * `test/core/solver/restitution.test.ts`.
+ *
+ * ## Simultaneous elastic chains (D028)
+ *
+ * `prepareContacts` can only sample an approach speed that exists at sub-step start, and in a
+ * chain of *touching* bodies only the first pair is approaching then. The rest were still, so
+ * they carry `bias === 0` — perfectly inelastic — and the bounce dies in the second body.
+ * Measured on §6's `05-newtons-cradle`: the far ball left with 49.4% of the incident speed and
+ * the middle three peaked at 1.346 m/s. The collision wave only existed because a pair that
+ * *has* a target pushes the next body into the one after it, which is a new approach that nothing
+ * was ever going to give a target to.
+ *
+ * So this stage gives it one. A point whose prepare-time target is zero but which is now
+ * approaching faster than `SOLVER.restitutionThreshold` **because an upstream bounce just drove
+ * it there** latches its own target from that approach, and the wave propagates contact by
+ * contact. Three properties make this safe rather than the compounding restitution the module
+ * header warns about:
+ *
+ *  - **Each point's target is realised at most once per sub-step** (`target` goes to `-1`). Without
+ *    that, the upstream pair is re-boosted every time the wave reflects back into it and the
+ *    cradle gains energy without bound — measured far/incident 1.55 and ball 0 recoiling at
+ *    2.6 m/s, against an incident 2.1.
+ *  - **A latched target is derived from a real approach**, not from a stale one: it is `-e * vn`
+ *    with `vn` read at the moment the point is reached, so it is the restitution of the collision
+ *    that is actually happening.
+ *  - **`restitutionThreshold` still gates it**, so a resting pile cannot latch anything: nothing
+ *    in a settled stack approaches at 0.5 m/s.
+ *
+ * `SOLVER.restitutionIterations` passes, because a single Gauss-Seidel pass propagates a wave only
+ * when it runs *with* the wave. The `ContactArray` is in ascending body-index order, so the cradle
+ * (striker at index 0) resolves in one pass; the same five discs struck from the other end need
+ * one pass per contact crossed. Measured far/incident for that reversed chain: 0.545 at one pass,
+ * 0.599 at two, 0.627 at four and 0.627 at eight. A pass that changes nothing ends the loop, so a
+ * scene with no restitution pays for exactly one.
  */
 export function applyRestitution(s: BodyStore, c: ContactArray): void {
   for (let i = 0; i < c.count; i++) {
     const k = c.items[i]
-    const a = k.a, b = k.b
-    const nx = k.nx, ny = k.ny
-    for (let p = 0; p < k.count; p++) {
-      const cp = k.points[p]
-      // `bias === 0` is a contact the threshold dropped, `jn === 0` one that never pushed: a
-      // bounce off a contact that carried no load is the micro-bounce the threshold exists to
-      // remove.
-      if (cp.normalMass === 0 || cp.bias === 0 || cp.jn === 0) continue
-      const vn = relativeNormalVelocity(s, a, b, cp, nx, ny)
-      const next = cp.jn - cp.normalMass * (vn - cp.bias)
-      if (next <= cp.jn) continue
-      const d = next - cp.jn
-      cp.jn = next
-      applyPointImpulse(s, a, b, d * nx, d * ny, cp)
+    // `bias` stays the prepare-time field it is documented to be; `target` is this stage's own
+    // copy, and the only thing that is consumed.
+    for (let p = 0; p < k.count; p++) k.points[p].target = k.points[p].bias
+  }
+
+  for (let pass = 0; pass < SOLVER.restitutionIterations; pass++) {
+    let moved = false
+    for (let i = 0; i < c.count; i++) {
+      const k = c.items[i]
+      const a = k.a, b = k.b
+      const nx = k.nx, ny = k.ny
+      for (let p = 0; p < k.count; p++) {
+        const cp = k.points[p]
+        // `target < 0` is a target already realised, `jn === 0` a contact that never pushed: a
+        // bounce off a contact that carried no load is the micro-bounce the threshold exists to
+        // remove.
+        if (cp.normalMass === 0 || cp.jn === 0 || cp.target < 0) continue
+        const vn = relativeNormalVelocity(s, a, b, cp, nx, ny)
+        if (cp.target === 0) {
+          // No prepare-time target. Either the threshold dropped it, or this point was not
+          // approaching when the sub-step began and an upstream bounce has since made it so.
+          if (k.restitution === 0 || vn >= -SOLVER.restitutionThreshold) continue
+          cp.target = -k.restitution * vn
+        }
+        const next = cp.jn - cp.normalMass * (vn - cp.target)
+        if (next <= cp.jn) continue
+        const d = next - cp.jn
+        cp.jn = next
+        cp.target = -1
+        applyPointImpulse(s, a, b, d * nx, d * ny, cp)
+        moved = true
+      }
     }
+    if (!moved) break
   }
 }
 
@@ -375,6 +441,18 @@ export function applyRestitution(s: BodyStore, c: ContactArray): void {
  * stored `sep`, which is already stale by the time this runs: `integratePositions` and the joint
  * position pass have both moved the bodies since `prepareContacts`. Each contact point is
  * carried forward as a material point of its body, using the body's rotation since prepare time.
+ *
+ * **Except for a circle, whose contact point is not a material point of it** (D029). A disc's
+ * contact point stays at `centre + r*n` however fast the disc spins, so rotating the stored lever
+ * arm by `w*h` lifts it off the surface by `r * (1 - cos(w*h))` and this pass reads that as
+ * separation it has already recovered. Measured on `01-projectile`: a circle rolling at 4.58 m/s
+ * (`w = -18.98`, `r = 0.25`) sat at **0.016982 m** of real overlap forever, because
+ * `cp.sep + rise = -0.016982 + 0.011982` is exactly `-linearSlop`, so `cErr` was 0 and the pass
+ * did nothing — 3.4x the slop it is supposed to leave, and the equilibrium was at
+ * `linearSlop + r*(1 - cos(w*h))` to within 1e-6. `spinA`/`spinB` suppress the rotation for a
+ * circle endpoint and the same ball now rests at **0.005000 m — exactly one slop**. Polygon
+ * endpoints are untouched and the ten-box stack is bit-identical: carrying a polygon's point with
+ * its rotation is correct and load-bearing (four mutants die on it).
  *
  * Returns the largest overlap in metres present *at the start of this iteration* (0 when
  * nothing overlaps), so a caller running `SOLVER.positionIterations` of them learns the overlap
@@ -390,9 +468,9 @@ export function solveContactPositions(s: BodyStore, c: ContactArray): number {
     const nx = k.nx, ny = k.ny
 
     // Rotation of each body since prepare time, applied to the stored lever arms.
-    const da = s.angle[a] - refAngle[a]
+    const da = k.spinA ? s.angle[a] - refAngle[a] : 0
     const cosA = Math.cos(da), sinA = Math.sin(da)
-    const db = s.angle[b] - refAngle[b]
+    const db = k.spinB ? s.angle[b] - refAngle[b] : 0
     const cosB = Math.cos(db), sinB = Math.sin(db)
     const dcxA = s.cx[a] - refCx[a], dcyA = s.cy[a] - refCy[a]
     const dcxB = s.cx[b] - refCx[b], dcyB = s.cy[b] - refCy[b]

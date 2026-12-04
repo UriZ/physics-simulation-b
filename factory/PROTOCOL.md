@@ -151,6 +151,16 @@ Three consequences, all binding:
   build.** Running a gate while peers are mid-edit produces a verdict about the tree, not about
   the task. If a verdict is needed mid-wave, the gatekeeper must say which red scripts it could
   not attribute.
+- **Any snapshot of the shared tree is a measurement of it — not just a commit.** `tar`, `cp -r`,
+  `rsync` and `git archive` on the working tree all capture whatever a peer happens to have
+  mutated at that instant. T017 hit this: it tarred the tree while another agent had
+  `serialize.ts` flipped to `touching: []`, and the poisoned scratch copy reported two mutants as
+  *surviving* when both actually die, plus two truncated runs. It would have concluded the suite
+  had coverage gaps it does not have.
+  **So, before taking a scratch copy: run `git status --porcelain` and confirm every modified path
+  is one you own. Re-check after copying.** If a peer's source file is modified, either exclude it
+  or wait. `git archive HEAD` is clean of peer mutations but also lacks your own uncommitted work,
+  so it is only useful for a pure before-measurement.
 - **The orchestrator never runs `git add -A` while any specialist is running.** Use
   `node factory/bin/commit.mjs -m "..." <paths>` or `--task TNNN`, which stages explicit paths
   only, refuses `-A`, and runs the `seals` gate first. Mutation verification is a *required*

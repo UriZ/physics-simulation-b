@@ -30,13 +30,25 @@ export interface SceneWorld { gravity?: Vec2; fixedTimeStep?: number; seed?: num
  */
 export type SceneJoint = JointDesc & { id?: string; localA?: Vec2; localB?: Vec2; refAngle?: number }
 
+/**
+ * A §2 `FieldDesc` plus its handle id, the same extension `SceneJoint` carries for the same
+ * reason: §2 gives `FieldDesc` no `id`, so a serialized field could not be named and
+ * `remove(handleId)` could not target one after a scene reload. The §5 field-placement tool needs
+ * that, and the alternative — addressing field *k* as `f{k}` — is an undocumented coupling to
+ * `allocId`'s ordering inside `populate` that a reorder would break silently (T015 handoff).
+ *
+ * **Optional**, because the eight hand-authored benchmark scenes carry none and must keep loading.
+ * `serialize()` always emits it.
+ */
+export type SceneField = FieldDesc & { id?: string }
+
 export interface Scene {
   version: 1
   name?: string
   world?: SceneWorld
   materials?: MaterialTable
   bodies?: BodyDesc[]
-  fields?: FieldDesc[]
+  fields?: SceneField[]
   joints?: SceneJoint[]
   rules?: RuleDesc[]
   /** Absent in hand-authored scenes; always present from `serialize()`. */
@@ -57,8 +69,19 @@ export interface BodyRuntimeState {
   density: number; restitution: number; friction: number
 }
 
+/**
+ * The five accumulated impulse columns, plus the distance joint's persisted axis.
+ *
+ * `ux`/`uy` are here because `prepareJoints` re-derives the axis from the current anchors only
+ * when their separation exceeds `MIN_AXIS_LENGTH` (1e-9) and otherwise *reuses the stored one*.
+ * For every ordinary joint the restored value is therefore overwritten on the next sub-step and
+ * carrying it is inert; for a zero-length distance joint created with coincident anchors it is
+ * the only record of which way the constraint points, and without it that one case round-trips
+ * inexactly (T012 handoff).
+ */
 export interface JointRuntimeState {
   jAxial: number; jPointY: number; jMotor: number; jLower: number; jUpper: number
+  ux: number; uy: number
 }
 
 export interface SceneState {

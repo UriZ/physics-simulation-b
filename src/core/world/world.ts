@@ -15,6 +15,8 @@ import type { WorldState } from './state'
 import { createWorldState, pushDiagnostic, readDiagnostics } from './state'
 import type { BodyEdit } from './mutate'
 import { addBody, addField, addJoint, addRule, editBody, removeBody, removeHandle } from './mutate'
+import type { ContactView } from './inspect'
+import { readContacts } from './inspect'
 import { createRuleContext } from './rule-context'
 import { subStep } from './pipeline'
 import { serializeWorld } from './serialize'
@@ -29,10 +31,15 @@ import { WORLD } from './tuning'
  *    or a throwing listener, because §7.3 forbids console output.
  *  - `editBody()` is what the §5 inspector edits through. §2 has no body setter at all, so
  *    without it the app would write the store directly and would own the D007 wake itself.
+ *  - `contacts()` is what the §5 debug overlay draws contact points and normals from. §2 exposes
+ *    only `stats().contactCount` and carries `point`/`normal` on `contactBegin` alone, so without
+ *    it an overlay can show each pair's *first-touch* point and nothing more. See `inspect.ts`
+ *    for the conventions and for why a sleeping island reports none.
  */
 export interface WorldInternal extends World {
   diagnostics(): string[]
   editBody(id: string, edit: BodyEdit): boolean
+  contacts(): ContactView[]
 }
 
 export function createWorldImpl(options?: WorldOptions): WorldInternal {
@@ -156,6 +163,7 @@ function makeWorld(st: WorldState): WorldInternal {
 
     diagnostics: (): string[] => readDiagnostics(st),
     editBody: (id: string, edit: BodyEdit): boolean => editBody(st, id, edit),
+    contacts: (): ContactView[] => readContacts(st),
   }
   return world
 }

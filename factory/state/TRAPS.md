@@ -339,3 +339,28 @@ verified — reproduce it before you build on it.
 - **A fast rolling circle rests much deeper than a resting box** — 0.016982 m at 4.58 m/s versus
   4.24 mm for `02-stack`'s boxes (D029). A penetration oracle written against `linearSlop` alone
   will fail on `01-projectile`.
+
+## From the contacts accessor (T017, `physics-dev`) — one of these affects every agent
+
+- **A `tar`/`cp -r`/`rsync`/`git archive` of the working tree is a *measurement* of it, exactly as
+  a commit is.** T017 tarred the tree for a scratch mutation sweep while a peer had
+  `src/core/world/serialize.ts` flipped to `touching: []`; the poisoned copy reported two mutants
+  as **surviving** when both in fact die, and truncated two more runs. Had it trusted that, it
+  would have reported coverage gaps that do not exist.
+  **Before taking a scratch copy, run `git status --porcelain` and confirm every modified path is
+  one you own — then re-check after.** "Mutate only outside the repo" protects the repo; it does
+  not protect your copy from a peer's open mutation window.
+- **`contacts()` is prepare-time geometry, not post-integration geometry.** `prepareContacts`
+  (step 8) writes the point and separation; nothing after it updates them, because
+  `solveContactPositions` moves bodies, not points. So the point describes the pose *before*
+  `integratePositions` and trails the body by up to one sub-step of travel — measured 6.7 cm at
+  4 m/s, and 7.6 cm for `01-projectile`'s rolling circle. It is live per-sub-step data and it
+  fixes the first-touch staleness it was added for, but **it is not pixel-aligned with the
+  rendered body**, and anyone assuming it is will chase a phantom offset.
+- **A sleeping island has no contacts, and that is not the same as not touching.** A settled pile
+  produces zero constraints while `st.touching` still holds every pair. Anything answering "what
+  is touching" must read the touching set; `contacts()` reads the contact array because points and
+  impulses only exist there.
+- **`contactA/contactB` (indices, step 7, valid within the sub-step) and `contactUidA/contactUidB`
+  (uids, step 12, valid until the next sub-step) answer different questions.** Do not merge them:
+  the island builder needs indices and the debug reader must survive a body removal.

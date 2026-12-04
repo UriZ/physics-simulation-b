@@ -19,7 +19,8 @@ describe('SOLVER', () => {
   it('exports exactly the contract surface, with no extra tunable hiding elsewhere', () => {
     expect(Object.keys(SOLVER).sort()).toEqual([
       'baumgarte', 'linearSlop', 'maxAngularCorrection', 'maxLinearCorrection',
-      'positionIterations', 'relaxIterations', 'restitutionThreshold', 'velocityIterations',
+      'positionIterations', 'relaxIterations', 'restitutionIterations', 'restitutionThreshold',
+      'velocityIterations',
     ])
     for (const [k, v] of Object.entries(SOLVER)) {
       expect(Number.isFinite(v), `${k} = ${v}`).toBe(true)
@@ -33,6 +34,9 @@ describe('SOLVER', () => {
     // change to any of them is a tuning decision and must come with a before/after measurement.
     expect(SOLVER.velocityIterations).toBe(24)
     expect(SOLVER.relaxIterations).toBe(4)
+    // T018, against a five-disc chain struck from the end the `ContactArray` order runs away
+    // from: 0.545 / 0.599 / 0.627 / 0.627 of the incident speed at 1 / 2 / 4 / 8 passes.
+    expect(SOLVER.restitutionIterations).toBe(4)
     expect(SOLVER.positionIterations).toBe(3)
     expect(SOLVER.baumgarte).toBe(0.2)
     expect(SOLVER.maxLinearCorrection).toBe(0.2)

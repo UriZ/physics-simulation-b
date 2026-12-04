@@ -106,6 +106,16 @@ export interface WorldState {
   liveKeys: Set<number>
   contactA: Int32Array
   contactB: Int32Array
+  /**
+   * The body **uids** of each live contact constraint, snapshotted at step 12 alongside the
+   * warm-start prune (which already reads them). `ContactConstraint.a/b` are body *indices*, and
+   * step 16 applies the destroy queue — so after a sub-step that destroyed a body those indices
+   * name the wrong rows, silently. `contacts()` resolves through these instead, and a uid whose
+   * body is gone simply fails `indexOfUid` and is dropped. Debug-read only; nothing in the step
+   * path reads them back.
+   */
+  contactUidA: Int32Array
+  contactUidB: Int32Array
   endBuffer: number[]
   /** uid → body index. Lookup only; rebuilt on every removal, never iterated in the step path. */
   uidIndex: Map<number, number>
@@ -176,6 +186,8 @@ export function createWorldState(options?: WorldOptions): WorldState {
     liveKeys: new Set(),
     contactA: new Int32Array(0),
     contactB: new Int32Array(0),
+    contactUidA: new Int32Array(0),
+    contactUidB: new Int32Array(0),
     endBuffer: [],
     uidIndex: new Map(),
     stepping: false,
