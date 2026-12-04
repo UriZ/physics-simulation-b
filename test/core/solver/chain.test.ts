@@ -149,6 +149,47 @@ describe('a simultaneous elastic chain (D028)', () => {
     for (const x of v) expect(x).toBeLessThanOrEqual(slow + 1e-9)
   })
 
+  it('scales a latched target by the pair restitution, not by 1', () => {
+    // The latched target is `-e * vn`, so a chain at an intermediate `e` must transfer
+    // intermediate-ly. Measured far/incident over five touching discs: 0.234 at e = 0.25,
+    // 0.277 at 0.5, 0.435 at 0.75, 0.652 at 1 — monotone. A latch that reversed the approach
+    // outright regardless of `e` reads 0.426 at e = 0.5 and 0.539 at 0.75.
+    const far = [0.25, 0.5, 0.75, 1].map(e => {
+      const c = chain(5, e, 4)
+      steps(c.r, 600)
+      return c.vx()[4] / 4
+    })
+    for (let k = 1; k < far.length; k++) {
+      expect(far[k], `e index ${k}`).toBeGreaterThan(far[k - 1])
+    }
+    // e = 0.5 must stay nearer the inelastic 1/5 than the elastic 0.652; a restitution-blind
+    // latch puts it the other side of the midpoint.
+    expect(far[1]).toBeLessThan(0.5 * (0.2 + far[3]))
+  })
+
+  it('marks a realised target as realised, so no pass can re-boost it', () => {
+    // White-box, because the guard is one line and the energy consequence of losing it only
+    // shows on a reflecting wave: measured far/incident 1.55 on `05-newtons-cradle` with the
+    // consumption removed. After the stage has run, a point whose target was realised must be
+    // distinguishable from a point that never had one — zero is "no target".
+    const c = chain(5, 1, 4)
+    let checked = 0
+    for (let n = 0; n < 60; n++) {
+      step(c.r)
+      for (let i = 0; i < c.r.contacts.count; i++) {
+        const k = c.r.contacts.items[i]
+        for (let p = 0; p < k.count; p++) {
+          const cp = k.points[p]
+          // A pending target can never survive the stage: it is realised, or it was never
+          // admissible (threshold, `e = 0`, no load, or already separating).
+          expect(cp.target).toBeLessThanOrEqual(0)
+          if (cp.bias !== 0 && cp.jn !== 0) { expect(cp.target).toBeLessThan(0); checked++ }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0)
+  })
+
   it('leaves a settled bouncy pile settled', () => {
     // The latch reads the velocity *after* the relax sweeps, which is exactly where a stack is
     // quietest; nothing in a settled pile approaches at 0.5 m/s. Five `e = 1` discs dropped as a

@@ -1,0 +1,324 @@
+/*
+ * One stylesheet, imported by `main.ts` so Vite inlines it into the bundle. Dark by design: a
+ * physics viewport is mostly dark canvas and a light chrome around it fights the thing being
+ * looked at.
+ *
+ * The one layout rule that matters functionally: `#viewport` is the canvas's positioning parent
+ * and has no padding or border, so the canvas's top-left corner *is* the viewport's top-left
+ * corner. §7.1 defines `worldToScreen` relative to the canvas element, and a stray border there
+ * would offset every automated mouse position by its width.
+ */
+
+:root {
+  --bg: #0b0e14;
+  --panel: #151a23;
+  --panel-2: #1c222d;
+  --line: #2a3340;
+  --text: #dfe6ef;
+  --text-dim: #8b97a8;
+  --accent: #4b9fd8;
+  --accent-2: #ffd166;
+  --warn: #ff9f6b;
+  --error: #ff6b6b;
+  --ok: #5ce1a6;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app { height: 100%; }
+
+.shell {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "bar bar" "view side";
+  height: 100%;
+}
+
+/* --- toolbar ------------------------------------------------------------------------------ */
+
+.bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.bar-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+  border-right: 1px solid var(--line);
+}
+
+.bar-group:last-child { border-right: 0; }
+
+.bar-title {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin-right: 4px;
+  color: var(--text-dim);
+}
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.4; cursor: default; }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #06121c; font-weight: 600; }
+
+.select, .num, input[type="text"] {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 3px 6px;
+  min-width: 0;
+}
+
+.num { width: 7.5em; font-family: var(--mono); }
+input[type="text"] { width: 100%; }
+.check { accent-color: var(--accent); width: 15px; height: 15px; }
+
+/* --- viewport ----------------------------------------------------------------------------- */
+
+#viewport {
+  grid-area: view;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+/*
+ * `width`/`height` are NOT redundant with `inset: 0`, and leaving them out is a silent disaster.
+ * A canvas is a *replaced* element: with `left`/`right` both 0 and `width: auto`, CSS resolves
+ * the width to the element's **intrinsic** size, not to the containing block — so the canvas
+ * stayed at its default 300x150 inside a 970x723 viewport, drew into the top-left sixth of the
+ * screen, and every §7.1 `worldToScreen` was internally consistent with that tiny box. It looked
+ * like a layout bug and measured like excellent performance.
+ */
+#viewport canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+#viewport canvas.tool-select { cursor: default; }
+#viewport canvas.grabbing { cursor: grabbing; }
+#viewport.drop-target::after {
+  content: "drop a scene .json";
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent-2);
+  border-radius: 8px;
+  color: var(--accent-2);
+  font-size: 18px;
+  background: rgba(10, 14, 20, 0.6);
+  pointer-events: none;
+}
+
+.overlay {
+  position: absolute;
+  pointer-events: none;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.hud {
+  top: 8px;
+  left: 8px;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1px 10px;
+  padding: 7px 9px;
+  background: rgba(13, 17, 24, 0.82);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text-dim);
+}
+
+.hud b { color: var(--text); font-weight: 500; }
+.hud .warn { color: var(--warn); }
+
+.scale {
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-dim);
+}
+
+.scale-bar {
+  height: 7px;
+  border: 1px solid var(--text-dim);
+  border-top: 0;
+}
+
+.status {
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 72%;
+  padding: 5px 11px;
+  border-radius: 14px;
+  background: rgba(13, 17, 24, 0.9);
+  border: 1px solid var(--line);
+  opacity: 0;
+  transition: opacity 180ms;
+  text-align: center;
+}
+
+.status.show { opacity: 1; }
+.status.error { border-color: var(--error); color: var(--error); }
+.status.warn { border-color: var(--warn); color: var(--warn); }
+
+.hint {
+  top: 8px;
+  right: 8px;
+  color: var(--text-dim);
+  text-align: right;
+  max-width: 24em;
+}
+
+/* --- side panel --------------------------------------------------------------------------- */
+
+.side {
+  grid-area: side;
+  width: 310px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+
+.panel { border-bottom: 1px solid var(--line); }
+
+.panel > summary {
+  padding: 7px 10px;
+  cursor: pointer;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel > summary::-webkit-details-marker { display: none; }
+.panel > summary::after { content: "▾"; color: var(--text-dim); }
+.panel:not([open]) > summary::after { content: "▸"; }
+.panel > summary .count { color: var(--text-dim); font-weight: 400; }
+
+.panel-body { padding: 4px 10px 10px; display: grid; gap: 5px; }
+
+.row {
+  display: grid;
+  grid-template-columns: 8.5em 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.row-label { color: var(--text-dim); }
+.row.wide { grid-template-columns: 1fr; }
+.pair { display: flex; gap: 5px; }
+.pair .num { width: 100%; }
+.actions { display: flex; gap: 5px; flex-wrap: wrap; }
+.note { color: var(--text-dim); }
+.note.error { color: var(--error); }
+.mono { font-family: var(--mono); }
+.empty { color: var(--text-dim); font-style: italic; }
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+
+.item .label { font-family: var(--mono); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.item button { padding: 1px 6px; }
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.toggle-row span { flex: 1; }
+.toggle-row kbd { color: var(--text-dim); }
+
+kbd {
+  font: 11px var(--mono);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* --- help overlay ------------------------------------------------------------------------- */
+
+.help-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 7, 11, 0.7);
+  display: grid;
+  place-items: center;
+  z-index: 10;
+}
+
+.help-backdrop[hidden] { display: none; }
+
+.help {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 20px;
+  max-width: 760px;
+  max-height: 84vh;
+  overflow-y: auto;
+}
+
+.help h2 { margin: 0 0 4px; font-size: 16px; }
+.help h3 { margin: 14px 0 5px; font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+.help-grid { display: grid; grid-template-columns: 7.5em 1fr; gap: 3px 12px; }
+.help-grid kbd { justify-self: start; }
+.help p { color: var(--text-dim); margin: 6px 0 0; }
+.help-close { margin-top: 16px; }

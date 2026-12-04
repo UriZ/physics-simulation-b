@@ -518,3 +518,129 @@ probe the gate wrote. These are missing tests, not missing code.
 | `flush()` before the rules | a `contactBegin` callback observes score 0 instead of 1 — it runs before pipeline step 15, which the contract forbids |
 
 **Status**: assigned T019
+
+### D032 — anti-tunnelling does not work at the speeds §4 and ADR-010 are about — severity: major
+**Found by**: `invariant-engineer` on T014, by writing the §4 SHOULD as an oracle and watching it
+go red. Not a mutation survivor: the shipped tree fails the requirement as written.
+**Oracle**: `test/oracle/tunnelling.test.ts`. The two failing properties are present as executing
+`it.fails` tests, so they turn **red** the day this is fixed — that is the signal to delete the
+`.fails` and this entry. The verified envelope is pinned by three passing tests next to them.
+**Repro**: `npx vitest run test/oracle/tunnelling` — the `.fails` pair is what this is about.
+Minimal form: a 0.1 m-radius circle with `restitution: 0, friction: 0` fired along +X at 30 m/s
+into a static `{ kind: 'box', width: 0.1, height: 10 }` at the origin, gravity off, 400 sub-steps.
+Vary the start offset: phase decides the outcome, so a single offset proves nothing.
+**Measured**, 60 start offsets per speed (24 where noted):
+
+| wall | radius | crossing width | one-step speed | first speed that tunnels | at 18 m/s | at 30 m/s |
+|---|---|---|---|---|---|---|
+| 0.1 m | 0.05 m | 0.20 m | 12.0 m/s | **9 m/s** (4/60) | 36/60 | 26/60 |
+| 0.1 m | 0.10 m | 0.30 m | 18.0 m/s | **12 m/s** (3/60) | 29/60 | 11/24 |
+| 0.2 m | 0.10 m | 0.40 m | 24.0 m/s | **16 m/s** (7/60) | 16/60 | 13/60 |
+| 0.5 m | 0.25 m | 1.00 m | 60.0 m/s | none up to 30 | 0/60 | 0/24 |
+
+Tunnelling begins at roughly `v*h = 0.65 * crossingWidth`, i.e. **below** the speed at which the
+body could cross in one step. The envelope that holds at every phase is `v*h` under about
+`0.45 * crossingWidth`; the mechanism ADR-010 describes only reaches **2.4 m/s** (see below).
+**Expected**: ADR-010, verbatim — "a body arriving at 30 m/s therefore stops at the surface
+instead of passing through it, with no restitution artefact and no position correction, because it
+never penetrated." §4 SHOULD: "anti-tunnelling for small fast bodies".
+**Hypothesis**: confirmed by measurement, not a guess, and the two halves of ADR-010 behave
+differently. The **swept AABB works**: the pair is emitted (dropping `BROAD.sweepFactor` to 0
+makes the 2 m/s envelope test fail, so the sweep is load-bearing). The **speculative contact is
+the half that cannot scale**: `collidePair` produces a manifold only up to
+`COLLIDE.speculativeMargin = 0.04 m` of separation, and that margin is a constant rather than a
+function of the closing speed. For the solver's `-sep/h` limit to stop a body, the manifold has to
+exist on the sub-step *before* the body arrives, which requires `speculativeMargin >= v*h` —
+`v <= 0.04 * 60 = 2.4 m/s`. Above that, the body is stopped only when a position sample happens to
+land inside the wall, which is plain discrete detection and is precisely what ADR-010 set out to
+replace. That is why the failure is non-monotonic in speed and phase-dependent.
+**Fix**: `solver-surgeon` / `physics-dev`, inside `src/core/collide/**` + `src/core/solver/**`.
+The structural fix is to make the speculative band speed-dependent — produce a manifold while
+`sep <= max(speculativeMargin, closingSpeed * h)` — which keeps the existing solver limit
+unchanged and is the smallest change that makes the ADR's claim true. Raising the constant alone
+is not a fix: a 0.5 m margin would give resting bodies phantom contacts half a metre away.
+Alternatives ADR-010 already rejected (TOI, global sub-stepping) remain rejected.
+**Scope note**: `08-stress-300` and `01-projectile` are inside the safe envelope (their bodies are
+well under 8 m/s), so no benchmark scene is currently broken by this. What is wrong is the claim:
+**`STATUS.md` must report the anti-tunnelling SHOULD as *partial*, with the measured envelope**,
+not as done. ADR-010's Consequences section also needs the correction appended.
+**Status**: open — assigned to `solver-surgeon`; `spec-auditor` must not let the SHOULD be claimed
+
+### D033 — the documented restitution settle crossover is 0.78; measured it is 0.760-0.765 — severity: minor, documentation
+**Found by**: `invariant-engineer` on T014, while deriving the bound for the "`e <= X` settles to
+exactly zero" half of ADR-013 §4. My brief, `src/core/solver/tuning.ts`'s `relaxIterations`
+comment ("2 relax sweeps reach 0.75, **4 reach 0.78**") and
+`test/core/solver/restitution.test.ts:118` ("against an exact stop at `e = 0.78` and below") all
+state 0.78. It is wrong, and it was about to become an oracle bound that fails on the shipped tree.
+**Oracle**: `test/oracle/restitution-energy.test.ts`, last describe block. The false claim is an
+executing `it.fails` so that making 0.78 settle turns it red; the measurement it is filed on is a
+passing test beside it.
+**Repro**: `npx vitest run test/oracle/restitution-energy`. Minimal form: a 1x1 box at
+`{ x: 0, y: 0.6 }` with `restitution: e, friction: 0.3` on 40x1 static ground, 7200 sub-steps
+(120 s), asking whether `getBody(id).asleep` ever becomes true.
+**Measured** — three independent configurations, all agreeing:
+
+| configuration | last `e` that settles | first `e` that never does |
+|---|---|---|
+| box, ground friction 0.3, §2 world | 0.760 (sub-step 365) | 0.765 |
+| box, ground friction 0.5, §2 world | 0.765 (sub-step 3020) | 0.770 |
+| box, T016's sleep-free solver harness, `vy === 0` as the criterion | 0.76 (sub-step 345) | 0.765 |
+| disc, either drop height, §2 world | 0.71 (sub-step 299/536) | 0.72 |
+
+The third row is the one that settles it: judged **exactly as T016 judged it**, in the harness
+T016 tuned against, `e = 0.78` never reaches `vy === 0` in 120 s, and neither do 0.765, 0.77,
+0.775, 0.80, 0.85 or 0.90. So this is not a measurement-method difference — 0.78 is simply one or
+two scan steps too high. The settle time in the 0.73-0.76 band is also wildly non-monotonic
+(238, 321, 147, 508, 770, 830, 365 sub-steps at 0.730 … 0.760), which is probably how a scan
+produced the wrong boundary.
+**Expected**: the stated figure to match the tree. T016's *decision* (4 relax sweeps) is
+unaffected — the 0.70 → 0.76 improvement from the relax pass is real and is the reason the pass
+exists; only the endpoint is misquoted.
+**Fix**: `solver-surgeon` to correct the figure in `src/core/solver/tuning.ts` and
+`test/core/solver/restitution.test.ts`'s comment to "0.76", and to say which body it is about: the
+crossover is **shape-dependent** (0.76 for a 1x1 box, 0.71 for a 0.5 m disc) and friction-dependent
+(0.760 at ground friction 0.3, 0.765 at 0.5), so a bare number with no configuration attached will
+be re-measured as wrong again. The oracle uses 0.70 on a disc, one step inside a monotone boundary.
+**Status**: open — assigned to `solver-surgeon`; filed as documentation, not behaviour
+
+### D034 — the pseudo-position pass is bit-identically inert for every resting and stacked configuration — severity: minor, tuning information
+**Found by**: `invariant-engineer` on T014, as two mutation *survivors* against the first version
+of `test/oracle/resting.test.ts`. Filed because it is a fact about the solver that the next tuning
+pass needs, and because it is the reason that oracle is shaped the way it is.
+**Oracle**: `test/oracle/resting.test.ts`, first describe block ("penetration correction actually
+corrects penetration"), which kills both mutants. The rest of the file cannot.
+**Repro**: set `SOLVER.positionIterations` to `0`, or `COLLIDE.linearSlop` to `0.05`, and run
+`npx vitest run test/oracle test/core/solver`.
+**Measured**: with `positionIterations: 0`, a single resting box, a four-box pile landing from a
+0.05 m gap and a ten-box stack all report overlap, settle sub-step and final heights **identical
+to the last bit** — peak 1.0651646231707446e-11 / 0.000210800441013681 / 0.0009903162330170412 and
+first-all-asleep at sub-step 134, before and after. With `linearSlop` at 10x, likewise identical.
+The pass only becomes observable when bodies start *deeply* overlapped:
+
+| configuration | shipped | `positionIterations: 0` | `linearSlop` x10 |
+|---|---|---|---|
+| two boxes spawned 0.3 m overlapped, after 20 sub-steps | 0.00501 m | **0.30000 m** (no recovery at all) | 0.05001 m |
+| same, after 240 sub-steps | 0.00500 m | 0.30000 m | 0.05000 m |
+| ten boxes spawned 0.1 m overlapped per interface, steady state | 0.05565 m | 0.10070 m | 0.07241 m |
+
+**Expected**: nothing — the implementation is correct. The point is the scope of the pass: the
+biased velocity solve plus the speculative limit already hold `sep >= -slop` in any configuration
+that reaches rest, so `solveContactPositions` has nothing to correct there and the whole of §4's
+"no visible sinking" is earned by the velocity solve. The position pass earns its keep **only** on
+badly initialised scenes — which the §5 UI and a hand-authored scene both produce routinely, so it
+is not dead code.
+**Consequences, both of which cost me time and will cost the next person more**:
+1. `factory/state/TRAPS.md` says `positionIterations` "does nothing for stack *settling*" and
+   carries a T016 correction that it "is not inert in general — `positionIterations: 1` kills two
+   friction tests". Both are right. The missing third fact is that for stacks and resting bodies
+   it is inert **bit-identically**, not approximately — so no overlap-based oracle on those
+   configurations can ever constrain it, and a tuning pass must not read "the stack is unchanged"
+   as "the pass is safe to remove".
+2. **A tolerance written as a multiple of a constant cannot detect a change to that constant.**
+   Every bound in the first draft of `resting.test.ts` was `k * SOLVER.linearSlop`, which made a
+   10x slop invisible by construction. The fix is absolute metre bounds wherever the property is
+   physical ("a box sunk 6 mm is visibly sunk"), keeping relative bounds only where the engine's
+   own tolerance genuinely is the specification.
+**Fix**: none in `src/`. `solver-surgeon` should fold fact 1 into the `positionIterations` comment
+in `src/core/solver/tuning.ts`; the orchestrator should append fact 2 to `TRAPS.md`.
+**Status**: open — documentation and a trap, no code change

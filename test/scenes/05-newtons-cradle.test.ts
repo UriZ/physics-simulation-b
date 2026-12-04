@@ -1,44 +1,44 @@
 /**
- * §6 `05-newtons-cradle` — and the one scene in the corpus whose named phenomenon the core
- * **does not currently reproduce**. The scene is left exactly as §6 specifies and the shortfall
- * is recorded here and filed as a core defect (T013 handoff `## Requests`); it is not papered
- * over by moving the balls apart, which would make the test pass and the scene a lie.
+ * §6 `05-newtons-cradle`. The scene is exactly as §6 specifies — five equal **touching** circles,
+ * restitution 1.0, one raised — and was never reshaped to make a test pass: the shortfall below
+ * was filed as core defect D028 and fixed in `src/core/solver/contacts.ts` by T018.
  *
- * What §6 asks for: five equal touching circles, restitution 1.0, one raised. What a cradle does:
- * the far ball leaves with (nearly) all of the incident speed and the middle three stay still.
+ * What §6 asks for: the far ball leaves with (nearly) all of the incident speed and the middle
+ * three stay still. Ball 0 arrives at the bottom at **2.123 m/s** (closed form
+ * `sqrt(2gL(1-cos40)) = 2.142`, so the swing itself is right to 0.9%), and the far ball now
+ * leaves with **1.697 m/s — 79.9%** of that, with the middle three peaking at **0.304 m/s**.
  *
- * What this engine does, measured: ball 0 arrives at the bottom at **2.123 m/s** (closed form
- * `sqrt(2gL(1-cos40)) = 2.142`, so the swing itself is right to 0.9%), and the far ball leaves
- * with **1.049 m/s — 49.4% of the incident speed** while balls 2 and 3 pick up 0.52 and 1.03 m/s.
- * That is a cascade, not a transfer.
+ * **T013's measurement, kept because it is what the fix is measured against.** Before D028 the
+ * far ball left with **1.049 m/s — 49.4%** while the middle three peaked at **1.346 m/s**: a
+ * cascade, not a transfer. (T013's handoff and the D028 entry both say 1.703 m/s for that peak.
+ * Re-measured against HEAD by T018 with this file's own `runTransfer`, it is 1.346 m/s; the
+ * far-ball figure reproduces to the digit.)
  *
- * **Mechanism, established by experiment rather than inferred.** `prepareContacts` captures each
- * contact's restitution target from the approach velocity *at the start of the sub-step*, and
- * `applyRestitution` is a single Gauss-Seidel pass (`src/core/solver/contacts.ts`). In a chain of
- * touching bodies the whole collision happens inside one sub-step, so only the ball-0/ball-1
- * contact has a non-zero restitution target — the other three were not approaching when the
- * sub-step began and are therefore perfectly inelastic for it, and one restitution pass cannot
- * propagate the bounce through them.
+ * **Mechanism, established by experiment rather than inferred.** `prepareContacts` can only
+ * sample an approach speed that exists at sub-step start, so in a chain of touching bodies only
+ * the ball-0/ball-1 contact had a restitution target at all; the other three were still, were
+ * therefore perfectly inelastic, and the bounce died in ball 1. T013 pinned it by widening the
+ * initial gap between balls 1..4 so each pair collides in a *different* sub-step and gets its own
+ * target, which recovered the phenomenon completely:
  *
- * The experiment: widening the initial gap between balls 1..4, so that each pair collides in a
- * *different* sub-step and each gets its own restitution target, recovers the phenomenon exactly.
- *
- *     gap (m) | far / incident | middle-ball peak
+ *     gap (m) | far / incident | middle-ball peak   (measured on HEAD before the fix)
  *     --------|----------------|------------------
- *       0.000 |         0.494  |  1.703 m/s
- *       0.001 |         0.496  |  1.790 m/s
+ *       0.000 |         0.494  |  1.346 m/s
  *       0.005 |         0.519  |  1.615 m/s
  *       0.010 |         0.655  |  0.863 m/s
  *       0.019 |         0.994  |  0.111 m/s
  *
  * 0.019 m is the widest gap that still reaches the narrowphase for a stationary pair (TRAPS,
- * T012: `2 * BROAD.margin` is 0.02 m). So the failure is temporal, not a question of sweep
- * counts: the solver resolves a simultaneous multi-contact elastic chain in one pass and cannot.
+ * T012: `2 * BROAD.margin` is 0.02 m). So the deficiency was temporal, not a question of sweep
+ * counts — and the fix is accordingly in *when* a restitution target may be established, not in
+ * the iteration counts. `applyRestitution` now lets a contact that an upstream bounce drove into
+ * a new approach latch its own target, once, and the wave propagates. The widened-gap rows are
+ * left here because they are the experiment that located the defect, and because a cradle test
+ * that passes at a gap proves nothing about the touching case §6 actually specifies.
  *
- * The tests below therefore split in two: the ones that pass pin the scene's premises and the
- * measured behaviour so a regression is caught, and the final `it.fails` block carries §6's
- * actual requirement. When the core gains an iterated restitution pass (or re-derives the target
- * per sweep) that block goes **red**, and whoever fixes it must promote it to a plain `it`.
+ * The tests below split in two: the first group pins the scene's premises and the behaviour the
+ * solver already had right, and the last group is §6's requirement, with the thresholds exactly
+ * as T013 wrote them.
  */
 import { describe, expect, it } from 'vitest'
 import { CRADLE, ballId, ballStart, idealIncidentSpeed } from '../../tools/scenes/05-newtons-cradle'
@@ -124,8 +124,8 @@ describe('05-newtons-cradle — the scene', () => {
   it('the far ball does leave, forwards, with a real share of the incident speed', () => {
     const w = loadBenchmark('05-newtons-cradle')
     const { incident, far, after } = runTransfer(w)
-    // Measured 1.049 m/s, 49.4% of incident. This is the *measured baseline*, deliberately not
-    // the requirement: see the `it.fails` block below.
+    // A floor T013 wrote as the *measured baseline* at 1.049 m/s (49.4% of incident) rather than
+    // as the requirement; §6's requirement is the last group below. Now 1.697 m/s (79.9%).
     expect(far).toBeGreaterThan(0.4 * incident)
     expect(after[4]).toBeGreaterThan(0)
     // The incident ball is stopped (and slightly rebounded), which the solver does get right.
@@ -147,19 +147,20 @@ describe('05-newtons-cradle — the scene', () => {
 })
 
 /**
- * §6's actual requirement. **This block is expected to fail** and `it.fails` is what records
- * that: vitest passes the test when the body throws, so the suite stays green while the defect
- * stays machine-visible, and the moment the core resolves simultaneous elastic chains these two
- * go red and must be promoted to plain `it`.
+ * §6's actual requirement. These two were `it.fails` from T013 until T018 fixed D028 in
+ * `src/core/solver/contacts.ts`; the thresholds are untouched from the day they were written.
+ * Measured after the fix, at the touching configuration §6 specifies and not at a widened gap:
+ * far/incident **0.7993** against the required 0.7, and a middle peak of **0.3042 m/s** against
+ * the required `0.2 * incident = 0.4246`.
  */
-describe('05-newtons-cradle — §6 requirement, NOT met by the current solver (core defect)', () => {
-  it.fails('the far ball leaves with most of the incident speed (measured: 49.4%)', () => {
+describe('05-newtons-cradle — §6 requirement', () => {
+  it('the far ball leaves with most of the incident speed (measured: 79.9%)', () => {
     const w = loadBenchmark('05-newtons-cradle')
     const { incident, far } = runTransfer(w)
     expect(far / incident).toBeGreaterThan(0.7)
   })
 
-  it.fails('the middle three stay near-still (measured peak: 1.70 m/s)', () => {
+  it('the middle three stay near-still (measured peak: 0.304 m/s)', () => {
     const w = loadBenchmark('05-newtons-cradle')
     const { incident, middlePeak } = runTransfer(w)
     expect(middlePeak).toBeLessThan(0.2 * incident)
