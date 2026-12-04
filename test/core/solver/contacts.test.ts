@@ -225,8 +225,15 @@ describe('the relax pass and applyRestitution (ADR-013 section 4)', () => {
     // The crossover this moves: with restitution applied inside every velocity sweep, anything
     // from 0.72 up limit-cycles forever at a 2-8 cm apex, because near the threshold height the
     // per-bounce integrator gain exceeds the restitution loss. Applying it once, after the
-    // relax sweeps, moves the crossover to 0.78 (measured over 60 s; 0.80 still limit-cycles at
+    // relax sweeps, moves the crossover to 0.76 (measured over 60 s; 0.80 still limit-cycles at
     // 2.9 cm, and it cannot reach 1.0 — see the file header of restitution.test.ts).
+    //
+    // **0.78 settling here is not a crossover and is not a contradiction** (D033, T021). At this
+    // rig's ground friction of 0.5 the settle/never boundary is non-monotonic: 0.765 reaches
+    // rest at sub-step 4377, 0.770 and 0.775 never do, 0.780 does at 1309, and 0.790 up never
+    // do. So this test's 0.78 is a genuine data point on an island above the boundary, which is
+    // exactly how the wrong 0.78 figure got documented as "the crossover" in the first place.
+    // The monotone boundary is 0.76 at friction 0.3 — `SOLVER.relaxIterations` has the table.
     const { r, i } = dropped(0.78)
     steps(r, 3600)
     expect(r.s.vy[i]).toBe(0)

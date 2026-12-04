@@ -354,3 +354,67 @@ Both are the same authoring mistake: I wrote a boundary to keep ownership clean 
 what it made impossible. The boundary mechanism is still right — it is why four agents could write
 in parallel all day without a collision — but a boundary is a statement about who owns a file, and
 I kept letting it become a statement about what work may happen.
+
+## 2026-12-04 — my D035 ruling named a safe affordance that was not safe
+**Prompted by**: T022's handoff, under a heading it called "the part the ruling could not
+anticipate" — which was generous, since it was checkable and I did not check it.
+
+I ruled that no §7.2 control may set the `disabled` property, and then wrote: *"Keep whatever
+visual affordance you like — reduced opacity, `aria-disabled`, a tooltip. The constraint is on the
+`disabled` property."* `ui-dev` implemented it with `aria-disabled` — the correct accessible
+choice, and the one my ruling named — and **three of its five new checks failed with `element is
+not enabled`**, because Playwright's actionability model treats `[aria-disabled="true"]` exactly as
+it treats the property. `readonly` and `pointer-events: none` do the same.
+
+So the ruling was right about the goal and wrong about the latitude, in a way that would have
+shipped the defect it was written to prevent. The fix is a bare CSS class that writes no property
+and no ARIA state.
+
+The pattern in my errors is now clear enough to name: **I keep reasoning about a mechanism from
+what it means rather than from how the tool that observes it behaves.** `disabled` and
+`aria-disabled` mean different things to a browser and the same thing to a test harness; a commit
+and a `tar` mean different things to a developer and the same thing to a working tree; a boundary
+glob means "who owns this" to me and "what work may happen" in effect. Each time, a specialist
+measuring the actual behaviour found it.
+
+What the factory got right here is narrower and worth keeping: `ui-dev` implemented the *intent* of
+the ruling, found the letter of it was wrong, fixed it, and told me — rather than either following
+the letter into a defect or silently diverging. That is what `PREAMBLE.md` rule 1 is for ("if you
+think a rule blocks you, say so in your handoff"), pointed at a ruling instead of a contract.
+
+## 2026-12-04 — I built a brief/boundary checker, measured it, and deleted it
+**Prompted by**: T021 — the third instance of my writing a brief that instructs work the task's
+boundary forbids (T011's joints tests, T015's README, now T021 being told to promote two `it.fails`
+markers in `test/oracle/tunnelling.test.ts`, a path its boundary excluded *and* its role definition
+absolutely forbids).
+
+Three repetitions means discipline is not the fix, so I wrote `factory/bin/checkbrief.mjs`:
+extract backticked repo paths from a brief's instruction sections, drop obvious read-only
+references, warn on anything the task's `allowed:` globs do not cover.
+
+**First run: 20 warnings across 21 tasks, almost all of them prohibitions** — a brief saying
+"`test/oracle/**` is not in your boundary" is *correct* and must not warn. I narrowed it to
+paragraphs containing an instruction verb and no prohibition phrase. **Second run: 16 warnings,
+roughly 3 of them real.**
+
+So I deleted it. A check with a 5:1 false-positive rate is worse than no check, because it trains
+me to skim past it — which is the exact failure mode I wrote into `seals`' own documentation
+("a forgotten integrity check becomes a permanently red gate, which becomes an ignored gate"). I
+would have been shipping the thing I had already identified as the way these mechanisms die.
+
+The honest conclusion is that **prose analysis of my own briefs is the wrong instrument**, and I
+should have predicted that: a brief is argumentative text where the same path appears as an
+instruction, a prohibition and a cross-reference, often in one paragraph. There is no reliable
+signal there.
+
+What actually works is already working, and I had been treating it as luck rather than design:
+**all three times, the specialist caught it and reported it** — T011 did the work and flagged the
+frontmatter gap, T015 reported it as factory feedback, T021 did exactly what the brief asked and
+the `seals` gate surfaced the conflict. That is a 3-for-3 detection rate by the people best placed
+to notice, because they are the ones who hit the wall. `PREAMBLE.md` rule 2 already requires it
+("if you need a change outside your boundary, write it under `## Requests` — do not make it"), and
+`PROTOCOL.md` now carries the brief-authoring rule from T015.
+
+So the mitigation stays human-plus-`seals`, and I am recording the failed attempt rather than
+quietly removing it, because "I tried to automate this and the tool was too noisy to keep" is
+useful information for anyone deciding whether to try again.

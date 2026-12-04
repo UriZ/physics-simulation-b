@@ -16,7 +16,8 @@
  * is now applied once, after `SOLVER.relaxIterations` unbiased sweeps, from the same approach
  * speed sampled at the same point in the sub-step. What it changes is the *near-threshold*
  * behaviour, where the bounce is small enough for the per-bounce gain to matter — the
- * restitution above which a dropped box never comes to rest moves from 0.70 to 0.78, and the
+ * restitution above which a dropped box never comes to rest moves from 0.70 to 0.76 (D033; it
+ * read 0.78 until T021), and the
  * `e = 1` apex after 60 s from 1.566 m to 0.344 m.
  */
 import { describe, expect, it } from 'vitest'
@@ -112,11 +113,15 @@ describe('a restitution-1 ball over 20 bounces', () => {
   })
 
   it('keeps a high-restitution bounce bounded, even where it does not stop', () => {
-    // Above `e = 0.78` the per-bounce integrator gain (see the file header) exceeds the
+    // Above `e = 0.76` the per-bounce integrator gain (see the file header) exceeds the
     // restitution loss near the threshold height, and the box settles into a limit cycle
     // instead of stopping: at `e = 0.9` the apex holds at 0.124 m over 60 s, against an exact
-    // stop at `e = 0.78` and below. The limit cycle is the integrator's residual and is not a
+    // stop at `e = 0.76` and below. The limit cycle is the integrator's residual and is not a
     // licence for the amplitude to *grow* — which is what this asserts.
+    //
+    // 0.76, not the 0.78 this comment said until T021 (D033), and the figure means nothing
+    // without "1x1 box, ground friction 0.3": the crossover is shape- and friction-dependent and
+    // is non-monotonic in `e` just above it. `SOLVER.relaxIterations` carries the full table.
     const r = rig()
     ground(r)
     const i = body(r, {

@@ -352,7 +352,9 @@ export function solveContactVelocities(s: BodyStore, c: ContactArray, h: number,
  * invariant — `|jt| <= friction * jn` was clamped against a `jn` this stage can only increase.
  *
  * Measured against applying restitution inside every velocity sweep (a 1x1 box dropped 0.1 m,
- * 60 s): the restitution above which the box never comes to rest moves from 0.70 to **0.78**, and
+ * 60 s): the restitution above which the box never comes to rest moves from 0.70 to **0.76** (0.78
+ * until T021; see `tuning.ts` for the re-measurement and why the figure needs its configuration
+ * attached), and
  * the `e = 1` apex after 60 s from 1.566 m to 0.344 m. It does not reach `e = 1`; the residual
  * there is the integrator's (`integrateVelocities` runs before the approach speed is sampled, so
  * an `e = 1` bounce returns `v + g*h`) and is bounded in closed form by

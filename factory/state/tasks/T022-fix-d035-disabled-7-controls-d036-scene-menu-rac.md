@@ -3,7 +3,7 @@ id: T022
 title: Fix D035 disabled §7 controls, D036 scene-menu race, D037 stepTimeMs zeroing
 stage: app-impl
 owner: ui-dev
-status: ready
+status: done
 attempt: 1
 base: 55680a81b14d6cd45a947691732a4e210f591490
 budget: 2

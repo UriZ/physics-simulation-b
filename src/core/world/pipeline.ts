@@ -12,6 +12,9 @@
  *  - `computeAabbs` runs **every** sub-step, because the broadphase's staleness guard cannot see
  *    a body that merely moved (D012);
  *  - sensors are excluded at step 5 and nowhere else.
+ *
+ * One decision is this file's own and is stated at `subStep`: a sub-step is `n` micro-steps, and
+ * `n` comes from the swept pair list (`substep.ts`, D032).
  */
 import { clearForces, integratePositions, integrateVelocities } from '../bodies/integrate'
 import { BodyFlag } from '../bodies/flags'
@@ -36,14 +39,52 @@ import type { SimEvent } from '../types'
 import type { WorldState } from './state'
 import { indexOfUid, keyUidA, keyUidB, pairKey, wake } from './state'
 import { addBody, removeBodyIndex } from './mutate'
+import { microStepCount } from './substep'
 
 /** Per-island "has at least one awake member", recomputed once per sub-step. */
 let awakeIsland = new Uint8Array(0)
 
-/** One fixed sub-step. `h` never varies (ADR-003); `ctx` is the world's `RuleContext`. */
+/**
+ * One fixed sub-step, which is `n` **micro-steps** of `h / n` — §4's "sub-stepping"
+ * anti-tunnelling mechanism, added for D032 after the speculative contact was measured to run out
+ * at 2.4 m/s. `substep.ts` carries the derivation and the numbers; what matters here is the
+ * shape of it:
+ *
+ *  - **`n` is 1 unless a swept pair is closing faster than its geometry tolerates**, so every
+ *    shipped scene and both 300-body stress piles are bit-identical to the pre-change tree. The
+ *    `n === 1` branch is the same single call this function used to be.
+ *  - The decision needs this sub-step's swept bounds, so the broadphase runs here first, at the
+ *    full `h`. Each micro-step then recomputes its own at `h / n`. The decision pass cannot be
+ *    folded into the first micro-step's: step 4 runs *after* `integrateVelocities`, and sweeping
+ *    pre-integration velocities instead is a different (and no longer bit-identical) world.
+ *  - **`steps++` and `flush()` are per sub-step, not per micro-step.** `stats().steps` counts
+ *    fixed sub-steps (`world.md`), the §3 `state.steps` round-trips against that count, and an
+ *    event callback still sees one flush per `step()` — a micro-step is not a step anyone outside
+ *    this file can observe. Everything inside a micro-step that is measured in *time* —
+ *    `updateSleep`'s timers, `evaluateIntervalRules` — is handed `h / n` and so accumulates to
+ *    the same `h`, which is why the ten-box stack still first sleeps on sub-step 134.
+ */
 export function subStep(st: WorldState, ctx: RuleContext): void {
+  computeAabbs(st.s, st.h, st.aabbs)
+  findPairs(st.s, st.aabbs, st.pairs)
+  const n = microStepCount(st)
+  if (n === 1) {
+    microStep(st, ctx, st.h)
+  } else {
+    const hm = st.h / n
+    for (let i = 0; i < n; i++) microStep(st, ctx, hm)
+  }
+  st.steps++
+  st.bus.flush()
+}
+
+/**
+ * One micro-step: the pipeline proper, in the exact order `world.md` fixes it. `h` is `st.h / n`
+ * and is the only thing that varies between micro-steps — the world's `h` itself never does
+ * (ADR-003). `ctx` is the world's `RuleContext`.
+ */
+function microStep(st: WorldState, ctx: RuleContext, h: number): void {
   const s = st.s
-  const h = st.h
 
   // 1-2. Forces cleared, then gravity and the force accumulator integrated into velocity.
   clearForces(s)
@@ -125,9 +166,6 @@ export function subStep(st: WorldState, ctx: RuleContext): void {
   // 16. The destroy/spawn queue, at the one point in the sub-step where no index is held.
   applyQueues(st)
 
-  // 17.
-  st.steps++
-  st.bus.flush()
 }
 
 /**

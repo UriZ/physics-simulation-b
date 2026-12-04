@@ -3,7 +3,7 @@ id: T020
 title: Verify the SPEC §7 automation contract in a real browser
 stage: browser-qa
 owner: browser-qa
-status: ready
+status: done
 attempt: 1
 base: 367a5b75d5a98c42c101148ca2d15adf23fb5d97
 budget: 3

@@ -36,10 +36,28 @@ export const SOLVER = {
    *  (ADR-013 §4), so the bounce impulse is not re-converged against the positional target.
    *
    *  Measured on a 1x1 box dropped 0.1 m and run 60 s: the restitution above which the box never
-   *  comes to rest moves from **0.70 with no relax pass to 0.78 with four**, and the `e = 1` apex
-   *  after 60 s falls from 1.566 m to 0.344 m. 2 relax sweeps reach 0.75, 4 reach 0.78, 6 reach
-   *  0.78 and cost 0.3 ms more at 300 bodies, so 4 is where the curve flattens. It does not and
-   *  cannot reach `e = 1`: that residual is the integrator's (ADR-013 §4), not the solver's. */
+   *  comes to rest moves from **0.70 with no relax pass to 0.76 with four**, and the `e = 1` apex
+   *  after 60 s falls from 1.566 m to 0.344 m. 2 relax sweeps reach 0.75, 4 reach 0.76, 6 reach
+   *  0.76 and cost 0.3 ms more at 300 bodies, so 4 is where the curve flattens. It does not and
+   *  cannot reach `e = 1`: that residual is the integrator's (ADR-013 §4), not the solver's.
+   *
+   *  **The endpoint said 0.78 until T021 and that was wrong; it is 0.76, and the number is
+   *  meaningless without its configuration** (D033, re-measured here). The crossover is
+   *  shape- and friction-dependent — 0.76 for a 1x1 box, **0.71 for a 0.5 m disc** — and it is
+   *  **not monotonic in `e`**, which is how a scan produced 0.78 in the first place. Re-measured
+   *  in this module's own test harness with `vy === 0` over 7200 sub-steps, highest `e` that
+   *  reaches rest, per ground friction:
+   *
+   *    friction 0.3:  0.760 settles (sub-step 345), 0.765 and everything above never does.
+   *    friction 0.5:  0.765 settles (4377), 0.770 and 0.775 never, **0.780 settles (1309)**,
+   *                   0.790 and above never.
+   *
+   *  So 0.78 is a non-monotone island at friction 0.5 and not a boundary — which is why
+   *  `contacts.test.ts`'s `dropped(0.78)` legitimately passes while `restitution-energy.test.ts`
+   *  legitimately records that 0.78 does not settle in the §2 world at friction 0.3. Quote 0.76
+   *  with "1x1 box, ground friction 0.3" attached, or the next person re-measures it as wrong
+   *  again. T016's *decision* is untouched: the 0.70 -> 0.76 gain from the relax pass is real and
+   *  is the reason this pass exists. */
   relaxIterations: 4,
   /** Passes of `applyRestitution` per sub-step — the third stage of ADR-013 §4's scheme.
    *
@@ -57,7 +75,23 @@ export const SOLVER = {
   /** Sweeps of the pseudo-position pass per sub-step. Measured to make **no difference at all**
    *  to stack settling — 1, 2, 3, 4 and 8 all give first sleep at the same sub-step and an
    *  overlap inside 0.00001 m of each other (T009, re-derived by its gate). Left at the
-   *  contract's value because the only lever is the velocity sweep count. */
+   *  contract's value because the only lever is the velocity sweep count.
+   *
+   *  **For resting and stacked bodies the pass is inert *bit-identically*, not approximately**
+   *  (D034, reproduced in T021). At `positionIterations: 0` a single resting box, a four-box pile
+   *  landing from a 0.05 m gap and the ten-box stack report every double and the first-all-asleep
+   *  sub-step (134) unchanged to the last bit. The reason is structural: the biased velocity solve
+   *  plus the speculative limit already hold `sep >= -slop` in any configuration that reaches
+   *  rest, so there is nothing left for this pass to correct, and the whole of §4's "no visible
+   *  sinking" is earned by the velocity solve.
+   *
+   *  Two consequences. **No overlap-based test on a resting or stacked configuration can ever
+   *  constrain this number** — "the stack is unchanged" is not evidence the pass is removable.
+   *  And it is emphatically *not* dead code: it is the only thing that recovers a badly
+   *  initialised scene, which the §5 UI and hand-authored JSON both produce routinely. Two boxes
+   *  spawned 0.3 m overlapped recover to 0.00501 m with the pass and stay at **0.30000 m —
+   *  no recovery at all — without it**. `test/oracle/resting.test.ts`'s first describe block is
+   *  the one that kills both mutants; the rest of that file cannot. */
   positionIterations: 3,
   /** Fraction of the remaining overlap the position pass removes per iteration. */
   baumgarte: 0.2,

@@ -121,3 +121,24 @@ briefs that make performance claims.
 
 Core engine status: ten modules, 430 tests, zero runtime dependencies, nine gate PASSes, zero
 send-backs. The world pipeline is next and it is the last thing blocking scenes, oracle and UI.
+
+## 2026-12-04 — an agent audited its own evidence, not its code
+
+`ui-dev` went idle, then came back unprompted with this: every §7 number it had reported was
+measured against the production bundle via `vite preview`, while §7.1 requires the hook in the dev
+server too — and `import.meta.glob` resolves completely differently in dev (lazy module requests
+rather than pre-built chunks). It had asserted both halves of that acceptance criterion and checked
+one. So it re-ran the whole contract against `npm run dev` and reported the figures, which came out
+clean and byte-identical on the build-independent paths.
+
+Worth recording because it is a different and higher thing than the honesty rule asks for. §1.6 and
+`PREAMBLE.md` rule 6 forbid reporting a stub as working — compliance is "do not claim what you did
+not build". This was "my claim was true but my *evidence* only covered half of it", noticed after
+the task was done and the gate was green, with nothing forcing the issue.
+
+I did not design for this and I do not think I could have. What I can say is which parts of the
+factory made it possible: the acceptance list named dev *and* build as separate conditions rather
+than saying "§7 works", so there was something specific to notice a gap against; and three rounds
+of gates re-deriving measurements instead of reading them had made "did I actually measure this?"
+a normal question to ask. The second is a culture effect of a mechanism, which is not a thing I
+can put in a gate.

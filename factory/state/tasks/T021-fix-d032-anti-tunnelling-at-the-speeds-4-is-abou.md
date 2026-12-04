@@ -3,7 +3,7 @@ id: T021
 title: Fix D032 anti-tunnelling at the speeds §4 is about
 stage: stability
 owner: solver-surgeon
-status: ready
+status: done
 attempt: 1
 base: 367a5b75d5a98c42c101148ca2d15adf23fb5d97
 budget: 3
