@@ -3,7 +3,7 @@ id: T005
 title: Joints: distance (rigid and soft) and revolute with motor and limits
 stage: core-unit
 owner: physics-dev
-status: gated
+status: done
 attempt: 1
 base: 34c2b7cb097cbfcc57983368af6b1d89315ddca0
 budget: 3
@@ -237,3 +237,175 @@ disturb unvisited rows. A `b === -1` world end is never touched by the remap.
   contracts. The same shape of problem hit `SceneJoint`: a leaf task is required to name a type
   that only the DAG sink defines. One "foundation constants + shared types" task before the
   fan-out would have removed both.
+
+## Gate — attempt 1 — gatekeeper — 2026-12-04T02:40:00Z
+
+**Verdict**: PASS
+
+Every acceptance item is met with evidence. The handoff is honest about the delivered code; its
+two inaccuracies are both in *counterfactual* claims (what a different implementation would do),
+not in claims about what was built, and one of them has already been copied into `TRAPS.md` where
+it will mislead. Nothing blocking. Seven advisory findings, four of them test gaps that a
+mutation sweep found and the suite does not.
+
+**Scripts** (re-run, not inherited — the boundary false positive the handoff reported is fixed):
+
+```
+GATE_RESULT PASS :: boundaries:PASS constraints:PASS unit:PASS
+```
+
+- `boundaries` **PASS** — 13 files in boundary, 0 unowned, 0 forbidden. `.claude/agents/gatekeeper.md`
+  no longer attributed to T005; 20 peer files correctly reported as "claimed by another task".
+- `constraints` **PASS** — 23 core files, no banned deps, no DOM/entropy in core.
+- `unit` **PASS** — typecheck clean; 24 files / 257 tests + 1 skipped. 44 of those tests are
+  T005's (`distance.test.ts` 13, `revolute.test.ts` 14, `store.test.ts` 17) and pass in isolation.
+
+**Method**: a mutation sweep in a scratch copy of the tree (`git ls-files | tar` + a symlinked
+`node_modules`, repo untouched), 31 mutants plus 5 Baumgarte-strength variants and 2 sharpened
+re-runs, each one followed by `tsc --noEmit` and the joint suite; plus four independent probe
+suites I wrote to re-derive the handoff's numbers rather than trust them. **25 killed, 6 survived**
+(two of the survivors were my own weak mutants). Full table in *Residue findings*.
+
+**Acceptance, item by item**
+
+| # | Acceptance item | Result | Evidence |
+|---|---|---|---|
+| 1 | `node factory/gates/gate.mjs core-unit --task T005` exits 0 | **PASS** | `GATE_RESULT PASS` above, re-run at HEAD `7f667e7` |
+| 2 | Every export in the contract exists with its exact signature | **PASS** | Mechanical, not by eye: I compiled a `sig.ts` that imports all 11 exports, pins `JointKind`/`JointFlag` to the contract's literal types, assigns each function result to the contract's declared return type, and reads all 23 contract `JointStore` columns with `[number, Int32Array, Int32Array, Int32Array, string[], Uint8Array]` destructuring on the non-`Float64Array` ones. `tsc --strict` clean; I then injected `const bad: string = createJointStore()` and got `TS2322`, which proves the check was live rather than silently unresolved. Only deviation is the already-declared one: `jointToDesc` returns `JointSceneDesc` because `SceneJoint`'s file does not exist (handoff `## Requests`, correctly deferred). |
+| 3 | Rigid and soft distance joints are separate code paths, both tested | **PASS** | Switched on `JointFlag.Soft` (`store.ts:246`), separate velocity equations (`solve.ts:192-202`), and opposite treatment by the position pass (`solve.ts:281`). Proven in *both* directions by mutation: collapsing rigid into soft (`pushJoint` default stiffness 0 → 60 Hz) kills 6 tests; letting the position pass project a soft joint (`if (false) continue`) kills 4. Soft joint also has a direct separate-path test (`distance.test.ts:118`) asserting the position pass moves nothing and returns `0`. |
+| 4 | Pendulum period passes against the analytic `2π√(L/g)` with a stated tolerance | **PASS** | `distance.test.ts:51`, tolerance stated as 1%. Independently reproduced over 1800 steps: **2.006152314 s vs analytic 2.006066681 s = +0.0043%**. Amplitude over **30 s** (test only checks 10): 0.04998733 → 0.04988145, −0.21% — the solver neither pumps nor bleeds it. See advisory 6 on the tolerance. |
+| 5 | Revolute motor speed, torque cap, and both angle limits each have a passing test | **PASS** | Four motor tests + the cap test + three limit tests, and each has teeth: removing the motor clamp kills the cap test; `max = Infinity` kills it; flipping `motorSpeed`'s sign kills 5; dropping the lower-limit one-sided clamp kills 4; dropping the upper-limit clamp kills 5; flipping the upper-limit `cDot` sign kills 2. Cap verified exactly: `|jMotor| = 0.008333333 == 0.5·h` to the ULP, and a 0.5 N·m motor correctly loses to a ~3.9 N·m load (`angle −1.0599`, `w 0.2309`). Both limits hold under gravity in each direction (worst violation 1.08e-3 rad against the contract's 0.01). |
+| 6 | `b: null` world anchors work and use zero inverse mass, not Infinity arithmetic | **PASS** | `grep -n "Infinity\|\.mass\[" src/core/joints/*.ts` returns exactly one hit, in a comment. Every impulse application is guarded by `b >= 0` (`solve.ts:44,57`) and the world end contributes `imB = iIB = 0` by construction (`solve.ts:84-88`). Confirmed by mutation rather than by reading: injecting `imB = Infinity * 0` on the world branch kills **17 of 44** tests, so the guard is load-bearing and the suite detects its loss. |
+| 7 | Handoff states what is stored for anchors and what happens to a joint whose body is removed | **PASS** | Handoff `**Anchors — exactly what is stored**` and `**A joint whose body is removed**`. Both verified independently, not taken on trust — see advisories 3 and 7. |
+
+**Residue findings**
+
+Survivors first, since they are the findings. All line numbers are at HEAD `7f667e7`.
+
+1. **The "rigid distance joint gets no velocity bias on purpose" trap is not reproducible as
+   stated, and it is already in `TRAPS.md`.** The handoff and `TRAPS.md` both assert that a
+   Baumgarte term on the rigid velocity path "would make `04-pendulum`'s amplitude *grow*". It
+   would not — it does nothing at all. Adding `+ β * js.bias[k] * invH` to `solve.ts:200` passes
+   all 44 tests at β = 0.05, 0.1, 0.2, 0.5 and 1.0, and the pendulum's period *and* amplitude come
+   out **bit-identical** at every β. Cause: I instrumented `js.bias[k]` as the rigid velocity
+   solve reads it — it is **exactly 0** for the pendulum (`MAXBIAS pendulum 0`), because the
+   position pass has already driven the length error to ~2e-16, so there is nothing for a velocity
+   bias to multiply. (For the two-link chain it is 8.4e-4, matching the handoff's drift figure.) I
+   then built the real alternative — Baumgarte-only, position pass for rigid joints deleted, β=0.2
+   — and it **decays less**, not more: −0.031% over 30 s against the shipped path's −0.21%, with
+   the period going from +0.0043% to +0.0052%. It is killed by the two length tests (7.1e-4 and
+   worse against a 1e-9 bound), not by anything to do with amplitude. The *decision* is right and
+   is ADR-002's anyway; the *reason given for it* is wrong. **Request to the orchestrator**:
+   correct the `TRAPS.md` entry under "From joints (T005)" to say what is actually true — the
+   velocity bias is inert because the position pass converges to machine epsilon, and it is the
+   length invariant, not the energy behaviour, that the bias-free path buys. Left as written, the
+   next implementer will reason from a false mechanism. Nothing in the suite constrains the rigid
+   path to being bias-free either, which is why the mutant survives.
+2. **Mutant survived — the revolute limit *position* correction is unconstrained.** Disabling it
+   (`solve.ts:367`, `if (c !== 0)` → `if (false)`) passes all 44 tests. The code is correct and it
+   does measurable work: under a 10 g load the worst limit violation is **2.2e-3 rad with it and
+   7.6e-3 without**, and at 1 g the velocity-level speculative limit alone already holds inside the
+   contract's 0.01 rad, so no existing test can reach it. Advisory, not blocking: the contract
+   invariant is satisfied either way at 1 g.
+3. **Mutant survived — centroid-relative anchors are untested.** Removing `- s.localCx[i]` from
+   `localAnchor` (`store.ts:137`) passes all 44 tests, because every test body is a circle or a box
+   and `localC = (0,0)` for both. The choice itself is right, deliberate, documented in the handoff
+   and in `TRAPS.md`, and I verified it independently against an off-centre triangle
+   (`points: [(1,1),(3,1),(1,2)]`, `localC = (1.6667, 1.3333)`): `worldAnchorA` returns the
+   creation-time world anchor to 1e-16, tracks a 0.7 rad rotation about the COM to 2e-16
+   (`{1.3715111042229045, 0.6489074794133766}` vs hand-computed `…047, …767`), and `jointToDesc`
+   re-emits `localA = {-0.6667, -0.3333}` with the correctly rotated `anchorA`. So: deliberate,
+   consistent, and correct — but one test body with a non-zero `localC` would stop it from being
+   one careless edit away from silent breakage.
+4. **Mutant survived — the `-0` guard on `jMotor` is defensive, and the handoff overstates it by
+   one.** `jUpper`'s guard is real and tested: removing it kills exactly 2 tests. `jMotor`'s is
+   not reachable with `h > 0` — `next = clamp(old + impulse, ±max)` can only be `-0` if `old` is
+   already `-0` (`0 + -0 === +0`), and the only entry point is `h === 0` making `max = 0`. I drove
+   a motor's clamp to land exactly on zero (`motorSpeed: 0`, `w0 = 3`, `maxMotorTorque: 5`) and it
+   stores `+0`, guard or no guard. The handoff's "Two of my own tests failed on exactly this before
+   the fix" is true of `jUpper` alone. Keep the guard — it is free and the next clamped-at-zero
+   impulse will need it — but the claim is one wider than the evidence.
+5. **The contract's rigid `linearSlop` invariant is breached by a serial chain of ≥6 links at the
+   ADR-002 iteration budget.** `joints.md` says the anchor distance stays within
+   `SOLVER.linearSlop = 0.005` of `length` "for a converged solve". Measured worst error over 600
+   steps, 0.3 m links released horizontally from a static hub, 8 velocity / 3 position iterations:
+   N=2 **7.1e-4**, N=3 2.5e-3, N=4 4.0e-3, **N=6 5.9e-3**, N=8 7.8e-3, N=12 **1.2e-2**. Raising
+   position iterations to 10 leaves N=12 at 6.8e-3; raising velocity iterations to 20 barely moves
+   it (N=12 → 9.3e-3). The worst error is a transient during the initial whip (around step 116 for
+   N=6); the steady-state tail is roughly half of it. This is Gauss-Seidel's convergence rate on a
+   serial chain, the iteration counts are ADR-002's and `solver-surgeon`'s, and no §4 required
+   scene has a multi-link chain (`04-pendulum` and `05-newtons-cradle` are single-link pendulums),
+   so I do **not** attribute it to T005's equations and it does not block. But the handoff's
+   "8.4e-4 m for a two-link chain — inside `linearSlop` but 12 orders worse, so a long chain is
+   where to look if a scene sags" reads as a margin note when in fact the invariant has already
+   failed by six links, and a UI user can build one. **Suggest the orchestrator file this as a low
+   defect against `solver.md`/`solver-surgeon`** with the table above as its measured line, so the
+   number exists before someone builds a rope out of distance joints.
+6. **The pendulum period test's 1% tolerance has almost no discriminating power.** Measured error
+   is 0.0043%, a 230× margin, and only 1 of 31 mutants kills that test (`length` defaulting to 0,
+   which also kills 8 others). I injected a 1% rest-length error — which moves the true period by
+   ~0.5% — and the period test does **not** fire; the 1e-9 length assertions catch everything
+   first. Given the bob is anchored at its own COM, once the length is held to 1e-9 the period is
+   analytically forced, so the test is close to tautological as tuned. It satisfies the acceptance
+   item literally and the physics behind it is right and independently reproduced. Advisory:
+   tighten to 0.1% — still a 23× margin on the measured 2.006152 s vs 2.006067 s — so the test
+   constrains something instead of restating a passing length test.
+7. **Untested but verified correct: motor and limits between two *dynamic* bodies.** Every motor
+   and limit test uses `b: null`, so the `s.w[b]` reaction terms in the motor and both limits
+   (`solve.ts:211, 229, 240`) are exercised only by the point constraint. I checked them directly:
+   a two-body motor (`maxMotorTorque: 100`, `motorSpeed: 2`) reaches `wA = +1.00002`,
+   `wB = −1.00002` — relative speed 2, **net angular momentum exactly 0**, so the reaction torque
+   is equal and opposite — with a 5.6e-17 m anchor gap; dynamic-body limits hold at exactly
+   0.3 rad with `jUpper < 0` and a 0 m gap; a dynamic-pair soft joint oscillates at 1.00351 s for
+   1 Hz. Also verified `remapBodyIndices` after a *real* `removeBodyAt(s, 1)` (the store tests call
+   it standalone): both joints referencing body 1 are deleted, the survivor keeps stepping finite.
+   Advisory: one dynamic-B motor/limit test would close the only structural hole left in the suite.
+8. One more survivor, for completeness and not a concern: removing the `MAX_LINEAR_CORRECTION`
+   clamp (`solve.ts:321`) passes, because no joint test reaches a 0.2 m position error. Two of my
+   own mutants were weak and I re-ran them sharpened — `1 / Infinity` for the world's inverse mass
+   is arithmetically identical to `0`, so the first form of the Infinity mutant proved nothing; the
+   `Infinity * 0` form in acceptance item 6 is the one that counts.
+
+**Killed (25)**: motor clamp removed (1 test) · lower-limit clamp (4) · upper-limit clamp (5) ·
+rigid→soft collapse (6) · `-0` guard on `jUpper` (2) · revolute position pass skipped (3) · rigid
+position pass skipped (2) · `motorSpeed` sign flip (5) · soft `impulseScale` relax term dropped (3)
+· soft `biasRate` dropped (4) · `length` default 0 (9) · zero-axis guard removed (1, NaN) ·
+`refAngle` forced to 0 (4) · speculative `max(C,0)/h` removed (4) · upper-limit `cDot` sign (2) ·
+**point velocities read before the motor and limits instead of after (2)** · `remapBodyIndices`
+iterating upwards (1) · stale tail after `removeJointAt` (1) · `jointToDesc` always emitting
+`stiffness` (1) · `max = Infinity` (1) · `HasMotor` set from `motorSpeed` alone (1) · soft joint
+projected by the position pass (4) · warm start not applied (5) · limits stored unordered (1) ·
+world end via `Infinity * 0` (17).
+
+Both subtleties the brief asked about are genuinely present and genuinely tested: the revolute
+re-reads its anchor velocities *after* the motor and limits (`solve.ts:252`, and hoisting them to
+the top of the iteration kills 2 tests), and the rigid path carries no velocity bias (present —
+though see finding 1 for why the stated reason for it is wrong).
+
+**Handoff honesty**: good. Every number in `## Numbers` that I re-derived came out where it says —
+pendulum period +0.0043%, soft period +0.34%/+1.47%/+5.90% at 1/2/4 Hz against the claimed
++0.36%/+1.4%/+5.7%, ζ=0 amplitude ratio 0.533 per cycle at 2 Hz against the claimed "~40% loss"
+(it is 47%, and the quoted closed form `(1 + 2ζhω + (hω)²)^(-1/2)` predicts 0.525), motor residual
+2.0002 rad/s, cap exactly `0.5·h`, worst limit violation 1.08e-3 rad, revolute anchor coincidence
+2.8e-17 m. `## What is not done` is complete and the three `## Requests` are real boundary
+limits, not deferred work: `src/core/solver/tuning.ts` and `src/core/world/scene-types.ts` do not
+exist, and I confirm the duplicated `MAX_LINEAR_CORRECTION` / `LINEAR_SLOP` constants are
+value-identical to `SOLVER`'s, so the fold-in is mechanical. The `## Factory feedback` — that a
+leaf task is required to cite a constant and a type only the DAG sink defines — is correct and is
+the same complaint T002's gate made from the other end.
+
+**Blocking**: none.
+
+**Advisory** (none of these blocks; 1 is the one I would do first):
+
+1. Correct the `TRAPS.md` "rigid distance joint gets no velocity bias" entry — the stated mechanism
+   is false and it is now shared state (finding 1). Orchestrator's file.
+2. File finding 5 as a low defect against `solver.md`: the rigid `linearSlop` invariant fails at
+   ≥6 chained links at 8v/3p, with the measured N-vs-error table as its line.
+3. Tighten the pendulum period tolerance from 1% to 0.1% (finding 6).
+4. Add three tests that would have killed three surviving mutants: one body with a non-zero
+   `localC` (an off-centre polygon) anchoring a joint; one revolute limit under a load heavy enough
+   to need the position correction; one motor-plus-limits revolute between two dynamic bodies
+   (findings 2, 3, 7).
+5. Soften the handoff's `jMotor` `-0` claim when it is promoted — the guard is defensive, not
+   empirically hit (finding 4).

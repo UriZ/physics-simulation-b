@@ -81,6 +81,28 @@ describe('sleepCandidate', () => {
     expect(sleepCandidate(s, n)).toBe(false)
   })
 
+  // The boundary itself. `islands.md` specifies strict `<`, so a body sitting exactly on a
+  // tolerance is awake. Nothing else pins the operator: at `h = 1/60` a `<=` here changes no
+  // outcome, and `tuning.ts` belongs to `solver-surgeon`, so a retune would make it matter
+  // without any test noticing.
+  it('is false at exactly linearTolerance and exactly angularTolerance', () => {
+    const s = createBodyStore(8)
+    const i = add(s, box('a', 0, 0))
+
+    s.vx[i] = SLEEP.linearTolerance
+    expect(sleepCandidate(s, i)).toBe(false)
+    s.vx[i] = SLEEP.linearTolerance * (1 - Number.EPSILON)
+    expect(sleepCandidate(s, i)).toBe(true)
+
+    s.vx[i] = 0
+    s.w[i] = SLEEP.angularTolerance
+    expect(sleepCandidate(s, i)).toBe(false)
+    s.w[i] = -SLEEP.angularTolerance
+    expect(sleepCandidate(s, i)).toBe(false)
+    s.w[i] = SLEEP.angularTolerance * (1 - Number.EPSILON)
+    expect(sleepCandidate(s, i)).toBe(true)
+  })
+
   it('is false for a NaN velocity and for an out-of-range index', () => {
     const s = createBodyStore(8)
     const i = add(s, box('a', 0, 0))
@@ -133,6 +155,26 @@ describe('updateSleep — timing and the flag', () => {
     tick(s, set, STEPS_TO_SLEEP - 2)
     expect(isAsleep(s, i)).toBe(false)
     tick(s, set, 1)
+    expect(isAsleep(s, i)).toBe(true)
+  })
+
+  // The timer's comparison is `>=`, and at `h = 1/60` that is indistinguishable from `>`: thirty
+  // additions of 1/60 give 0.49999999999999994 and the thirty-first overshoots 0.5, so neither
+  // operator ever sees equality. At `h = 0.25` two additions land exactly on `timeToSleep` and
+  // the two operators differ by a full sub-step. Same reason as the test above: `tuning.ts` is
+  // `solver-surgeon`'s, and a retune can make `h = 1/60` land exactly on the boundary too.
+  it('sleeps on the sub-step the timer equals timeToSleep exactly (h = 0.25)', () => {
+    const s = createBodyStore(8)
+    const i = add(s, box('a', 0, 0))
+    const set = build(s)
+    const h = SLEEP.timeToSleep / 2
+
+    updateSleep(s, set, h)
+    expect(s.sleepTimer[i]).toBe(h)
+    expect(isAsleep(s, i)).toBe(false)
+
+    updateSleep(s, set, h)
+    expect(s.sleepTimer[i]).toBe(SLEEP.timeToSleep)
     expect(isAsleep(s, i)).toBe(true)
   })
 
@@ -427,6 +469,36 @@ describe('wake sources', () => {
       updateSleep(s, set, H)
     }
 
+    expect(isAsleep(s, i)).toBe(true)
+    expect(s.vx[i]).toBe(0)
+  })
+
+  // The consequence of `buildIslands` dropping sensor contacts. `build.test.ts` covers the
+  // mechanism (a sensor contact is not an island edge); this covers what that is *for* — a
+  // trigger volume sweeping over a settled pile must not wake it. Asserted here because the
+  // mechanism and the consequence live in different files and nothing joined them up.
+  it('an awake sensor overlapping a sleeping island leaves it asleep', () => {
+    const s = createBodyStore(8)
+    const i = add(s, box('resting', 0, 0))
+    const trigger = add(s, box('trigger', 0, 0, { sensor: true }))
+
+    // No edge yet: the sensor is its own island and never settles, the body sleeps on its own.
+    const apart = build(s)
+    for (let k = 0; k < STEPS_TO_SLEEP; k++) {
+      s.vx[trigger] = 5
+      updateSleep(s, apart, H)
+    }
+    expect(isAsleep(s, i)).toBe(true)
+    expect(isAsleep(s, trigger)).toBe(false)
+
+    // Now the sensor overlaps it. The contact is dropped, so the islands stay separate and the
+    // mixed-island wake in `updateSleep` never fires.
+    const overlapping = build(s, [[i, trigger]])
+    expect(overlapping.count).toBe(2)
+    for (let k = 0; k < 10; k++) {
+      s.vx[trigger] = 5
+      updateSleep(s, overlapping, H)
+    }
     expect(isAsleep(s, i)).toBe(true)
     expect(s.vx[i]).toBe(0)
   })

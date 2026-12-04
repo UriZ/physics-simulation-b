@@ -105,3 +105,100 @@ it, since it would change the contract's division of duty. Instead this is carri
 *no body is ever asleep with non-zero velocity*. That catches it wherever it originates, which is
 better than a local guard that hides a pipeline bug.
 **Status**: carried into T0xx (world) brief + oracle requirement
+
+### D008 — narrowphase: `fid`'s incident half can be built from array order and no test notices — severity: major
+**Found by**: `gatekeeper` on T003, mutant M09 (survivor).
+**Repro**: at `src/core/collide/narrowphase.ts:334,341`, replace `packFid(refIsB, refEdge, ie)` /
+`(…, ie2)` with `packFid(refIsB, refEdge, c)` — the output slot counter.
+**Measured**: all 53 collide tests pass.
+**Why**: every `fid`-asserting test is a configuration where `ie = 0, ie2 = 1`, which the counter
+reproduces exactly. The implementation is correct; the tests cannot tell.
+**Why it matters**: `collide.md` forbids this explicitly ("never from a counter, a hash of floats,
+or array order") because the solver matches warm-start impulses on `fid` across steps. Built from
+array order, `fid` changes whenever clipping emits points in a different order, warm starting
+resets every step, and a stack jitters — with nothing pointing back here. Same class as D004: the
+property the solver depends on is unpinned, and the mutation is one a future tidier would make.
+**Fix**: an incident-vertex-index assertion at a configuration where `ie != 0`.
+**Status**: assigned T011
+
+### D009 — narrowphase: `collidePair`'s speculative band is untested at the pair level — severity: major
+**Found by**: `gatekeeper` on T003, mutant M19 (survivor).
+**Repro**: drop `+ MARGIN` from the bounding-circle reject at `narrowphase.ts:366`.
+**Measured**: all tests pass. Verified behaviourally different, not an equivalent mutant: two
+r=0.5 circles at `(0,0)` and `(1.02,0)` give `collidePair = true, sep = 0.02` today and `false`
+with the margin dropped, because `reach` falls from 1.04 to 1.00.
+**Why**: every `collidePair` test is either deeply overlapping or 40 m apart, so the speculative
+band is never exercised at this level — and ADR-010's entire anti-tunnelling approach rests on
+that band existing.
+**Fix**: one assertion in the band. **Status**: assigned T011
+
+### D010 — narrowphase: two reject-path claims are true of the code but untested — severity: minor
+**Found by**: `gatekeeper` on T003, mutants M24 and M27 (survivors).
+- M24: removing `m.count = 0` from `collidePair`'s reject path (`narrowphase.ts:368`) survives.
+  The handoff claims "every `false` path sets `m.count = 0`, so a caller that ignores the return
+  value cannot read a stale manifold as live" — true of the code, but the only test asserting it
+  checks a *fresh* manifold, where the assertion is vacuous.
+- M27: removing the "both endpoints outside the side plane" clip rejection survives.
+**Severity**: low — the contract's callers check the return value — but both are claims currently
+resting on inspection. **Status**: assigned T011
+
+### D011 — broadphase: the AABB bit-identity test only catches box-symmetric drift — severity: major
+**Found by**: `gatekeeper` on T004.
+`aabbs.test.ts` pins `computeAabbs`'s inlined polygon arithmetic against `shapeAabb` over 40
+seeded **boxes**. A box's vertex set is symmetric under both coordinate sign flips, so its AABB
+extents are identical whichever rotation row is negated: the mutant `wy = c*vy - sn*vx` is
+bit-identical for every box and passes all 30 tests, while producing *wrong bounds* for an
+arbitrary convex polygon — false negatives, i.e. the tunnelling class ADR-005 calls a correctness
+bug. Arbitrary convex polygons up to 64 vertices are fully supported, so this is live, not
+hypothetical.
+**Fix**: add six rotations of one asymmetric triangle (`[(-0.5,-0.2), (0.9,-0.2), (0.1,1.3)]`) to
+the existing loop. The gatekeeper verified this kills the mutant and passes on the real code.
+**Status**: assigned T011
+
+### D012 — broadphase: the stale-AABB guard does not fire in the normal case — severity: major
+**Found by**: `gatekeeper` on T004.
+The `RangeError` throws only when `aabbs.capacity < s.count`. `createAabbArrays` defaults to 256
+and grows by doubling, so the normal case has spare capacity and nothing throws. Confirmed: 4
+bodies, capacity 32, two bodies pushed at (50,50) without recomputing → `findPairs` returns
+silently with rows 4 and 5 still `[0,0,0,0]`, a degenerate point box at the origin, emitting
+false-positive pairs `(0,4)` and `(0,5)` and capable of missing every real pair those bodies have.
+Exactly the symptomless tunnelling the guard was added to prevent.
+**Note**: T004's `## Requests` tells the world-pipeline author that misuse "throws rather than
+dropping pairs". That advice is wrong and the next consumer would have acted on it. The
+*operational* advice is unchanged and correct: call `computeAabbs` every sub-step after any add or
+remove.
+**Fix**: a generation counter on the body store, compared in `findPairs`. Assigned alongside the
+world pipeline, since that is the only caller.
+**Status**: assigned T011 (guard) + carried into the world brief (the operational rule)
+
+### D013 — broadphase: `maxPairs` clamp drops order-dependent pairs, only `count` asserted — severity: minor, no action
+**Found by**: `gatekeeper` on T004. The `(minX[i], i)` tie-break is unobservable *because* the
+`(a,b)` re-sort makes sweep order irrelevant — a desirable property, not a gap — with one
+exception: once `maxPairs` clamps, *which* pairs are dropped depends on sweep order, and the clamp
+test asserts only `count`. Recorded so nobody later mistakes "mutant survived" for "code wrong".
+**Status**: wontfix (recorded deliberately)
+
+### D014 — rigid distance joints violate the `linearSlop` invariant at >= 6 chained links — severity: minor
+**Found by**: `gatekeeper` on T005, finding 5, with a measured N-vs-error table.
+At the default 8 velocity / 3 position iterations, a chain of rigid distance joints holds its link
+lengths within `linearSlop` up to 5 links and exceeds it from 6 onward. This is the expected
+behaviour of a sequential-impulse solver with a fixed iteration count (ADR-002), not a coding
+error — error grows with chain length because Gauss-Seidel propagates one link per iteration.
+**Why it is filed anyway**: §4 MAY lists "rope as a joint chain", and `joints.md`'s invariant is
+stated unconditionally. Either the invariant needs a stated link-count bound or the iteration
+count does. Belongs to `solver-surgeon` alongside the real tuning pass, since iteration counts are
+its file.
+**Status**: open — assigned to the stability pass
+
+### D015 — pendulum period tolerance is 10x looser than the measured error — severity: minor
+**Found by**: `gatekeeper` on T005, finding 6.
+The period test asserts 1% against the analytic `2π√(L/g)`; the measured error is +0.0043%. A
+tolerance 200x the actual error cannot detect a real regression. Tighten to 0.1%.
+**Status**: assigned T011
+
+### D016 — three joint mutants survive for want of three tests — severity: minor
+**Found by**: `gatekeeper` on T005, finding 4. Missing: a body with non-zero `localC` (an
+off-centre polygon) anchoring a joint — which is the one configuration where the
+centroid-relative-vs-origin-relative anchor distinction is observable; a revolute limit under a
+load heavy enough to test the clamp hard; and one more named in the gate verdict.
+**Status**: assigned T011

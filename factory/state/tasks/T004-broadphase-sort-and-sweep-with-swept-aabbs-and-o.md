@@ -3,7 +3,7 @@ id: T004
 title: Broadphase: sort-and-sweep with swept AABBs and ordered pairs
 stage: core-unit
 owner: physics-dev
-status: gated
+status: done
 attempt: 1
 base: 34c2b7cb097cbfcc57983368af6b1d89315ddca0
 budget: 3

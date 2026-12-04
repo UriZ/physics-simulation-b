@@ -135,7 +135,9 @@ describe('buildIslands — numbering and determinism', () => {
     }
   })
 
-  it('is independent of the order edges are supplied in', () => {
+  // Named for the sequence, not the orientation: it permutes which pair comes first and never
+  // which endpoint within a pair comes first. The three tests below cover that second axis.
+  it('is independent of the sequence the edge pairs are supplied in', () => {
     const s = createBodyStore(16)
     for (let i = 0; i < 6; i++) add(s, box(`b${i}`, i, 0))
     const forward = build(s, [[0, 1], [1, 2], [3, 4], [4, 5]])
@@ -144,6 +146,47 @@ describe('buildIslands — numbering and determinism', () => {
     const reverse = build(s, [[4, 5], [3, 4], [1, 2], [0, 1]], [], createIslandSet(4))
     expect(reverse.count).toBe(forward.count)
     expect([0, 1].map(k => members(reverse, k))).toEqual(snapshot.slice(0, 2))
+  })
+
+  // The orientation axis. Union-by-lower-index (ADR-007) makes the root a function of the member
+  // set alone; the textbook first-root-wins `parent[rb] = ra` instead roots a set at whichever
+  // endpoint the caller happened to write first. With every pair written high-index-first that
+  // root lands above `i`, the ascending scan reads an `islandOf[r]` it has not written yet, and
+  // the numbering is garbage. Every other test in these files writes pairs low-index-first, so
+  // these three are the only thing standing between that mutation and a green suite.
+  it('numbers by lowest member when contacts are supplied high-endpoint-first', () => {
+    const s = createBodyStore(16)
+    for (let i = 0; i < 6; i++) add(s, box(`hc${i}`, i, 0))
+    const set = build(s, [[5, 2], [4, 1], [3, 0]])
+
+    expect(set.count).toBe(3)
+    expect(members(set, 0)).toEqual([0, 3])
+    expect(members(set, 1)).toEqual([1, 4])
+    expect(members(set, 2)).toEqual([2, 5])
+    expect(Array.from(set.islandOf.subarray(0, 6))).toEqual([0, 1, 2, 0, 1, 2])
+  })
+
+  // A joint's A/B orientation is whichever the scene author wrote, so high-first is expected
+  // input here rather than a hypothetical: the JointStore does not normalise it.
+  it('numbers by lowest member when joints are supplied high-endpoint-first', () => {
+    const s = createBodyStore(16)
+    for (let i = 0; i < 4; i++) add(s, box(`hj${i}`, i, 0))
+    const set = build(s, [], [[3, 0], [2, 1]])
+
+    expect(set.count).toBe(2)
+    expect(members(set, 0)).toEqual([0, 3])
+    expect(members(set, 1)).toEqual([1, 2])
+    expect(Array.from(set.islandOf.subarray(0, 4))).toEqual([0, 1, 1, 0])
+  })
+
+  it('keeps one island for a chain whose every edge descends', () => {
+    const s = createBodyStore(16)
+    for (let i = 0; i < 5; i++) add(s, box(`dc${i}`, i, 0))
+    const set = build(s, [[4, 3], [3, 2], [2, 1], [1, 0]])
+
+    expect(set.count).toBe(1)
+    expect(members(set, 0)).toEqual([0, 1, 2, 3, 4])
+    expect(Array.from(set.islandOf.subarray(0, 5))).toEqual([0, 0, 0, 0, 0])
   })
 
   it('produces bit-identical arrays across two runs of the same scene', () => {

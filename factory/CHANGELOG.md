@@ -151,3 +151,33 @@ The gate was right: I had edited a role definition (adding the `FAIL (not attrib
 while T005 was running, and role definitions were in no task's boundary and no exclusion list.
 Worth noting as the first time the rewritten boundary gate flagged a *genuinely* unowned file
 rather than a false positive — the narrower semantics are doing what they should.
+
+## 2026-12-04 — `TRAPS.md` gains a trust rule, after gates disproved two of its claims
+**Prompted by**: the T004 gate (V8 sort stability) and the T005 gate (rigid-joint Baumgarte).
+
+Both were claims I promoted verbatim from a handoff's `## Traps` into shared state without
+reproducing them, and both were wrong:
+
+- *"V8's sort is not stable for all inputs"* — untrue since V8 7.0 / Node 11. The decision to
+  hand-write the sort is still right for other reasons, but a future agent who checked the fact
+  could reasonably have dismissed the whole trap.
+- *"A Baumgarte term on the rigid distance joint makes `04-pendulum`'s amplitude grow"* — the T005
+  gate instrumented the bias term and showed it is exactly `0` for the pendulum (the position pass
+  has already driven the error to 2e-16), so the term does nothing at all: five values of β give
+  bit-identical period and amplitude. It then built the real Baumgarte-only alternative and found
+  it decays *less*, not more.
+
+The failure is mine and it is structural, not clerical: **promoting an unverified claim into
+shared state launders it into authority.** A dubious trap in a task file is one agent's opinion;
+the same sentence in `TRAPS.md` is something every later specialist is instructed to read first.
+I built the mechanism for propagating knowledge and no mechanism for checking it.
+
+`TRAPS.md` now carries a trust rule: it is authoritative about *what to do* and only as good as
+its source about *why*; corrections are appended inline in bold naming who disproved what, never
+edited away, because a reader who learned the wrong version needs to see it withdrawn; and an
+uncorrected mechanism has not necessarily been verified.
+
+I considered requiring reproduction before promotion and rejected it — it would make me the
+bottleneck on every trap and most traps are cheap-to-follow advice whose mechanism does not matter.
+Marking the epistemic status is the proportionate fix. Both wrong mechanisms were found by gates
+reading the code, which is the layer that should be finding them.

@@ -9,6 +9,18 @@ copy-pasted warnings, which is a sign the information belongs in shared state ra
 prompt. The orchestrator appends here when a handoff reveals something another role must know;
 nothing is ever deleted, because a trap that stopped applying is still useful history.
 
+**Trust rule, added after two of these turned out to be wrong.** A trap here is authoritative
+about *what to do* and only as good as its source about *why*. Gates have now disproved two
+stated mechanisms — the V8 sort-stability claim (false since Node 11) and the rigid-joint
+Baumgarte claim (experimentally shown to do nothing at all) — both of which I promoted verbatim
+from a handoff without reproducing them. Promoting an unverified claim into shared state launders
+it into authority, which is worse than leaving it in a task file.
+
+So: **corrections are appended inline, in bold, naming who disproved what.** Nothing is quietly
+edited, because a reader who learned the wrong version needs to see it withdrawn. If a trap's
+mechanism matters to your work and carries no correction note, it has not necessarily been
+verified — reproduce it before you build on it.
+
 ---
 
 ## From the contracts (T001, `core-architect`)
@@ -88,8 +100,12 @@ nothing is ever deleted, because a trap that stopped applying is still useful hi
   asserts bit-identity (`toBe`) against `shapeAabb` over 40 seeded rotated boxes, so the
   duplication cannot drift silently — but if you change `shapeAabb`, that test is what tells you.
 - **`findPairs` uses an explicit bottom-up merge sort, not `Array.prototype.sort`.** The tie-break
-  is `(minX[i], i)` and it is specified on purpose: V8's sort is not stable for all inputs and an
-  unspecified tie-break makes contact solve order position-dependent. Do not "simplify" it.
+  is `(minX[i], i)` and it is specified on purpose: an unspecified tie-break makes contact solve
+  order position-dependent, the contract bans `Array.prototype.sort` here, and a comparator on an
+  index array allocates. **Correction (T004 gate):** an earlier version of this trap justified it
+  with "V8's sort is not stable for all inputs". That has not been true since V8 7.0 / Node 11.
+  The decision stands; the reason was wrong, and a future agent who checked the fact might
+  reasonably have dismissed the whole trap.
 - **Angular sweeping does not exist.** A fast-*spinning* thin plank can still tunnel. ADR-010
   accepts this and requires it be reported rather than claimed; `BROAD.margin` is the only
   angular cover. This must appear in `STATUS.md` as a stated limitation of the anti-tunnelling
@@ -137,9 +153,18 @@ nothing is ever deleted, because a trap that stopped applying is still useful hi
   negating it gives `-0`, which `Object.is`/`toEqual` distinguish and which does not survive a
   JSON round-trip. Both `jUpper` and `jMotor` are normalised with `next === 0 ? 0 : …`. Anything
   writing a clamped-at-zero impulse needs the same guard.
-- **A rigid distance joint gets no velocity bias on purpose.** A Baumgarte term there makes
-  `04-pendulum`'s amplitude *grow*. If you see joint drift, the fix is more position iterations,
-  never a velocity bias.
+- **A rigid distance joint gets no velocity bias on purpose** (ADR-002). If you see joint drift,
+  the fix is more position iterations, never a velocity bias.
+  **Correction (T005 gate, experimentally disproved):** an earlier version of this trap claimed a
+  Baumgarte term there "makes `04-pendulum`'s amplitude grow". It does not — it does *nothing*.
+  The gate instrumented `js.bias[k]` as the rigid velocity solve reads it and found it is exactly
+  `0` for the pendulum, because the position pass has already driven the length error to ~2e-16,
+  so there is nothing for a velocity bias to multiply. Adding `+ β * js.bias[k] * invH` passes all
+  44 tests at β = 0.05, 0.1, 0.2, 0.5 and 1.0, with period *and* amplitude bit-identical at every
+  β. The genuine Baumgarte-only alternative (position pass deleted, β = 0.2) in fact **decays
+  less** — −0.031% over 30 s against the shipped path's −0.21% — and is killed by the two length
+  tests, not by anything about amplitude. The decision is right; the mechanism given for it was
+  invented.
 - **The soft constraint damps even at `damping: 0`** — decay per step is
   `(1 + 2ζhω + (hω)²)^(-1/2)`, which is `< 1` at `ζ = 0`. For a visibly ringing spring the lever
   is low Hz, not low damping. Do not remove the `impulseScale` relax term to "fix" it; that term
@@ -150,3 +175,32 @@ nothing is ever deleted, because a trap that stopped applying is still useful hi
   worse.
 - **Joints do not respect sleep.** A joint whose bodies are asleep is still solved if the caller
   passes it, and it *will* move a sleeping body. Filtering is the pipeline's job.
+
+## From narrowphase (T003, `physics-dev` + gate)
+
+- **Contact points are MID-WAY between the two surfaces, not on A's surface.** A solver that
+  assumes A's surface is off by `sep/2` on every contact. `collide.md`'s wording ("on the surface
+  of A, mid-way along the normal between the two surfaces") reads either way; the implementation
+  and its tests are unambiguous, and mid-way is the behaviour. Mutating it to A's surface fails 4
+  tests, so this is pinned.
+- **A `false` return from `collidePair` means the pair is not solved at all for that sub-step** —
+  not "solved with zero impulse". Treat the two differently if you are counting contacts.
+- **`fid`'s two halves mean different things depending on the region.** For a polygon the
+  reference half is an edge index in a *face* region and a **vertex** index in a *vertex* region;
+  for a circle its half is a region tag, not an index. Do not decode `fid` assuming one scheme.
+- **`findMaxSeparation` is non-reentrant** — it communicates through module-level scalars. Do not
+  call it from inside a callback that could re-enter it, and do not parallelise around it.
+- **`makeShape` makes a zero-length edge normal unconstructible**, so the narrowphase never needs
+  to guard it: `makeShape` throws `RangeError` first. If you build a `Shape` by hand in a test,
+  you lose that guarantee.
+
+## From broadphase, second pass (T004 gate)
+
+- **The stale-AABB `RangeError` guard is much weaker than it looks.** It throws only when
+  `aabbs.capacity < s.count`. Since `createAabbArrays` defaults to 256 and grows by doubling, the
+  normal case has spare capacity and there is **no throw**: with bodies pushed and
+  `computeAabbs` not re-run, `findPairs` returns silently using rows still `[0,0,0,0]` — a
+  degenerate point box at the origin — emitting false-positive pairs with body 0 and capable of
+  missing every real pair those bodies have. That is the symptomless tunnelling the guard was
+  meant to prevent, one branch over. **The pipeline must call `computeAabbs` every sub-step after
+  any add or remove; do not rely on being told.** See D012.

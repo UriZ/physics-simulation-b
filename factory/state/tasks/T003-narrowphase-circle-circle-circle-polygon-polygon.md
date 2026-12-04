@@ -3,7 +3,7 @@ id: T003
 title: Narrowphase: circle-circle, circle-polygon, polygon-polygon SAT, manifolds
 stage: core-unit
 owner: physics-dev
-status: gated
+status: done
 attempt: 1
 base: 34c2b7cb097cbfcc57983368af6b1d89315ddca0
 budget: 3
