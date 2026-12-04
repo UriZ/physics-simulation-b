@@ -131,6 +131,22 @@
     margin: 0; font-family: var(--mono); font-weight: 500; font-size: 1.125rem;
     font-variant-numeric: tabular-nums;
   }
+  .code {
+    font-family: var(--mono); font-size: 0.8125rem; line-height: 1.75;
+    background: var(--panel); border: 1px solid var(--rule);
+    padding: 1rem 1.1rem; overflow-x: auto; margin: 0 0 1.4rem;
+    white-space: pre; color: var(--ink);
+  }
+  .code b { color: var(--accent); font-weight: 500; }
+  .code i { color: var(--muted); font-style: normal; }
+  .gloss { display: grid; gap: 0; border-top: 1px solid var(--rule); margin: 0 0 1.4rem; }
+  .gloss > div {
+    display: grid; grid-template-columns: 15rem 1fr; gap: 1.25rem;
+    padding: 0.55rem 0; border-bottom: 1px solid var(--rule); align-items: baseline;
+  }
+  .gloss code { background: none; padding: 0; font-size: 0.8rem; }
+  .gloss p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+  @media (max-width: 40rem) { .gloss > div { grid-template-columns: 1fr; gap: 0.1rem; } }
   footer { padding: 3rem 0 4rem; color: var(--muted); font-size: 0.9rem; }
 </style>
 
@@ -261,21 +277,39 @@
     <p>So internally there is only one operation, and everything else is converted into it before
     it reaches the physics.</p>
 
-    <h3>The six lines everything funnels into</h3>
-    <p>Give it a body, a push, and <em>the point you are pushing at</em>:</p>
-    <dl class="rows">
-      <div><dt>1</dt><dd>if the body is immovable, stop</dd></div>
-      <div><dt>2&ndash;3</dt><dd>add the push to its velocity, divided by its mass &mdash; heavy
-        things move less</dd></div>
-      <div><dt>4</dt><dd>work out how far the push point is from the body&rsquo;s centre</dd></div>
-      <div><dt>5</dt><dd>add the resulting <b>spin</b>, divided by its resistance to
-        spinning</dd></div>
+    <h3>The whole thing, in full</h3>
+    <p>This is the entire function. Every push in the engine &mdash; gravity, a collision, a
+    rule, your mouse &mdash; arrives here. It takes a body, a push <code>(ix, iy)</code>, and
+    <strong>the point you are pushing at</strong> <code>(px, py)</code>.</p>
+<pre class="code"><i>// s = all bodies, i = which one</i>
+<b>const</b> im = s.invMass[i]
+<b>if</b> (im === 0) <b>return</b>
+
+s.vx[i] += ix * im
+s.vy[i] += iy * im
+
+<b>const</b> rx = px - s.cx[i], ry = py - s.cy[i]
+s.w[i] += (rx * iy - ry * ix) * s.invInertia[i]</pre>
+    <dl class="gloss">
+      <div><code>im = s.invMass[i]</code>
+        <p>how easily this body moves. A wall stores <b>0</b> here</p></div>
+      <div><code>if (im === 0) return</code>
+        <p>immovable &rarr; do nothing. That is the whole special case</p></div>
+      <div><code>s.vx[i] += ix * im</code>
+        <p>push sideways, scaled by how light it is. Heavy &rarr; barely moves</p></div>
+      <div><code>s.vy[i] += iy * im</code>
+        <p>same, vertically</p></div>
+      <div><code>rx = px - s.cx[i]</code>
+        <p>how far the push point is from the body&rsquo;s centre</p></div>
+      <div><code>s.w[i] += (rx*iy - ry*ix) * &hellip;</code>
+        <p>the leftover twist becomes <b>spin</b></p></div>
     </dl>
-    <p>That fifth line is the whole reason things tumble. <strong>Push a box dead in the centre and
-    it slides. Push the same box at a corner and it rotates</strong> &mdash; and the engine does
-    not need a separate concept for that, because the distance from the centre is already in the
-    arithmetic. Hitting a domino near the top is what topples it; hitting it at the base shoves
-    it.</p>
+    <p><strong>That last line is why things tumble.</strong> If you push exactly at the centre,
+    <code>rx</code> and <code>ry</code> are zero, the twist is zero, and the box just slides. Push
+    at a corner and they are not zero, so the same push also spins it. Nothing in the engine
+    decides &ldquo;this should rotate&rdquo; &mdash; it falls out of where you pushed.</p>
+    <p class="note">It is why hitting a domino near the top topples it and hitting the base
+    shoves it along. Same push, different <code>rx, ry</code>.</p>
 
     <h3>Why immovable objects are free</h3>
     <p>A wall does not have infinite mass in the code. It has <strong>zero <em>inverse</em>
