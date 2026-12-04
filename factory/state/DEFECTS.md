@@ -499,8 +499,13 @@ underlying cause found first.
 **Consequence for `ui-dev`**: build the render list from `bodies()` and treat events as deltas
 thereafter, rather than constructing it from `bodyAdded`. Otherwise a scene load emits one event
 per body and anything counting them double-counts.
-**Status**: open — carried into the UI notes; whoever next opens `src/core/world/scene.ts` can
-decide whether to suppress the queue during load
+**Status**: **fixed in the UI** (T015 addendum), open in the core. It was a live defect, not just
+a note: the queued backlog put **303 lines into a 60-line Events panel on every `08-stress-300`
+load**, flushing out everything useful. `Sim` now records the id set present after a load and lets
+the first `bodyAdded` naming each one consume it silently — initial population is not a delta, a
+rule `spawn` still is, and tests assert a `loadScene` and a `reset()` each re-arm the suppression
+rather than leaking it. The core still queues them; whoever next opens
+`src/core/world/scene.ts` can decide whether to suppress at source.
 
 ### D031 — seven world-pipeline coverage gaps — severity: mixed; one load-bearing
 **Found by**: `gatekeeper` on T012. In **every** one the implementation is correct and the mutant

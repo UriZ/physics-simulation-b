@@ -364,3 +364,19 @@ verified — reproduce it before you build on it.
 - **`contactA/contactB` (indices, step 7, valid within the sub-step) and `contactUidA/contactUidB`
   (uids, step 12, valid until the next sub-step) answer different questions.** Do not merge them:
   the island builder needs indices and the debug reader must survive a body removal.
+
+## From the application, addendum (T015, `ui-dev`) — the first entry will catch an oracle author
+
+- **A settled pile legitimately reports ZERO contacts, and `stats().contactCount` goes to 0 with
+  it.** Any assertion of the form "a resting stack has contacts" — against `contacts()` **or**
+  against `stats().contactCount` — fails against a *correct* engine, because a sleeping island
+  produces no constraints at all. The **touching set** is what persists across sleep, and it is not
+  reachable from §2 at any point: the event bus is the only way to observe it. Verified on
+  `08-stress-300`: 725 live constraints while active, 0 once all 300 bodies are asleep.
+- **The contact-marker lag is an identity, not a bound: `lag = speed x fixedTimeStep`, exactly.**
+  T015 reproduced this rather than quoting my figure (TRAPS trust rule) and pinned it to three
+  decimals over 200 sub-steps: a circle rolling at 6.00 m/s puts its marker 10.00 cm behind the
+  point beneath its centre, against `6/60 = 10.00`. My earlier "6.7 cm at 4 m/s" is the same law
+  (`4/60`). **Correction to the T017 entry above**, which stated it as an upper bound of "one
+  sub-step of travel" — true but weaker than the fact. Anything reasoning about this should use
+  the identity and read the scene's own `fixedTimeStep` rather than assuming 1/60.

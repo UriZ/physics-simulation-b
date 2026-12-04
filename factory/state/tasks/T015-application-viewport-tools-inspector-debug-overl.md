@@ -185,3 +185,64 @@ dense pile, un-derated, so the §5 60 fps MUST has real headroom — but it is y
 - A `-0` turns up immediately in UI arithmetic: `0 * strength` for an axis-aligned normalised drag direction. `toEqual({ x: -0 })` and `toEqual({ x: 0 })` are different assertions. TRAPS said so for the core; it applies just as much above it.
 
 **Factory feedback**: My boundary (`src/app/**`, `index.html`, `test/app/**`) excludes `README.md`, which §5 lists as a MUST *in my own brief* and which my task's Acceptance section does not mention — so the brief asked me to satisfy a requirement I was structurally unable to touch, and the only reason it is not a silent gap is that §1.6 made me look for one. A brief that quotes a spec section as scope should either widen the boundary to cover every MUST in it or name the excluded ones explicitly. The second gap in the same shape: `browser-qa` owns the browser suite, but the two most expensive bugs in this task (the 300×150 canvas and the pick slop) were only findable in a real browser, and I was told not to write browser automation. I found them by writing throwaway Playwright scripts in the scratchpad — which was the right call and is also exactly the activity the brief discourages. "Do not write *committed* browser tests" would have been unambiguous; "do not write browser automation yourself" nearly cost two shipped defects.
+
+### Addendum — ui-dev — 2026-12-04T05:58:00Z — same attempt, work continued after T017 landed
+
+Appended rather than edited into the handoff above, per PROTOCOL §1 (one `## Handoff` per attempt,
+never edited). Everything above still holds; this records four changes made after it.
+
+**Gates**: `GATE_RESULT PASS :: boundaries:PASS seals:PASS constraints:PASS testids:PASS build:PASS`
+(891 tests, 186 of them mine)
+
+1. **The contacts layer ships on the exact `contacts()` reader, not the approximation.** T017 had
+   already landed when I wired it, and `Sim.contacts()` detects it at runtime, so the §5 MUST
+   "contact points and normals" is `done` and *not* the stale-first-touch version. The event
+   mirror was kept, but it is no longer a fallback — see 2.
+
+2. **A sleeping island now draws dimmed markers instead of none.** The pipeline drops a pair with
+   no awake dynamic side, so `contacts()` correctly returns **0 constraints for a settled pile**
+   while the touching set still holds every pair. Browser-verified on `08-stress-300`: 725 live
+   constraints while the pile is active, 300 bodies asleep and 0 live constraints once it settles.
+   Hiding the markers there makes correct engine behaviour look like a broken overlay, so the
+   event mirror supplies those pairs as `live: false` and the renderer draws them at 30% alpha.
+   This is why keeping both sources is one code path with two meanings rather than two code paths.
+
+3. **The marker lag is a law, and I reproduced it rather than quoting it.** The orchestrator
+   reported "up to one sub-step, 6.7 cm at 4 m/s". It is not a bound — it is the identity
+   **`lag = speed x fixedTimeStep`**. Measured independently: a circle rolling at **6.00 m/s**
+   puts its marker **10.00 cm** behind the point beneath its centre, against `6/60 = 10.00 cm`.
+   `test/app/drag.test.ts` asserts `lag ≈ speed * timeStep` to three decimals over 200 sub-steps,
+   so the claim the UI makes is pinned by a test.
+   Because it is a law, the overlay quotes it **live for the selection** rather than as a vague
+   caveat: the hint reads `contacts: solver geometry, markers trail by speed x 0.0167 s
+   (15.9 cm for ball)`. "15.9 cm behind, for this body, right now" is a usable number;
+   "lags by one sub-step" is not. `Sim.timeStep` reads the scene's own `fixedTimeStep` rather than
+   assuming 1/60, and is cached at load because the only way to read it is `serialize()` and the
+   hint refreshes at 10 Hz.
+
+4. **D030 was a live defect in my Events panel and is fixed.** `loadScene` leaves a `bodyAdded`
+   queued for every body it loaded and the bus delivers them on the first step after the load.
+   Confirmed by hand (`bodyAdded g`, `bodyAdded a` on the first step of a two-body scene), and the
+   consequence was **303 lines into a 60-line Events panel every time `08-stress-300` was opened**,
+   flushing out everything useful. `Sim` now records the id set present after the load and the
+   first `bodyAdded` naming each one consumes it silently — so the initial population is not
+   reported as deltas, while a genuinely new body (including a rule `spawn`) still is. Measured
+   after the fix: **0 lines** in the panel after loading 303 bodies. Two tests, one of which checks
+   that a `loadScene` and a `reset()` each re-arm the suppression rather than leaking it.
+
+Also dropped the `f{k}` field-addressing workaround: T017 serializes field ids, verified
+(`f0`/`f1`, and `remove("f1")` leaves `f0`). `fieldHandle` keeps a positional fallback for a
+hand-authored scene predating the change and that is the one line to delete when it stops
+mattering.
+
+**Numbers unchanged** by any of this — the performance figures in the handoff above were all
+measured on the full-size canvas after the two layout/pick fixes, and `891 passed` is the current
+whole-repo suite. Still zero `console.error` and zero uncaught exceptions, re-verified across a
+session that loads 303 bodies, toggles the contacts layer, runs for 13 s to full sleep, and selects
+a moving body.
+
+**One trap to add to the three above**: a **settled pile legitimately reports zero contacts**, and
+`stats().contactCount` goes to 0 with it. Anything asserting "a resting stack has contacts" against
+either `contacts()` or `contactCount` will fail for a correct engine. The touching set is the thing
+that persists across sleep, and it is not reachable from §2 — the event bus is the only way to
+observe it, which is what my mirror is for.
