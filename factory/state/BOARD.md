@@ -3,7 +3,7 @@
 Derived from `factory/state/tasks/`. Regenerate with `node factory/bin/board.mjs` — never
 hand-edit, because the task files are the source of truth and this would drift.
 
-**11 tasks** — 6 ready, 5 done
+**12 tasks** — 7 ready, 5 done
 
 | id | title | stage | owner | status | att | gates |
 |---|---|---|---|---|---|---|
@@ -18,6 +18,7 @@ hand-edit, because the task files are the source of truth and this would drift.
 | T009 | Contact solver: sequential impulses, friction, warm starting, position pass | core-unit | physics-dev | ready | 1/3 | - |
 | T010 | Fix D001 ghost body and D003 weak assertions in bodies | core-unit | physics-dev | ready | 1/2 | - |
 | T011 | Close coverage gaps D008-D012 in collide and broadphase tests | core-unit | invariant-engineer | ready | 1/2 | - |
+| T012 | World pipeline: public surface, event bus, sensors, serialize and loadScene | core-impl | physics-dev | ready | 1/3 | - |
 
 Gates column: one character per gatekeeper verdict in order, P=PASS F=FAIL. `FP` means it was
 sent back once and passed on the second attempt.
