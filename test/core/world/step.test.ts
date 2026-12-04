@@ -129,6 +129,26 @@ describe('stats()', () => {
   })
 })
 
+describe('diagnostics()', () => {
+  it('hands out a copy, so a caller clearing it cannot wipe the world\'s own record', () => {
+    // `diagnostics()` is the only channel §7.3 leaves for an unresolved material, a duplicate id
+    // or dropped time, and an app that drains it — reads the list, shows it, empties it — is the
+    // obvious consumer. Returning the live array makes that drain delete the world's record,
+    // and makes an app's own `push` into the returned list indistinguishable from a real
+    // diagnostic on the next read.
+    const w = world()
+    w.on('bodyAdded', () => { w.step() })
+    w.addBody(circle('ball', 0, 5, 0.25))
+    w.step()
+
+    const drained = w.diagnostics()
+    expect(drained).toEqual(['step() called from inside an event callback; ignored'])
+    drained.length = 0
+    drained.push('injected by the caller')
+    expect(w.diagnostics()).toEqual(['step() called from inside an event callback; ignored'])
+  })
+})
+
 describe('re-entrancy', () => {
   it('ignores a step() called from inside an event callback, and says so', () => {
     const w = world()

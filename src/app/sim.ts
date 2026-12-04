@@ -71,13 +71,25 @@ export const DRAG_DAMPING = 1
  */
 export const DRAG_MAX_PULL = 0.35
 
-/** A contact for the debug overlay. `exact` is false when it came from the event mirror. */
+/**
+ * A contact for the debug overlay.
+ *
+ * `live` distinguishes the two things the layer draws, and they mean genuinely different things:
+ *
+ *  - `live: true` — a constraint the solver is currently solving, from `WorldInternal.contacts()`.
+ *  - `live: false` — a pair in the **touching set** with no constraint behind it, which is what a
+ *    *sleeping* island looks like. The pipeline drops a pair with no awake dynamic side, so a
+ *    settled pile has zero constraints while still being very much in contact. Drawing nothing
+ *    there makes a correct engine look broken, so these are drawn dimmed instead, from the event
+ *    mirror, with the point as of `contactBegin` — which for something that has been asleep for
+ *    half a second is exactly where it still is.
+ */
 export interface AppContact {
   a: string
   b: string
   point: Vec2
   normal: Vec2
-  exact: boolean
+  live: boolean
 }
 
 /**
@@ -111,6 +123,11 @@ export class Sim {
   private shapesDirty = false
   private unsubscribe: (() => void)[] = []
   private contactMirror = new Map<string, AppContact>()
+  /**
+   * The ids `loadScene` will replay a `bodyAdded` for (D030). See `logWorthy`.
+   */
+  private loadBacklog = new Set<string>()
+  private h = 1 / 60
   private diagCursor = 0
   private paused = true
   private frameDtMs = 0
@@ -177,6 +194,12 @@ export class Sim {
     this.diagCursor = 0
     this.contactMirror.clear()
     this.resyncShapes()
+    const h = this.world.serialize().world?.fixedTimeStep
+    this.h = typeof h === 'number' && h > 0 ? h : 1 / 60
+    // Recorded *after* the shape mirror is built, so it is exactly the set `populate` queued an
+    // event for (D030). Each id is consumed by the first `bodyAdded` that names it, so a body
+    // genuinely re-added under the same id later is still reported.
+    this.loadBacklog = new Set(this.shapes.keys())
     this.attach()
     this.drainDiagnostics()
   }
@@ -188,6 +211,11 @@ export class Sim {
         // The id alone; §2's event carries no desc. An id the cache has not seen means a rule
         // spawned it, so the cache is marked stale and re-synced once on the next frame.
         if (e.a !== undefined && !this.shapes.has(e.a)) this.shapesDirty = true
+        // D030: `loadScene` leaves a `bodyAdded` queued for every body it loaded, which the bus
+        // delivers on the first step after the load. Those are the initial population, not
+        // deltas — forwarding them would put 303 lines into the Events panel every time
+        // `08-stress-300` is opened and flush everything useful out of it.
+        if (e.a !== undefined && this.loadBacklog.delete(e.a)) return
         this.cb.onEvent(e)
       }),
       w.on('bodyRemoved', e => {
@@ -258,7 +286,7 @@ export class Sim {
       b: e.b,
       point: e.point ?? { x: 0, y: 0 },
       normal: e.normal ?? { x: 0, y: 1 },
-      exact: false,
+      live: false,
     })
   }
 
@@ -293,13 +321,28 @@ export class Sim {
    */
   contacts(): AppContact[] {
     const reader = this.world as unknown as Partial<ContactReader>
-    if (typeof reader.contacts === 'function') {
-      return reader.contacts().map(c => ({ ...c, exact: true }))
+    if (typeof reader.contacts !== 'function') {
+      // No exact reader: the mirror is all there is, and none of it is live geometry.
+      return [...this.contactMirror.values()]
     }
-    return [...this.contactMirror.values()]
+    const live = reader.contacts().map(c => ({ ...c, live: true }))
+
+    // Add the touching pairs the solver is not solving — a sleeping island. Keyed both ways round
+    // because the mirror is keyed by the `contactBegin` event's (a, b) and `contacts()` reports
+    // the constraint's own ordering; there is no guarantee the two agree, and a pair drawn twice
+    // (once bright, once dim) would be worse than the problem being solved.
+    const seen = new Set<string>()
+    for (const c of live) {
+      seen.add(`${c.a} ${c.b}`)
+      seen.add(`${c.b} ${c.a}`)
+    }
+    for (const c of this.contactMirror.values()) {
+      if (!seen.has(`${c.a} ${c.b}`)) live.push(c)
+    }
+    return live
   }
 
-  get contactsAreExact(): boolean {
+  get contactsAreLive(): boolean {
     return typeof (this.world as unknown as Partial<ContactReader>).contacts === 'function'
   }
 
@@ -388,6 +431,15 @@ export class Sim {
   // --- queries ----------------------------------------------------------------------------
 
   bodies(): BodyState[] { return this.world.bodies() }
+
+  /**
+   * The world's fixed sub-step in seconds. Read from the scene rather than assumed to be 1/60,
+   * because §3 lets a scene set it and the contact-marker lag is exactly `speed * this`.
+   *
+   * Cached at load: it cannot change without a new world, and the only way to read it is
+   * `serialize()`, which the UI asks for ten times a second while the contacts layer is on.
+   */
+  get timeStep(): number { return this.h }
 
   /**
    * The topmost body containing a world point. Later bodies win, which puts the most recently

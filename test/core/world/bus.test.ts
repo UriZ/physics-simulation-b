@@ -71,6 +71,25 @@ describe('createEventBus', () => {
     expect(seen).toEqual(['first', 'third', 'first', 'third'])
   })
 
+  it('honours a listener unsubscribing ITSELF without skipping the subscriber behind it', () => {
+    // The test above has the *first* listener unsubscribe a *peer*, which only proves the removed
+    // subscriber stops being called. This one is the case the deferral exists for: compacting at
+    // the moment `first` drops itself would splice index 0 out from under the loop, so `k++`
+    // would step past `second` entirely and deliver only `third` for this event.
+    const seen: string[] = []
+    const bus = createEventBus()
+    let offFirst = (): void => {}
+    offFirst = bus.on('emit', () => { seen.push('first'); offFirst() })
+    bus.on('emit', () => { seen.push('second') })
+    bus.on('emit', () => { seen.push('third') })
+    bus.queue(ev('a'))
+    bus.queue(ev('b'))
+    bus.flush()
+    // Event 'a' still reaches all three — `first` included, since it was live when the event was
+    // delivered to it — and 'b' reaches the two survivors.
+    expect(seen).toEqual(['first', 'second', 'third', 'second', 'third'])
+  })
+
   it('catches a throwing listener, reports it, and still runs the rest', () => {
     const errors: string[] = []
     const bus = createEventBus((err) => { errors.push((err as Error).message) })

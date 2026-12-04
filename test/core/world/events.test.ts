@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { COLLIDE } from '../../../src/core/collide/tuning'
-import { box, circle, ground, log, steps, world } from './harness'
+import { box, circle, fromScene, ground, log, steps, viaJson, world } from './harness'
 
 describe('body lifecycle events', () => {
   it('bodyAdded carries the assigned id and is dispatched on the next step', () => {
@@ -112,6 +112,56 @@ describe('contactBegin', () => {
       expect(e.point).toBeUndefined()
       expect(e.impulse).toBeUndefined()
     }
+  })
+})
+
+describe('contactEnd ordering', () => {
+  /**
+   * Five balls dropped from increasing heights onto one static floor, settled, then teleported
+   * away in a single edit so all five pairs end in one sub-step.
+   *
+   * The staggered landing is what makes the test bite. `carryFrozen` appends a pair whose two
+   * bodies are both frozen to the *end* of the next sub-step's set, so as each ball falls asleep
+   * its pair moves behind the ones still awake — and by the time the pile is fully settled the
+   * insertion order is the exact reverse of the uid order. The teleport is `editBody`'s position
+   * patch rather than an upward velocity because a velocity leaves the pair touching for one more
+   * sub-step (`cp.sep` is captured at step 8, before `integratePositions`), and that sub-step
+   * rebuilds the set from live contacts in ascending order, erasing the very thing under test.
+   */
+  const settledPile = (): ReturnType<typeof world> => {
+    const w = world()
+    w.addBody(ground('floor', { restitution: 0 }))
+    for (let i = 1; i <= 5; i++) {
+      w.addBody(circle(`ball${i}`, i * 2, 0.3 + (i - 1) * 1.5, 0.3, { restitution: 0 }))
+    }
+    steps(w, 400)
+    expect(w.bodies().filter(b => b.asleep).map(b => b.id))
+      .toEqual(['ball1', 'ball2', 'ball3', 'ball4', 'ball5'])
+    return w
+  }
+
+  const endsAfterTeleport = (w: ReturnType<typeof world>): string[] => {
+    const events = log(w)
+    for (let i = 1; i <= 5; i++) w.editBody(`ball${i}`, { position: { x: i * 2, y: 40 } })
+    w.step()
+    return events.of('contactEnd').map(e => `${e.a}/${e.b}`)
+  }
+
+  it('emits in ascending uid-pair order, not in the order the pairs were recorded', () => {
+    // Ascending, i.e. ball1 first — the reverse of the insertion order the settling produced.
+    expect(endsAfterTeleport(settledPile())).toEqual([
+      'floor/ball1', 'floor/ball2', 'floor/ball3', 'floor/ball4', 'floor/ball5',
+    ])
+  })
+
+  it('is a function of the state, so a reloaded world ends its contacts in the same order', () => {
+    // The reason the sort is there at all: `loadScene` rebuilds the touching set from a sorted
+    // array, so its insertion order is ascending whatever the saved world's was. Without the
+    // sort these two worlds — identical in every serialised number — dispatch their ends in
+    // opposite orders, and the event stream becomes a function of history rather than of state.
+    const saved = settledPile()
+    const reloaded = fromScene(viaJson(saved.serialize()))
+    expect(endsAfterTeleport(reloaded)).toEqual(endsAfterTeleport(saved))
   })
 })
 

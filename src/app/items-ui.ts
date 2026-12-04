@@ -5,12 +5,16 @@
  * Addressing a **joint** is easy — `SceneJoint` carries the handle `id` that `jointToDesc`
  * emits, so `remove(id)` works after any number of saves and loads.
  *
- * Addressing a **field** is not, and the mechanism is worth stating because it is a coupling
- * rather than a contract: §2's `FieldDesc` has no `id`, so `serialize()` emits fields without
- * one. `populate` adds a scene's fields in array order against a fresh `nextField` counter, so
- * field *k* in `scene.fields` is `f{k}` — which is what this file relies on. It holds today and
- * `factory/state/TRAPS.md` records it; T017 is adding an explicit id, and when it lands
- * `fieldHandle` is the single place to change.
+ * Addressing a **field** used to be the awkward half. §2's `FieldDesc` has no `id`, so an earlier
+ * `serialize()` emitted fields without one and this file addressed field *k* as `f{k}` — correct
+ * only because `populate` happens to add fields in array order against a fresh counter, which a
+ * reorder would have broken silently. T017 fixed it at the source: `SceneField` carries an
+ * optional `id` the way `SceneJoint` already did, `serialize()` always emits it, and `pushField`
+ * prefers a supplied one, so `remove(handleId)` survives a save and reload. Verified: a
+ * two-field world serialises to `f0`/`f1` and `remove("f1")` leaves `f0`.
+ *
+ * The positional fallback in `fieldHandle` is kept for a hand-authored scene that predates the
+ * change, and is the one line to delete if that ever stops mattering.
  */
 import type { FieldDesc, Region, SceneJoint } from '../core'
 import { button, el, trim } from './dom'

@@ -220,6 +220,51 @@ describe('the drag constraint', () => {
     expect(sim.world.getBody('b0')?.asleep).toBe(false)
   })
 
+  it('reports the fixed timestep, which the contact-marker lag is derived from', () => {
+    const sim = new Sim(quietCallbacks(), stackScene(1))
+    expect(sim.timeStep).toBeCloseTo(1 / 60, 15)
+
+    // A scene may set its own, and `lag = speed * h` has to follow it rather than assume 1/60.
+    const slow = stackScene(1)
+    slow.world = { gravity: { x: 0, y: -9.81 }, fixedTimeStep: 1 / 240, seed: 0 }
+    sim.loadScene(slow)
+    expect(sim.timeStep).toBeCloseTo(1 / 240, 15)
+  })
+
+  it('places the contact marker exactly one sub-step of travel behind a rolling body', () => {
+    // Reproducing the mechanism rather than trusting it: `contacts()` returns prepare-time
+    // geometry (pipeline step 8), and nothing afterwards updates it because the position pass
+    // moves bodies, not points. So the lag is the identity `speed * fixedTimeStep` — not a fuzzy
+    // bound. This is what the overlay's hint line tells the user, so it had better be true.
+    const scene: Scene = {
+      version: 1,
+      world: { gravity: { x: 0, y: -9.81 }, fixedTimeStep: 1 / 60, seed: 0 },
+      bodies: [
+        { id: 'g', shape: { kind: 'box', width: 400, height: 1 }, position: { x: 0, y: -0.5 },
+          static: true, friction: 0.6, restitution: 0 },
+        { id: 'c', shape: { kind: 'circle', radius: 0.5 }, position: { x: 0, y: 0.5 },
+          velocity: { x: 6, y: 0 }, angularVelocity: -12, friction: 0.6, restitution: 0 },
+      ],
+    }
+    const sim = new Sim(quietCallbacks(), scene)
+    settle(sim, 120)
+
+    let worst = 0, atSpeed = 0
+    for (let i = 0; i < 200; i++) {
+      sim.stepOnce()
+      const b = sim.world.getBody('c')!
+      for (const c of sim.contacts()) {
+        if (!c.live || (c.a !== 'c' && c.b !== 'c')) continue
+        // Where the contact point is *now*: directly beneath the circle's centre.
+        const lag = Math.hypot(c.point.x - b.position.x, c.point.y - (b.position.y - 0.5))
+        if (lag > worst) { worst = lag; atSpeed = Math.hypot(b.velocity.x, b.velocity.y) }
+      }
+    }
+    expect(atSpeed).toBeGreaterThan(1)
+    // Measured 10.00 cm at 6.00 m/s against 6/60 = 10.00 cm. One sub-step, to within rounding.
+    expect(worst).toBeCloseTo(atSpeed * sim.timeStep, 3)
+  })
+
   it('reports travel so the UI can say what the constraint achieved', () => {
     const sim = new Sim(quietCallbacks(), stackScene(1))
     settle(sim, 60)
@@ -351,10 +396,72 @@ describe('Sim lifecycle', () => {
     for (const c of contacts) {
       expect(Number.isFinite(c.point.x) && Number.isFinite(c.point.y)).toBe(true)
       expect(Math.hypot(c.normal.x, c.normal.y)).toBeCloseTo(1, 6)
-      // Honest about its provenance: `exact: false` means "from the `contactBegin` mirror", which
-      // the hint line surfaces. With the core's `contacts()` present it is true.
-      expect(c.exact).toBe(sim.contactsAreExact)
+      // `live` distinguishes a solver constraint from a touching-but-asleep pair; with the
+      // core's `contacts()` present, an awake pile's contacts are all live.
+      expect(c.live).toBe(sim.contactsAreLive)
     }
+  })
+
+  it('does not replay loadScene\'s bodyAdded backlog as events (D030)', () => {
+    // `loadScene` leaves a `bodyAdded` queued for every body it loaded and the bus delivers them
+    // on the first step after the load. They are the initial population, not deltas: forwarding
+    // them puts one line per body into the Events panel on every scene load, which for
+    // `08-stress-300` is 303 lines and flushes everything useful out of a bounded log.
+    const events: string[] = []
+    const sim = new Sim({
+      onDiagnostics: () => {},
+      onWorldChanged: () => {},
+      onEvent: e => { if (e.type === 'bodyAdded' || e.type === 'bodyRemoved') events.push(`${e.type} ${e.a}`) },
+    }, stackScene(4))
+
+    settle(sim, 3)
+    expect(events, 'the five loaded bodies must not be reported as additions').toEqual([])
+
+    // A body genuinely added afterwards still is.
+    const id = sim.addBody({ shape: { kind: 'circle', radius: 0.2 }, position: { x: 3, y: 4 } })
+    sim.stepOnce()
+    expect(events).toEqual([`bodyAdded ${id}`])
+
+    // And so is one a rule spawns, which is the case the mirror depends on.
+    sim.removeBody(id)
+    sim.stepOnce()
+    expect(events).toContain(`bodyRemoved ${id}`)
+  })
+
+  it('reloading re-arms the backlog suppression rather than leaking it', () => {
+    const events: string[] = []
+    const sim = new Sim({
+      onDiagnostics: () => {},
+      onWorldChanged: () => {},
+      onEvent: e => { if (e.type === 'bodyAdded') events.push(String(e.a)) },
+    }, stackScene(2))
+    settle(sim, 2)
+    sim.loadScene(stackScene(3))
+    settle(sim, 2)
+    sim.reset()
+    settle(sim, 2)
+    expect(events).toEqual([])
+  })
+
+  it('draws sleeping contacts dimmed rather than hiding them', () => {
+    // A settled pile has zero solver constraints — the pipeline drops a pair with no awake
+    // dynamic side — while the touching set still holds every pair. Showing nothing there makes
+    // correct engine behaviour look like a broken overlay, so those pairs come back as
+    // `live: false` from the event mirror and the renderer dims them.
+    const sim = new Sim(quietCallbacks(), stackScene(3))
+    settle(sim, 20)
+    const awake = sim.contacts()
+    expect(awake.length).toBeGreaterThan(0)
+    expect(awake.every(c => c.live)).toBe(true)
+
+    settle(sim, 700)
+    expect(sim.world.bodies().some(b => b.asleep), 'the pile should be asleep').toBe(true)
+    const asleep = sim.contacts()
+    expect(asleep.length, 'a sleeping pile must still show its contacts').toBeGreaterThan(0)
+    expect(asleep.every(c => !c.live), 'and all of them as dormant').toBe(true)
+    // No pair is reported twice, once live and once dormant.
+    const keys = asleep.map(c => [c.a, c.b].sort().join('|'))
+    expect(new Set(keys).size).toBe(keys.length)
   })
 
   it('does not re-report diagnostics it has already surfaced', () => {

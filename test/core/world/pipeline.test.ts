@@ -105,6 +105,57 @@ describe('pipeline step 16: the destroy queue', () => {
     expect(w.bodies().map(b => b.id)).toEqual(['wall'])
     expect(events.of('bodyRemoved').length).toBe(1)
   })
+
+  it('two rules destroying one body remove ONE body, not the one that shifts into its row', () => {
+    // The dedupe in `queueDestroy` is the only thing standing between a duplicated queue entry
+    // and a *second* removal at the same index — which, because `removeBodyAt` shifts every row
+    // above `i` down by one (ADR-009 forbids swap-with-last), takes the body that was at `i + 1`.
+    //
+    // The test above cannot see that: with the bullet at the highest index, the duplicate entry
+    // is out of range by the time it is reached and `applyQueues`' bounds check discards it. The
+    // bystander here occupies index 2, so the duplicate is *in* range and destroys an innocent
+    // body. Two rules rather than one rule with two actions, because that is the authored shape
+    // of the failure: neither rule can see what the other queued.
+    const w = world({ gravity: { x: 0, y: 0 } })
+    w.addBody(box('wall', 0, 0, 1, 1, { tags: ['wall'] }))           // index 0
+    w.addBody(box('bullet', 1.4, 0, 1, 1, { tags: ['bullet'] }))     // index 1 — the target
+    w.addBody(box('bystander', 20, 0, 1, 1, { tags: ['bystander'] })) // index 2 — shifts into 1
+    for (const id of ['score-it', 'count-it']) {
+      w.addRule({
+        id,
+        when: { event: 'contact', a: 'bullet', b: 'wall' },
+        then: [{ do: 'destroy', target: 'a' }],
+      })
+    }
+    const events = log(w)
+    w.editBody('bullet', { velocity: { x: -2, y: 0 } })
+    steps(w, 30)
+
+    expect(w.bodies().map(b => b.id)).toEqual(['wall', 'bystander'])
+    expect(events.of('bodyRemoved').map(e => e.a)).toEqual(['bullet'])
+    // Both rules did fire, so the test is measuring the dedupe and not a rule that never ran.
+    expect(events.of('ruleFired').map(e => e.ruleId)).toEqual(['score-it', 'count-it'])
+  })
+})
+
+describe('pipeline step 17: flush() runs after the rules, not before them', () => {
+  it('a contactBegin listener sees the score the rule that contact triggered already added', () => {
+    // `evaluateContactRules` is step 15 and `flush()` is step 17, so by the time a listener runs
+    // the rules fired by *its own* event have already applied their actions. A `flush()` hoisted
+    // above step 15 still delivers every event and still scores — it just delivers them one
+    // sub-step early relative to the rules, and a listener reading `score()` then observes 0.
+    const w = world()
+    w.addBody(ground('floor', { tags: ['floor'], restitution: 0 }))
+    w.addBody(circle('ball', 0, 0.6, 0.5, { tags: ['ball'], restitution: 0 }))
+    w.addRule({ when: { event: 'contact', a: 'ball', b: 'floor' }, then: [{ do: 'score', amount: 1 }] })
+
+    const seen: number[] = []
+    w.on('contactBegin', () => { seen.push(w.score()) })
+    steps(w, 60)
+
+    expect(seen).toEqual([1])
+    expect(w.score()).toBe(1)
+  })
 })
 
 describe('pipeline step 9: joints are solved per island and sleeping islands are skipped', () => {

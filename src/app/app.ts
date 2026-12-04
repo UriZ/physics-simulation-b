@@ -158,6 +158,9 @@ export class App {
       this.lastInspectorPoll = time
       this.inspector.refresh()
       this.flushEvents()
+      // The hint quotes the selection's live marker lag, so it is refreshed with the inspector
+      // rather than only when a tool or a layer changes.
+      if (this.flags.contacts && this.selectedId !== null) this.updateHint()
     }
     requestAnimationFrame(this.frame)
   }
@@ -850,6 +853,17 @@ export class App {
     this.shell.eventsLog.style.whiteSpace = 'pre-wrap'
   }
 
+  /** The marker lag for the selected body, in centimetres, when it is moving enough to notice. */
+  private laggedBy(): string {
+    const id = this.selectedId
+    if (id === null) return ''
+    const b = this.sim.world.getBody(id)
+    if (b === undefined) return ''
+    const speed = Math.hypot(b.velocity.x, b.velocity.y)
+    const cm = speed * this.sim.timeStep * 100
+    return cm < 0.5 ? '' : ` (${trim(cm, 1)} cm for ${id})`
+  }
+
   private updateHint(): void {
     const hints: Record<ToolId, string> = {
       select: 'Drag a body to grab it with a soft constraint · drag empty space to pan · wheel to zoom',
@@ -863,9 +877,16 @@ export class App {
     // The contacts layer needs a caveat either way, and which caveat depends on whether the core
     // offers an exact reader — a settled pile showing no contact markers would otherwise read as
     // a broken overlay rather than as a sleeping island with no constraints.
+    // The contacts layer's two caveats belong in the UI, not only in a comment: the solver's
+    // contact geometry is captured before the position pass, so a marker trails a moving body by
+    // exactly `speed * timestep`; and a sleeping island has no constraints at all. Both look like
+    // bugs and neither is one. The lag is quoted at the selection's own speed when there is one,
+    // because "10 cm behind" is a far more useful thing to read than "one sub-step".
     const contactNote = this.flags.contacts
-      ? (this.sim.contactsAreExact
-          ? '\ncontacts: live constraints — a sleeping island has none'
+      ? (this.sim.contactsAreLive
+          ? `\ncontacts: solver geometry, markers trail by speed x ${trim(this.sim.timeStep, 4)} s` +
+            `${this.laggedBy()}` +
+            '\ndim markers = touching but asleep (no constraint)'
           : '\ncontacts: from contact events, point as of first touch')
       : ''
     this.shell.hint.textContent =

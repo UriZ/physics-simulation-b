@@ -81,6 +81,8 @@ const C = {
   selected: '#ffd166',
   velocity: '#5ce1a6',
   contact: '#ff6b6b',
+  /** A touching pair with no live constraint: a sleeping island. */
+  contactDormant: 'rgba(255, 107, 107, 0.3)',
   aabb: 'rgba(130,200,255,0.45)',
   joint: '#c98bdb',
   field: 'rgba(120,230,210,0.55)',
@@ -323,24 +325,51 @@ export class Renderer {
     ctx.stroke()
   }
 
-  /** Contact points and their normals. See `Sim.contacts()` on where these come from. */
+  /**
+   * Contact points and their normals, in two passes with different meanings.
+   *
+   * **Bright** are live solver constraints from `WorldInternal.contacts()`. **Dim** are pairs in
+   * the touching set with no constraint behind them, i.e. a sleeping island — the pipeline drops
+   * a pair with no awake dynamic side, so a settled pile has zero constraints while still being
+   * in contact. Hiding those makes correct engine behaviour look like a broken overlay.
+   *
+   * The bright markers are **prepare-time geometry**: `prepareContacts` writes the point at
+   * pipeline step 8 and nothing afterwards updates it, because the position pass moves bodies and
+   * not points. So a marker trails its body by exactly one sub-step of travel.
+   *
+   * That is not a fuzzy "up to one sub-step" — it is the identity `lag = speed * fixedTimeStep`,
+   * reproduced here rather than taken on trust: a circle rolling at 6.00 m/s puts its marker
+   * **10.00 cm** behind the point directly beneath its centre, against `6/60 = 10.00 cm`. The
+   * same law gives the 6.7 cm at 4 m/s reported from the world gate.
+   *
+   * It is inherent, not a camera-transform bug, and closing it would cost a second narrowphase
+   * per frame for a debug layer. The hint line states it, because an unexplained offset is
+   * exactly the kind of thing someone spends an afternoon hunting in the wrong file.
+   */
   private drawContacts(ctx: CanvasRenderingContext2D, f: Frame, px: number): void {
     const list = f.sim.contacts()
     if (list.length === 0) return
     const r = px * 2.5
     const nlen = px * 14
-    ctx.beginPath()
-    for (const c of list) {
-      ctx.moveTo(c.point.x + r, c.point.y)
-      ctx.arc(c.point.x, c.point.y, r, 0, TAU)
-      ctx.moveTo(c.point.x, c.point.y)
-      ctx.lineTo(c.point.x + c.normal.x * nlen, c.point.y + c.normal.y * nlen)
+
+    for (const live of [false, true]) {
+      let any = false
+      ctx.beginPath()
+      for (const c of list) {
+        if (c.live !== live) continue
+        any = true
+        ctx.moveTo(c.point.x + r, c.point.y)
+        ctx.arc(c.point.x, c.point.y, r, 0, TAU)
+        ctx.moveTo(c.point.x, c.point.y)
+        ctx.lineTo(c.point.x + c.normal.x * nlen, c.point.y + c.normal.y * nlen)
+      }
+      if (!any) continue
+      ctx.fillStyle = live ? C.contact : C.contactDormant
+      ctx.fill()
+      ctx.lineWidth = px * 1.25
+      ctx.strokeStyle = live ? C.contact : C.contactDormant
+      ctx.stroke()
     }
-    ctx.fillStyle = C.contact
-    ctx.fill()
-    ctx.lineWidth = px * 1.25
-    ctx.strokeStyle = C.contact
-    ctx.stroke()
   }
 
   // --- fields and joints -------------------------------------------------------------------

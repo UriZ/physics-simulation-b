@@ -251,6 +251,30 @@ describe("a rolling circle's resting overlap (D029)", () => {
     }
   })
 
+  it('holds whichever side of the constraint the circle is on', () => {
+    // `spinA` and `spinB` are separate fields and the body index decides which one the circle
+    // gets: every other test here adds the ground first, so the circle is always B. Added the
+    // other way round it is A, and a fix applied to one side only reads 0.01775 m here (3.6x the
+    // slop) against 0.00500 on the side it covers.
+    const r = rig()
+    const i = body(r, {
+      shape: { kind: 'circle', radius: 0.25 }, position: { x: -90, y: 1 },
+      velocity: { x: 8, y: -10 }, friction: 0.3, restitution: 0,
+    })
+    const g = body(r, {
+      shape: { kind: 'box', width: 200, height: 1 }, position: { x: 0, y: -0.5 },
+      static: true, friction: 0.3, restitution: 0,
+    })
+    expect(i).toBeLessThan(g)                     // the circle really is the low index
+    steps(r, 400)
+    expect(r.contacts.count).toBe(1)
+    expect(r.contacts.items[0].a).toBe(i)
+    expect(r.contacts.items[0].spinA).toBe(false)
+    expect(r.contacts.items[0].spinB).toBe(true)
+    expect(0.25 - r.s.cy[i]).toBeLessThanOrEqual(SOLVER.linearSlop + 1e-9)
+    expect(r.s.w[i]).toBeLessThan(0)
+  })
+
   it('is the circle exception that does it, not a looser position pass', () => {
     // The guard is per *shape*, so a polygon's contact point is still carried with its rotation —
     // which is load-bearing (TRAPS, T009: four mutants die on it). A spinning box dropped on the

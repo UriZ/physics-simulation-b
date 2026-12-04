@@ -407,10 +407,13 @@ export function applyRestitution(s: BodyStore, c: ContactArray): void {
       const nx = k.nx, ny = k.ny
       for (let p = 0; p < k.count; p++) {
         const cp = k.points[p]
-        // `target < 0` is a target already realised, `jn === 0` a contact that never pushed: a
-        // bounce off a contact that carried no load is the micro-bounce the threshold exists to
-        // remove.
-        if (cp.normalMass === 0 || cp.jn === 0 || cp.target < 0) continue
+        // A negative `target` is one already realised this sub-step. Nothing may realise it
+        // again: a reflecting wave drives an upstream point back into approach, and re-boosting
+        // it there is energy from nowhere.
+        if (cp.target < 0) continue
+        // `jn === 0` is a contact that never pushed: a bounce off a contact that carried no load
+        // is the micro-bounce the threshold exists to remove.
+        if (cp.normalMass === 0 || cp.jn === 0) continue
         const vn = relativeNormalVelocity(s, a, b, cp, nx, ny)
         if (cp.target === 0) {
           // No prepare-time target. Either the threshold dropped it, or this point was not
