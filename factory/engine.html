@@ -1,4 +1,4 @@
-<title>Inside the Engine</title>
+<title>How the Simulation Works</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6,510 +6,199 @@
 
 <style>
   :root {
-    --paper:  #EDEEEA;
-    --panel:  #F8F9F6;
-    --ink:    #151B18;
-    --muted:  #5D665F;
-    --rule:   #CBD0C9;
-    --accent: #1E6B4F;
-    --warn:   #9A6410;
-    --stop:   #A33A2C;
-    --shade:  rgba(30, 107, 79, 0.07);
-
-    --disp: Archivo, "Helvetica Neue", Arial, sans-serif;
-    --body: "Source Serif 4", Georgia, "Times New Roman", serif;
-    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
-    --measure: 68ch;
+    --paper:#EDEEEA; --panel:#F8F9F6; --ink:#151B18; --muted:#5D665F;
+    --rule:#CBD0C9; --accent:#1E6B4F; --shade:rgba(30,107,79,0.07);
+    --disp:Archivo,"Helvetica Neue",Arial,sans-serif;
+    --body:"Source Serif 4",Georgia,serif;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --paper:  #0E1311; --panel: #151C19; --ink: #DEE5E0; --muted: #8A968E;
-      --rule:   #27322C; --accent: #4FB98C; --warn: #D9A94E; --stop: #E0796A;
-      --shade:  rgba(79, 185, 140, 0.10);
+      --paper:#0E1311; --panel:#161D1A; --ink:#DEE5E0; --muted:#8A968E;
+      --rule:#27322C; --accent:#4FB98C; --shade:rgba(79,185,140,0.12);
     }
   }
   :root[data-theme="dark"] {
-    --paper:  #0E1311; --panel: #151C19; --ink: #DEE5E0; --muted: #8A968E;
-    --rule:   #27322C; --accent: #4FB98C; --warn: #D9A94E; --stop: #E0796A;
-    --shade:  rgba(79, 185, 140, 0.10);
+    --paper:#0E1311; --panel:#161D1A; --ink:#DEE5E0; --muted:#8A968E;
+    --rule:#27322C; --accent:#4FB98C; --shade:rgba(79,185,140,0.12);
   }
-
-  * { box-sizing: border-box; }
+  * { box-sizing:border-box; }
   body {
-    margin: 0; background: var(--paper); color: var(--ink);
-    font-family: var(--body); font-size: 1rem; line-height: 1.66;
-    -webkit-font-smoothing: antialiased;
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--body); font-size:1.0625rem; line-height:1.65;
+    -webkit-font-smoothing:antialiased;
   }
-  .wrap { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
-
-  .masthead { padding: 4.5rem 0 2rem; border-bottom: 2px solid var(--ink); }
+  .wrap { max-width:60ch; margin:0 auto; padding:0 1.5rem; }
+  header { padding:4rem 0 1.5rem; }
   .kicker {
-    font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.14em;
-    text-transform: uppercase; color: var(--accent); margin: 0 0 1rem;
+    font-family:var(--mono); font-size:0.7rem; letter-spacing:0.15em;
+    text-transform:uppercase; color:var(--accent); margin:0 0 0.9rem;
   }
   h1 {
-    font-family: var(--disp); font-weight: 700;
-    font-size: clamp(2.3rem, 6.5vw, 3.2rem); line-height: 1.04;
-    letter-spacing: -0.02em; text-wrap: balance; margin: 0;
+    font-family:var(--disp); font-weight:700; font-size:clamp(2.1rem,6vw,2.9rem);
+    line-height:1.05; letter-spacing:-0.02em; margin:0; text-wrap:balance;
   }
-  .standfirst { margin: 1.1rem 0 0; font-size: 1.0625rem; color: var(--muted); }
-
-  section { padding-top: 3rem; }
+  .sub { margin:1rem 0 0; color:var(--muted); }
+  section { padding-top:2.5rem; }
   h2 {
-    font-family: var(--disp); font-weight: 700; font-size: 1.375rem;
-    letter-spacing: -0.01em; margin: 0 0 1.2rem; text-wrap: balance;
+    font-family:var(--disp); font-weight:700; font-size:1.25rem;
+    margin:0 0 1rem; letter-spacing:-0.01em;
   }
-  h3 {
-    font-family: var(--disp); font-weight: 500; font-size: 1.0625rem;
-    margin: 2rem 0 0.5rem;
+  p { margin:0 0 1.2rem; } p:last-child { margin-bottom:0; }
+  strong { font-weight:600; }
+  .steps { display:grid; gap:0; border-top:1px solid var(--rule); margin:0 0 1.2rem; }
+  .steps > div {
+    display:grid; grid-template-columns:2rem 1fr; gap:1rem;
+    padding:0.85rem 0; border-bottom:1px solid var(--rule);
   }
-  p { margin: 0 0 1.4rem; } p:last-child { margin-bottom: 0; }
-  strong { font-weight: 600; }
-  code {
-    font-family: var(--mono); font-size: 0.84em; background: var(--shade);
-    padding: 0.1em 0.34em; color: var(--ink);
+  .steps b {
+    font-family:var(--mono); font-size:0.95rem; color:var(--accent); font-weight:500;
   }
-  .lead { font-size: 1.125rem; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-  .rows { display: grid; gap: 0; border-top: 1px solid var(--rule); margin: 0 0 1.4rem; }
-  .rows > div {
-    display: grid; grid-template-columns: 10rem 1fr; gap: 1.25rem;
-    padding: 0.6rem 0; border-bottom: 1px solid var(--rule); align-items: baseline;
-  }
-  .rows dt { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
-  .rows dd { margin: 0; color: var(--muted); font-size: 0.95rem; }
-  .rows dd b { color: var(--ink); font-weight: 600; }
-  @media (max-width: 36rem) { .rows > div { grid-template-columns: 1fr; gap: 0.1rem; } }
-
-  .note {
-    border-left: 3px solid var(--accent); padding-left: 1rem;
-    color: var(--muted); font-size: 0.95rem;
-  }
-
+  .steps p { margin:0; }
+  .steps span { display:block; color:var(--muted); font-size:0.95rem; margin-top:0.15rem; }
   .band {
-    margin-top: 2.5rem; padding: 2rem 0 1.5rem; background: var(--panel);
-    border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+    margin-top:2rem; padding:1.75rem 0 1.25rem; background:var(--panel);
+    border-top:1px solid var(--rule); border-bottom:1px solid var(--rule);
   }
-  .band figure { margin: 0; }
-  .scroller { overflow-x: auto; padding: 0 1.5rem; }
-  .band svg { display: block; width: 100%; min-width: 52rem; height: auto; color: var(--ink); }
-  figcaption {
-    font-family: var(--disp); font-weight: 500; font-size: 0.8125rem; line-height: 1.5;
-    color: var(--muted); max-width: 56ch; margin: 1.4rem auto 0; padding: 0 1.5rem;
-  }
-
-  .e-box  { fill: var(--paper); stroke: var(--ink); stroke-width: 1.25; }
-  .e-rule { fill: none; stroke: var(--rule); stroke-width: 1.25; }
-  .e-flow { fill: none; stroke: var(--ink); stroke-width: 1.5; }
-  .e-loop { fill: none; stroke: var(--accent); stroke-width: 1.25; stroke-dasharray: 4 3; }
-  .e-num  { font-family: var(--mono); font-size: 13px; fill: var(--accent); font-weight: 500; }
-  .e-ttl  { font-family: Archivo, sans-serif; font-weight: 700; font-size: 13px;
-            fill: var(--ink); letter-spacing: 0.06em; }
-  .e-sub  { font-family: Archivo, sans-serif; font-size: 11px; fill: var(--muted); }
-  .e-fn   { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--ink); }
-  .e-note { font-family: Archivo, sans-serif; font-size: 11.5px; fill: var(--muted); }
-  .e-cap  { font-family: "JetBrains Mono", monospace; font-size: 10.5px;
-            fill: var(--ink); letter-spacing: 0.1em; }
-  .e-dim  { fill: var(--muted); letter-spacing: 0.04em; }
-  .e-acc  { fill: var(--accent); letter-spacing: 0.04em; }
-
+  figure { margin:0; } .scroller { overflow-x:auto; padding:0 1.5rem; }
+  .band svg { display:block; width:100%; min-width:56rem; height:auto; color:var(--ink); }
+  .s-box { stroke:var(--ink); stroke-width:1.25; }
+  .s-arrow, .s-loop { fill:none; stroke:currentColor; stroke-width:1.5; }
+  .s-loop { stroke:var(--accent); stroke-dasharray:4 3; }
+  .s-n { font-family:var(--mono); font-size:12px; fill:var(--accent); }
+  .s-t { font-family:Archivo,sans-serif; font-weight:700; font-size:12px;
+         fill:var(--ink); letter-spacing:0.05em; }
+  .s-s { font-family:Archivo,sans-serif; font-size:11.5px; fill:var(--muted); }
+  .s-loopt { font-family:var(--mono); font-size:11px; fill:var(--accent); letter-spacing:0.06em; }
+  .note { border-left:3px solid var(--accent); padding-left:1rem;
+          color:var(--muted); font-size:0.95rem; }
   .figs {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-    border-top: 1px solid var(--rule); border-left: 1px solid var(--rule);
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));
+    border-top:1px solid var(--rule); border-left:1px solid var(--rule); margin-top:0.5rem;
   }
-  .figs > div {
-    background: var(--panel); border-right: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule); padding: 0.7rem 0.85rem;
-  }
-  .figs dt {
-    font-family: var(--disp); font-weight: 500; font-size: 0.6875rem;
-    letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted);
-    margin: 0 0 0.15rem;
-  }
-  .figs dd {
-    margin: 0; font-family: var(--mono); font-weight: 500; font-size: 1.125rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .code {
-    font-family: var(--mono); font-size: 0.8125rem; line-height: 1.75;
-    background: var(--panel); border: 1px solid var(--rule);
-    padding: 1rem 1.1rem; overflow-x: auto; margin: 0 0 1.4rem;
-    white-space: pre; color: var(--ink);
-  }
-  .code b { color: var(--accent); font-weight: 500; }
-  .code i { color: var(--muted); font-style: normal; }
-  .gloss { display: grid; gap: 0; border-top: 1px solid var(--rule); margin: 0 0 1.4rem; }
-  .gloss > div {
-    display: grid; grid-template-columns: 15rem 1fr; gap: 1.25rem;
-    padding: 0.55rem 0; border-bottom: 1px solid var(--rule); align-items: baseline;
-  }
-  .gloss code { background: none; padding: 0; font-size: 0.8rem; }
-  .gloss p { margin: 0; color: var(--muted); font-size: 0.95rem; }
-  @media (max-width: 40rem) { .gloss > div { grid-template-columns: 1fr; gap: 0.1rem; } }
-  footer { padding: 3rem 0 4rem; color: var(--muted); font-size: 0.9rem; }
+  .figs > div { background:var(--panel); border-right:1px solid var(--rule);
+                border-bottom:1px solid var(--rule); padding:0.6rem 0.8rem; }
+  .figs dt { font-family:var(--disp); font-weight:500; font-size:0.65rem;
+             letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); }
+  .figs dd { margin:0.1rem 0 0; font-family:var(--mono); font-size:1.05rem; }
+  footer { padding:2.5rem 0 4rem; color:var(--muted); font-size:0.9rem; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 </style>
 
-  <header class="masthead"><div class="wrap">
-    <p class="kicker">sim-arm-b &middot; the engine</p>
-    <h1>Inside the Engine</h1>
-    <p class="standfirst">A 2D physics sandbox, written from scratch. No physics library, no maths
-    library, nothing but the language.</p>
-  </div></header>
+<header><div class="wrap">
+  <p class="kicker">sim-arm-b</p>
+  <h1>How the Simulation Works</h1>
+  <p class="sub">Boxes stack, balls bounce, dominoes fall. This is the whole thing.</p>
+</div></header>
 
-  <section><div class="wrap">
-    <h2>What it does</h2>
-    <p class="lead">You place shapes, give them materials, wire up rules, press run, and grab
-    things with the mouse while it is moving. Boxes stack, balls bounce, dominoes topple, things
-    orbit an attractor.</p>
-    <p>Underneath, it answers one question sixty times a second: <strong>given where everything is
-    and how fast it is going, where is everything a sixtieth of a second from now?</strong>
-    Everything else is detail.</p>
-  </div></section>
+<section><div class="wrap">
+  <p>The program does the same five things over and over, sixty times a second. Nothing else
+  happens.</p>
+</div></section>
 
-  <section><div class="wrap">
-    <h2>The loop</h2>
-    <p>The whole program is one loop that never stops. Every time the screen is ready to draw
-    &mdash; usually about sixty times a second &mdash; it does the same three things:</p>
-    <dl class="rows">
-      <div><dt>1 &nbsp;how long?</dt><dd>ask how much real time has passed since the last
-        frame</dd></div>
-      <div><dt>2 &nbsp;catch up</dt><dd>move the physics forward by that much &mdash; but
-        <b>only in fixed, equal steps</b></dd></div>
-      <div><dt>3 &nbsp;draw</dt><dd>paint everything wherever it now is</dd></div>
-    </dl>
-    <p>Step 2 is the one that matters, and it is where most engines go wrong.</p>
+<div class="band"><figure>
+  <div class="scroller">
+      <svg viewBox="0 0 980 230" role="img" aria-label="The five steps the simulation repeats sixty times a second">
+      <title>One pass of the simulation</title>
+      <rect class="s-box" x="10" y="44" width="170" height="96" rx="1" fill="var(--panel)"/>
+      <text class="s-n" x="24" y="70">1</text>
+      <text class="s-t" x="42" y="70">WHAT IS PUSHING?</text>
+      <text class="s-s" x="24" y="94">gravity, wind,</text>
+      <text class="s-s" x="24" y="109">springs, your mouse</text>
+      <path class="s-arrow" d="M185 92 L203 92"/>
+      <path d="M208 92 l-8 -4.5 v9 z" fill="currentColor"/>
+      <rect class="s-box" x="212" y="44" width="170" height="96" rx="1" fill="var(--panel)"/>
+      <text class="s-n" x="226" y="70">2</text>
+      <text class="s-t" x="244" y="70">WHAT IS TOUCHING?</text>
+      <text class="s-s" x="226" y="94">find every pair of</text>
+      <text class="s-s" x="226" y="109">shapes that overlap</text>
+      <path class="s-arrow" d="M387 92 L405 92"/>
+      <path d="M410 92 l-8 -4.5 v9 z" fill="currentColor"/>
+      <rect class="s-box" x="414" y="44" width="170" height="96" rx="1" fill="var(--panel)"/>
+      <text class="s-n" x="428" y="70">3</text>
+      <text class="s-t" x="446" y="70">PUSH THEM APART</text>
+      <text class="s-s" x="428" y="94">work out the shove</text>
+      <text class="s-s" x="428" y="109">that separates them</text>
+      <path class="s-arrow" d="M589 92 L607 92"/>
+      <path d="M612 92 l-8 -4.5 v9 z" fill="currentColor"/>
+      <rect class="s-box" x="616" y="44" width="170" height="96" rx="1" fill="var(--panel)"/>
+      <text class="s-n" x="630" y="70">4</text>
+      <text class="s-t" x="648" y="70">MOVE EVERYTHING</text>
+      <text class="s-s" x="630" y="94">new speeds become</text>
+      <text class="s-s" x="630" y="109">new positions</text>
+      <path class="s-arrow" d="M791 92 L809 92"/>
+      <path d="M814 92 l-8 -4.5 v9 z" fill="currentColor"/>
+      <rect class="s-box" x="818" y="44" width="170" height="96" rx="1" fill="var(--shade)"/>
+      <text class="s-n" x="832" y="70">5</text>
+      <text class="s-t" x="850" y="70">DRAW IT</text>
+      <text class="s-s" x="832" y="94">hand the positions</text>
+      <text class="s-s" x="832" y="109">to the screen</text>
+      <path class="s-loop" d="M95 140 L95 186 L903 186 L903 148"/>
+      <path d="M903 142 l-4.5 9 h9 z" fill="var(--accent)"/>
+      <text class="s-loopt" x="500" y="178" text-anchor="middle">sixty times a second</text>
+      </svg>
+  </div>
+</figure></div>
 
-    <h3>Why the physics does not use the real frame time</h3>
-    <p>The obvious thing would be: 18 milliseconds passed, so move the physics forward 18
-    milliseconds. <strong>Do that and the simulation changes depending on how busy the computer
-    is.</strong> A stutter becomes a big jump, a fast-moving object jumps straight through a wall,
-    and the same scene played twice gives two different results.</p>
-    <p>So the physics refuses to take a variable amount of time. It only ever moves in slices of
-    exactly <strong>one sixtieth of a second</strong>.</p>
+<section><div class="wrap">
+  <h2>The five steps</h2>
+  <dl class="steps">
+    <div><b>1</b><p><strong>Work out what is pushing each object.</strong>
+      <span>Gravity pulls everything down. A wind or drag region pushes whatever is inside it.
+      A spring pulls on whatever it is attached to. Your mouse, if you are dragging something.
+      Each object ends up with a new speed.</span></p></div>
 
-    <h3>So what happens to the leftover time?</h3>
-    <p>It is kept. The loop holds a running total of real time that has arrived but not yet been
-    simulated, and each frame it spends as much of that total as it can in whole slices.</p>
-    <ul style="margin:0 0 1.4rem 0; padding-left:1.25rem">
-      <li>Enough saved up for one slice &rarr; run one, keep the remainder.</li>
-      <li>Not enough yet &rarr; run none this frame, and draw the same positions again.</li>
-      <li>A slow frame built up a lot &rarr; run two or three back to back to catch up.</li>
-    </ul>
-    <p>So the picture on screen and the physics are on <strong>two different clocks</strong>. The
-    screen draws whenever it can. The physics advances in identical steps regardless.</p>
-  </div></section>
+    <div><b>2</b><p><strong>Find out what is touching.</strong>
+      <span>Checking every object against every other is far too slow with three hundred of
+      them. So first a rough pass using a rectangle around each shape, which throws out almost
+      every pair. Then an exact test on the few that are left, which says where they touch and
+      how far they have sunk into each other.</span></p></div>
 
-  <div class="band"><figure>
-    <div class="scroller">
-      <svg viewBox="0 0 900 318" role="img" aria-label="Frames happen at irregular times; physics advances in fixed equal slices">
-        <title>Frames versus slices</title>
-        <text class="e-cap" x="24" y="28">THE SCREEN &mdash; whenever it is ready</text>
-        <path class="e-rule" d="M24 76 L876 76"/>
-        <path class="e-flow" d="M60 46 L60 76"/>
-        <circle cx="60" cy="44" r="4" fill="currentColor"/>
-        <path class="e-flow" d="M190 46 L190 76"/>
-        <circle cx="190" cy="44" r="4" fill="currentColor"/>
-        <path class="e-flow" d="M300 46 L300 76"/>
-        <circle cx="300" cy="44" r="4" fill="currentColor"/>
-        <path class="e-flow" d="M372 46 L372 76"/>
-        <circle cx="372" cy="44" r="4" fill="currentColor"/>
-        <path class="e-flow" d="M560 46 L560 76"/>
-        <circle cx="560" cy="44" r="4" fill="currentColor"/>
-        <path class="e-flow" d="M676 46 L676 76"/>
-        <circle cx="676" cy="44" r="4" fill="currentColor"/>
-        <path class="e-flow" d="M800 46 L800 76"/>
-        <circle cx="800" cy="44" r="4" fill="currentColor"/>
-        <text class="e-sub" x="24" y="94">gaps vary &mdash; a slow frame leaves a bigger gap</text>
-        <text class="e-cap" x="24" y="152">THE PHYSICS &mdash; always the same size</text>
-        <path class="e-rule" d="M24 200 L876 200"/>
-        <path class="e-loop" d="M48 176 L48 200"/>
-        <path class="e-loop" d="M102 176 L102 200"/>
-        <path class="e-loop" d="M156 176 L156 200"/>
-        <path class="e-loop" d="M210 176 L210 200"/>
-        <path class="e-loop" d="M264 176 L264 200"/>
-        <path class="e-loop" d="M318 176 L318 200"/>
-        <path class="e-loop" d="M372 176 L372 200"/>
-        <path class="e-loop" d="M426 176 L426 200"/>
-        <path class="e-loop" d="M480 176 L480 200"/>
-        <path class="e-loop" d="M534 176 L534 200"/>
-        <path class="e-loop" d="M588 176 L588 200"/>
-        <path class="e-loop" d="M642 176 L642 200"/>
-        <path class="e-loop" d="M696 176 L696 200"/>
-        <path class="e-loop" d="M750 176 L750 200"/>
-        <path class="e-loop" d="M804 176 L804 200"/>
-        <path class="e-loop" d="M858 176 L858 200"/>
-        <path class="e-rule" d="M48 216 L102 216"/>
-        <text class="e-acc" x="112" y="220">each gap = 1/60 s, always</text>
-        <path class="e-rule" d="M24 240 L876 240"/>
-        <text class="e-cap" x="24" y="262">SLICES RUN BY THAT FRAME</text>
-        <text class="e-ttl" x="60" y="290" text-anchor="middle" fill="currentColor">1</text>
-        <text class="e-ttl" x="190" y="290" text-anchor="middle" fill="currentColor">1</text>
-        <text class="e-ttl" x="300" y="290" text-anchor="middle" fill="var(--muted)">0</text>
-        <text class="e-ttl" x="372" y="290" text-anchor="middle" fill="currentColor">2</text>
-        <text class="e-ttl" x="560" y="290" text-anchor="middle" fill="currentColor">1</text>
-        <text class="e-ttl" x="676" y="290" text-anchor="middle" fill="currentColor">1</text>
-        <text class="e-ttl" x="800" y="290" text-anchor="middle" fill="currentColor">2</text>
-        <text class="e-sub" x="300" y="310" text-anchor="middle">not enough</text>
-        <text class="e-sub" x="372" y="310" text-anchor="middle">catching up</text>
-        <text class="e-sub" x="800" y="310" text-anchor="middle">catching up</text>
-        </svg>
-    </div>
-    <figcaption>Frames arrive whenever the computer manages it. Slices are always the same size.
-    The number under each frame is how many slices it ran &mdash; sometimes none, sometimes
-    several.</figcaption>
-  </figure></div>
+    <div><b>3</b><p><strong>Push the overlapping ones apart.</strong>
+      <span>Two things cannot be in the same place, so each contact needs a shove big enough to
+      separate them &mdash; and friction decides how much they also slide. A box in the middle of
+      a stack is being shoved by the one above and the one below at once, so one pass is not
+      enough. The engine goes round the whole list about thirty times, nudging each contact a
+      little, until it settles. This is the slow part.</span></p></div>
 
-  <section><div class="wrap">
-    <h3>What this buys</h3>
-    <p>Because every slice is identical, <strong>the same scene run twice gives exactly the same
-    result</strong> &mdash; not nearly the same, but matching to the last decimal place, on any
-    machine, fast or slow. Save a scene halfway through and reload it, and it carries on as though
-    nothing happened.</p>
-    <p>The price is that nothing inside the physics may look at the clock, use a random number, or
-    depend on the order a list happened to be in. All banned, and automatically checked.</p>
-    <p class="note">There is a limit on catching up. If the computer stalls badly &mdash; or you
-    switch to another tab for a minute &mdash; the loop does not try to run four thousand slices at
-    once. It runs a few, drops the rest, and carries on. Better to lose a moment than to freeze.</p>
-  </div></section>
+    <div><b>4</b><p><strong>Move everything.</strong>
+      <span>Now the speeds are settled, every object moves by its speed. This is the only step
+      where anything actually changes position.</span></p></div>
 
-  <div class="band"><figure>
-    <div class="scroller">
-      <svg viewBox="0 0 880 682" role="img" aria-label="One simulation step, phase by phase">
-        <title>One step</title>
-        <text class="e-cap" x="24" y="24">ONE SUB-STEP &mdash; 1/60 s</text>
-        <text class="e-cap e-dim" x="800" y="24" text-anchor="end">repeats 1&ndash;16&times; per frame when things move fast</text>
-        <path class="e-rule" d="M24 36 L856 36"/>
-        <rect class="e-box" x="24" y="56" width="196" height="78" rx="1"/>
-        <text class="e-num" x="40" y="82">1</text>
-        <text class="e-ttl" x="62" y="82">FORCES</text>
-        <text class="e-sub" x="62" y="100">what pushes</text>
-        <text class="e-fn" x="248" y="76">clearForces</text>
-        <text class="e-fn" x="248" y="92">integrateVelocities &mdash; gravity</text>
-        <text class="e-fn" x="248" y="108">applyFields &mdash; wind, drag, attractors</text>
-        <text class="e-note" x="800" y="82" text-anchor="end">every awake body gets a new velocity</text>
-        <path class="e-flow" d="M122 134 L122 148"/>
-        <rect class="e-box" x="24" y="148" width="196" height="78" rx="1"/>
-        <text class="e-num" x="40" y="174">2</text>
-        <text class="e-ttl" x="62" y="174">FIND CONTACTS</text>
-        <text class="e-sub" x="62" y="192">what is touching</text>
-        <text class="e-fn" x="248" y="168">computeAabbs &middot; findPairs</text>
-        <text class="e-fn" x="248" y="184">narrowphase &rarr; manifolds</text>
-        <text class="e-note" x="800" y="174" text-anchor="end">boxes first, then exact shapes</text>
-        <path class="e-flow" d="M122 226 L122 240"/>
-        <rect class="e-box" x="24" y="240" width="196" height="78" rx="1"/>
-        <text class="e-num" x="40" y="266">3</text>
-        <text class="e-ttl" x="62" y="266">GROUP</text>
-        <text class="e-sub" x="62" y="284">what affects what</text>
-        <text class="e-fn" x="248" y="260">wakePass</text>
-        <text class="e-fn" x="248" y="276">buildIslands</text>
-        <text class="e-note" x="800" y="266" text-anchor="end">bodies that touch are solved together</text>
-        <path class="e-flow" d="M122 318 L122 332"/>
-        <rect class="e-box" x="24" y="332" width="196" height="78" rx="1"/>
-        <text class="e-num" x="40" y="358">4</text>
-        <text class="e-ttl" x="62" y="358">SOLVE</text>
-        <text class="e-sub" x="62" y="376">fix the overlaps</text>
-        <text class="e-fn" x="248" y="352">prepareContacts &middot; warmStart</text>
-        <text class="e-fn" x="248" y="368">24&times; velocity &middot; 4&times; relax</text>
-        <text class="e-fn" x="248" y="384">applyRestitution</text>
-        <text class="e-note" x="800" y="358" text-anchor="end">the expensive part &mdash; 28 passes</text>
-        <path class="e-flow" d="M122 410 L122 424"/>
-        <rect class="e-box" x="24" y="424" width="196" height="78" rx="1"/>
-        <text class="e-num" x="40" y="450">5</text>
-        <text class="e-ttl" x="62" y="450">MOVE</text>
-        <text class="e-sub" x="62" y="468">apply the result</text>
-        <text class="e-fn" x="248" y="444">integratePositions</text>
-        <text class="e-fn" x="248" y="460">3&times; position correction</text>
-        <text class="e-note" x="800" y="450" text-anchor="end">velocities become positions</text>
-        <path class="e-flow" d="M122 502 L122 516"/>
-        <rect class="e-box" x="24" y="516" width="196" height="78" rx="1"/>
-        <text class="e-num" x="40" y="542">6</text>
-        <text class="e-ttl" x="62" y="542">BOOK-KEEP</text>
-        <text class="e-sub" x="62" y="560">tell everyone</text>
-        <text class="e-fn" x="248" y="536">storeImpulses &middot; updateSleep</text>
-        <text class="e-fn" x="248" y="552">contact events &middot; rules</text>
-        <text class="e-fn" x="248" y="568">spawn / destroy queue</text>
-        <text class="e-note" x="800" y="542" text-anchor="end">events fire here, never mid-solve</text>
-        <path class="e-loop" d="M122 594 L122 650 L858 650 L858 44 L848 44"/>
-        <text class="e-cap e-acc" x="140" y="656">next sub-step</text>
-        </svg>
-    </div>
-    <figcaption>One slice of time, start to finish. Bodies move in phase 5 &mdash; everything
-    before it is working out by how much, and everything after is telling the rest of the
-    program what happened.</figcaption>
-  </figure></div>
+    <div><b>5</b><p><strong>Draw it.</strong>
+      <span>Ask the engine where everything is and paint it on the canvas. Drawing never changes
+      anything &mdash; it only looks.</span></p></div>
+  </dl>
+  <p>Then it starts again from step 1.</p>
+</div></section>
 
-  <section><div class="wrap">
-    <h2>How you make something move</h2>
-    <p>To move anything, you push it. Only two things decide what happens next:
-    <strong>how hard you push, and where on the object you push it.</strong></p>
+<section><div class="wrap">
+  <h2>One detail that matters</h2>
+  <p>Each pass always covers <strong>exactly one sixtieth of a second</strong> of simulated time
+  &mdash; never "however long the last frame took".</p>
+  <p>If it used real frame time, the simulation would behave differently on a fast machine than a
+  slow one, and a stutter would let a fast object jump straight through a wall. Fixed slices mean
+  <strong>the same scene always plays out exactly the same way</strong>. If the computer falls
+  behind, the loop runs two or three slices back to back to catch up, rather than one bigger
+  one.</p>
+  <p class="note">A pile that has stopped moving is skipped entirely until something disturbs it.
+  Three hundred settled objects cost almost nothing.</p>
+</div></section>
 
-    <h3>How hard &mdash; against how heavy</h3>
-    <p>The push is shared out according to weight. The same shove sends a pebble flying and barely
-    budges a boulder. That is the whole of it: divide the push by the weight, and you have how much
-    faster the thing is now going.</p>
-    <p>A wall never moves because the engine treats it as <strong>infinitely heavy</strong>. Share
-    any push out across infinite weight and each part gets nothing. So a ball bouncing off a wall
-    is not a special rule &mdash; it is the same sum, with the wall&rsquo;s share working out to
-    zero.</p>
+<section><div class="wrap">
+  <h2>Measured</h2>
+  <dl class="figs">
+    <div><dt>Objects at 60fps</dt><dd>300</dd></div>
+    <div><dt>One pass</dt><dd>2.4 ms</dd></div>
+    <div><dt>Engine</dt><dd>6.4k lines</dd></div>
+    <div><dt>Libraries</dt><dd>0</dd></div>
+  </dl>
+  <p style="margin-top:1.2rem">On a 2019 laptop, with three hundred objects moving and six hundred
+  contacts live. The simulation takes about a seventh of the time available in a frame; the rest is
+  drawing.</p>
+</div></section>
 
-    <h3>Where &mdash; and why things tumble</h3>
-    <p>This is the part that makes a physics engine feel real.</p>
-    <p>Push an object <strong>exactly through its middle</strong> and it slides in a straight line.
-    Push it <strong>anywhere else</strong> and the same push also turns it. The further from the
-    middle you push, the more it turns and the less it slides.</p>
-  </div></section>
-
-  <div class="band"><figure>
-    <div class="scroller">
-      <svg viewBox="0 0 760 230" role="img" aria-label="Pushing a box in the middle makes it slide; pushing it at a corner makes it spin">
-          <title>Where you push changes what happens</title>
-          <text class="e-cap" x="60" y="26">PUSH IT IN THE MIDDLE</text>
-          <rect class="e-box" x="120" y="60" width="110" height="110"/>
-          <circle cx="175" cy="115" r="3.5" fill="currentColor"/>
-          <path class="e-flow" d="M48 115 L110 115"/>
-          <path d="M110 115 l-9 -5 v10 z" fill="currentColor"/>
-          <path class="e-loop" d="M250 115 L330 115"/>
-          <path d="M330 115 l-9 -5 v10 z" fill="var(--accent)"/>
-          <text class="e-sub" x="252" y="104">it slides</text>
-
-          <text class="e-cap" x="450" y="26">PUSH IT AT A CORNER</text>
-          <rect class="e-box" x="510" y="60" width="110" height="110" transform="rotate(-13 565 115)"/>
-          <circle cx="565" cy="115" r="3.5" fill="currentColor"/>
-          <circle cx="516" cy="78" r="4" fill="var(--accent)"/>
-          <path class="e-flow" d="M438 70 L502 76"/>
-          <path d="M502 76 l-9 -4 v10 z" fill="currentColor"/>
-          <path class="e-loop" d="M640 150 a46 46 0 0 0 -34 -52"/>
-          <path d="M606 98 l2 10 8 -6 z" fill="var(--accent)"/>
-          <text class="e-sub" x="630" y="172">it spins</text>
-          <path class="e-rule" d="M565 115 L516 78" stroke-dasharray="3 3"/>
-          <text class="e-sub" x="520" y="126">the gap between</text>
-          <text class="e-sub" x="520" y="140">centre and push</text>
-        </svg>
-    </div>
-    <figcaption>Same push, moved a few centimetres. The dotted line is the gap between the
-    object&rsquo;s middle and the point you pushed &mdash; that gap is what becomes the turn.</figcaption>
-  </figure></div>
-
-  <section><div class="wrap">
-    <p>Nothing in the engine decides &ldquo;this one should rotate&rdquo;. It never asks. It
-    measures the gap between the middle of the object and the point you pushed, and turning falls
-    out of that gap automatically. Push through the middle and the gap is nothing, so there is no
-    turn.</p>
-    <p>That is why a domino behaves the way it does. Hit it near the top and it topples, because
-    the gap is large. Hit it at the base and it slides, because the gap is almost nothing. Same
-    push, different place, no extra code.</p>
-
-    <h3>Everything goes through this</h3>
-    <p>Gravity pulling a ball down, two boxes colliding, a spring, a rule firing, your mouse
-    dragging something across the screen &mdash; all of them end up as the same thing:
-    <em>a push, applied at a point.</em> There is only one piece of code in the engine that moves
-    anything, and every one of those goes through it.</p>
-    <p class="note">One trap worth knowing, because it is the fastest way to destroy the whole
-    simulation. &ldquo;Infinitely heavy&rdquo; is really stored as &ldquo;moves by zero&rdquo;. If
-    any sum ever divides <em>by</em> that zero instead of multiplying by it, the answer is not a
-    number at all &mdash; and that nonsense spreads to everything it touches within one slice.
-    Everything silently vanishes. There is a rule forbidding it and an automatic check enforcing
-    the rule.</p>
-  </div></section>
-
-  <section><div class="wrap">
-    <h2>The hard part: contacts</h2>
-    <p>Phases 2 and 4 are where almost all the difficulty lives.</p>
-    <p><strong>Finding contacts</strong> is done in two passes, because checking every shape
-    against every other is far too slow at three hundred bodies. First a cheap pass using
-    rectangles around each shape, which throws away almost every pair. Then an exact test on
-    whatever survives, which produces a <em>contact</em>: a point, a direction, and how deeply the
-    two shapes are overlapping.</p>
-    <p><strong>Resolving contacts</strong> is the expensive one. The engine does not solve the
-    whole pile at once &mdash; that is a system of equations too big to be worth it. Instead it
-    walks the list of contacts, fixes each one a little, and goes round again. Twenty-eight times
-    per slice, which was chosen by measurement, not taste.</p>
-    <p>Two things make that work at a reasonable iteration count. <strong>Grouping</strong>: piles
-    that cannot affect each other are solved separately. <strong>Remembering</strong>: each contact
-    keeps the push it needed last slice and starts there, so a stack that was already stable barely
-    has to be solved again.</p>
-    <p class="note">A ten-box stack settles and goes completely still in 2.2 seconds, sinking 4 mm
-    in total. Both numbers came out of tuning that iteration count against the frame budget.</p>
-  </div></section>
-
-  <section><div class="wrap">
-    <h2>Going to sleep</h2>
-    <p>A pile that has stopped moving still costs the same to simulate as a pile that is falling
-    &mdash; unless you stop simulating it. So once a connected group of bodies has been slow enough
-    for long enough, the whole group is frozen. Three hundred settled bodies cost almost nothing.</p>
-    <p>It is per group, not per body. If boxes fell asleep individually, one would wake, nudge its
-    neighbour, wake it, and the pile would shiver forever.</p>
-  </div></section>
-
-  <section><div class="wrap">
-    <h2>The two halves</h2>
-    <p>The engine and the app are strictly separated, and the line is enforced by a script rather
-    than by discipline.</p>
-    <dl class="rows">
-      <div><dt>src/core</dt><dd><b>6,400 lines.</b> The simulation. Knows nothing about screens,
-        mice or time of day. Runs in plain Node with no browser at all &mdash; which is how it gets
-        tested</dd></div>
-      <div><dt>src/app</dt><dd><b>5,000 lines.</b> Canvas drawing, pan and zoom, the tools, the
-        inspector, saving and loading, the debug overlays</dd></div>
-    </dl>
-    <p>The app may call the engine. <strong>The engine may not know the app exists</strong> &mdash;
-    it cannot even mention a browser feature by name. That is what makes the physics testable
-    without a screen, and it is why there are 910 tests.</p>
-  </div></section>
-
-  <section><div class="wrap">
-    <h2>The modules</h2>
-    <dl class="rows">
-      <div><dt>math</dt><dd>vectors, rotations, and the one source of randomness &mdash; a seeded
-        generator, so &ldquo;random&rdquo; scatter is identical every run</dd></div>
-      <div><dt>shapes</dt><dd>circles and convex polygons, plus their mass and spin
-        resistance</dd></div>
-      <div><dt>bodies</dt><dd>every object&rsquo;s position, velocity and material, held in flat
-        arrays rather than objects &mdash; faster, and the ordering stays fixed</dd></div>
-      <div><dt>broadphase</dt><dd>the cheap pass: which pairs are even worth checking</dd></div>
-      <div><dt>collide</dt><dd>the exact pass: where two shapes touch, and how deeply</dd></div>
-      <div><dt>islands</dt><dd>grouping, and deciding when a group falls asleep</dd></div>
-      <div><dt>solver</dt><dd>the pushes that stop things overlapping &mdash; friction, bounce,
-        and the memory between slices</dd></div>
-      <div><dt>joints</dt><dd>distance and hinge constraints, stiff or springy</dd></div>
-      <div><dt>fields</dt><dd>forces over an area: gravity wells, wind, drag</dd></div>
-      <div><dt>rules</dt><dd>&ldquo;when a ball hits a target, score and destroy it&rdquo; &mdash;
-        authored as data, run inside the engine</dd></div>
-      <div><dt>world</dt><dd>runs the slice in order, fires the events, saves and loads</dd></div>
-    </dl>
-  </div></section>
-
-  <section><div class="wrap">
-    <h2>Grabbing things with the mouse</h2>
-    <p>Dragging a body does <strong>not</strong> move it to the cursor. It attaches a spring
-    between the body and the cursor and lets the engine resolve it like anything else.</p>
-    <p>That is the difference between a toy and a simulation. A dragged box still collides, still
-    has weight, and can shove a stack over &mdash; measured: pulling the bottom box out of a
-    ten-box stack displaced all nine above it. If it were teleported, it would pass through walls
-    and feel weightless.</p>
-    <p class="note">The spring needs a limit. Without one, a cursor flung across the screen
-    produced a 290 m/s body that shot straight through a wall.</p>
-  </div></section>
-
-  <section><div class="wrap">
-    <h2>By the numbers</h2>
-    <dl class="figs">
-      <div><dt>Engine</dt><dd>6.4k lines</dd></div>
-      <div><dt>App</dt><dd>5.0k lines</dd></div>
-      <div><dt>Tests</dt><dd>910</dd></div>
-      <div><dt>Libraries</dt><dd>0</dd></div>
-      <div><dt>Bodies at 60fps</dt><dd>300</dd></div>
-      <div><dt>Time per slice</dt><dd>2.4 ms</dd></div>
-      <div><dt>Solver passes</dt><dd>28</dd></div>
-      <div><dt>Stack settles in</dt><dd>2.2 s</dd></div>
-    </dl>
-    <p style="margin-top:1.4rem">Measured in a real browser on a 2019 laptop, with three hundred
-    bodies awake and six hundred contacts live. The simulation uses about a seventh of the time
-    available in a frame; the rest is drawing.</p>
-  </div></section>
-
-  <footer><div class="wrap">
-    Built by a team of ten AI agents behind eleven automated checks &mdash; see the companion page,
-    <em>Factory Schematic</em>. Honest per-requirement status lives in <code>STATUS.md</code>.
-  </div></footer>
+<footer><div class="wrap">
+  Written from scratch &mdash; no physics or maths library. Built by a team of AI agents behind
+  eleven automated checks; see <em>Factory Schematic</em>.
+</div></footer>
