@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BodyDesc, Scene } from '../../../src/core/index'
 import type { WorldInternal } from '../../../src/core/index'
-import { box, circle, fromScene, ground, log, snapshot, steps, viaJson, world } from './harness'
+import { H, box, circle, fromScene, ground, log, snapshot, steps, viaJson, world } from './harness'
 
 /** A scene with one of everything: contacts, a joint, a field, a rule, a sensor and tags. */
 function build(seed = 5): WorldInternal {
@@ -135,6 +135,71 @@ describe('serialize / loadScene round-trip', () => {
     expect(sb.state!.warmStart).toEqual(sa.state!.warmStart)
     expect(sb.state!.joints).toEqual(sa.state!.joints)
     expect(sb.state!.ruleTimers).toEqual(sa.state!.ruleTimers)
+  })
+
+  it('carries a mid-interval rule timer, so a reload does not restart the interval', () => {
+    // ADR-011's named failure, and the one the test above structurally cannot see: it compares a
+    // reloaded world's `state.ruleTimers` against its own parent's, so a `serialize()` that
+    // emitted zeros for both would match itself. The observable consequence is a score that
+    // diverges — a rule 25 sub-steps into a 0.5 s interval fires 6 sub-steps after the reload,
+    // not 31.
+    const a = world()
+    a.addRule({ when: { event: 'interval', everySeconds: 0.5 }, then: [{ do: 'score', amount: 1 }] })
+    steps(a, 25)
+    expect(a.score()).toBe(0)
+
+    // Derived by the same repeated addition the evaluator uses: twenty-five additions of 1/60 is
+    // not 25/60, and the discrepancy is exactly what makes the first firing land on 31 (TRAPS).
+    let timer = 0
+    for (let i = 0; i < 25; i++) timer += H
+    expect(a.serialize().state!.ruleTimers).toEqual([timer])
+
+    const b = fromScene(viaJson(a.serialize()))
+    steps(b, 5)
+    expect(b.score()).toBe(0)
+    b.step()                                        // the 31st addition of h, counting from zero
+    expect(b.score()).toBe(1)
+  })
+
+  it('carries the joint impulses, so a jointed world does not start the next step cold', () => {
+    // Same blind spot as the rule timers: comparing `state.joints` against the world it was
+    // loaded from compares two copies of whatever `serialize()` wrote, zeros included. What a
+    // dropped impulse actually costs is a cold `warmStartJoints` on the **first** sub-step after
+    // the load, so this measures one step of divergence rather than the stored numbers.
+    //
+    // A pendulum part-way through its swing for the axial impulse, plus a motored revolute at its
+    // lower limit for the other four: a rigid distance joint only ever accumulates `jAxial`, so a
+    // mutant that dropped the motor or limit impulses alone would survive the pendulum.
+    const a = world()
+    a.addBody(circle('bob', 1.5, 3, 0.2))
+    a.addJoint({ kind: 'distance', a: 'bob', b: null,
+                 anchorA: { x: 1.5, y: 3 }, anchorB: { x: 0, y: 4 } })
+    // Two arms with opposite motors, so one limit impulse is the lower and the other the upper:
+    // a revolute driven one way only leaves `jUpper` at zero, and a mutant dropping that one
+    // field alone would survive.
+    for (const [id, speed] of [['arm-down', -4], ['arm-up', 4]] as [string, number][]) {
+      a.addBody(box(id, 1, speed, 2, 0.2))
+      a.addJoint({ kind: 'revolute', a: id, b: null, anchor: { x: 0, y: speed },
+                   motorSpeed: speed, maxMotorTorque: 50, limits: [-0.6, 0.6] })
+    }
+    steps(a, 40)
+
+    const js = a.serialize().state!.joints
+    expect(a.getBody('bob')!.asleep).toBe(false)
+    expect(js[0].jAxial).not.toBe(0)
+    // Each revolute's point constraint, its motor, and the limit it has driven itself into.
+    expect(js[1].jPointY).not.toBe(0)
+    expect(js[1].jMotor).not.toBe(0)
+    expect(js[1].jLower).not.toBe(0)
+    expect(js[2].jUpper).not.toBe(0)
+
+    const b = fromScene(viaJson(a.serialize()))
+    expect(snapshot(b)).toBe(snapshot(a))
+    // One step, and compared by `snapshot` (exact doubles): a cold warm start diverges on the
+    // first sub-step, not after a hundred.
+    a.step()
+    b.step()
+    expect(snapshot(b)).toBe(snapshot(a))
   })
 
   it('carries the id counters, so a reloaded world does not re-issue a live id', () => {

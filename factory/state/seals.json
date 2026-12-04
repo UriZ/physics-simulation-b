@@ -3,7 +3,7 @@
   "seals": {
     "T002": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/math/**",
         "src/core/shapes/**",
@@ -38,7 +38,7 @@
     },
     "T003": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/collide/**",
         "test/core/collide/**"
@@ -57,7 +57,7 @@
     },
     "T004": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/broadphase/**",
         "test/core/broadphase/**"
@@ -73,7 +73,7 @@
     },
     "T005": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/joints/**",
         "test/core/joints/**"
@@ -89,7 +89,7 @@
     },
     "T006": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/islands/**",
         "test/core/islands/**"
@@ -99,12 +99,12 @@
         "src/core/islands/sleep.ts": "9af7ec2e9f95491b",
         "src/core/islands/tuning.ts": "2f087d512eddcded",
         "test/core/islands/build.test.ts": "8fb55988f14d8a40",
-        "test/core/islands/sleep.test.ts": "8acde3b342f1b177"
+        "test/core/islands/sleep.test.ts": "fbce1aeb6f00985d"
       }
     },
     "T007": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/fields/**",
         "test/core/fields/**"
@@ -122,7 +122,7 @@
     },
     "T008": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/rules/**",
         "test/core/rules/**"
@@ -137,27 +137,28 @@
     },
     "T009": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/solver/**",
         "test/core/solver/**"
       ],
       "files": {
-        "src/core/solver/contacts.ts": "b08378e7b2d3fdb3",
-        "src/core/solver/tuning.ts": "fb9c856af2d55609",
+        "src/core/solver/contacts.ts": "428d3a0e6d4e853a",
+        "src/core/solver/tuning.ts": "ccae3318a97e49ec",
         "src/core/solver/warmstart.ts": "b4c599ff79f9d067",
+        "test/core/solver/chain.test.ts": "4733b15ee5fd830a",
         "test/core/solver/contacts.test.ts": "52e97290caab85cc",
-        "test/core/solver/friction.test.ts": "c599368133aa013f",
+        "test/core/solver/friction.test.ts": "bdbad1b47f9bf309",
         "test/core/solver/harness.ts": "25cad9bb07539fec",
         "test/core/solver/restitution.test.ts": "1e58c2035eaf828f",
         "test/core/solver/stack.test.ts": "6cfd7760c1b5d35f",
-        "test/core/solver/tuning.test.ts": "4e66590f7fa153e8",
-        "test/core/solver/warmstart.test.ts": "329b468e502fbaf9"
+        "test/core/solver/tuning.test.ts": "ffaae035e1c6710f",
+        "test/core/solver/warmstart.test.ts": "973b28d5cf29d5ae"
       }
     },
     "T010": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/bodies/**",
         "src/core/shapes/**",
@@ -185,12 +186,12 @@
         "test/core/foundation/shape.test.ts": "f5bab5318f89d5d7",
         "test/core/foundation/vec2.test.ts": "6f0f641caaf43951",
         "test/core/islands/build.test.ts": "8fb55988f14d8a40",
-        "test/core/islands/sleep.test.ts": "8acde3b342f1b177"
+        "test/core/islands/sleep.test.ts": "fbce1aeb6f00985d"
       }
     },
     "T011": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "test/core/collide/**",
         "test/core/broadphase/**",
@@ -227,7 +228,7 @@
     },
     "T012": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/types.ts",
         "src/core/index.ts",
@@ -239,31 +240,34 @@
         "src/core/events/bus.ts": "bbd5f6d59f1eeae4",
         "src/core/index.ts": "5607395a920a4a1a",
         "src/core/types.ts": "a0eb653d35467c09",
-        "src/core/world/mutate.ts": "6fa2ec5d42745855",
-        "src/core/world/pipeline.ts": "7443818fa9da23d5",
+        "src/core/world/inspect.ts": "2ac60896be283779",
+        "src/core/world/mutate.ts": "3b5121a225e7bffe",
+        "src/core/world/pipeline.ts": "c88fcc4eac28d5cc",
         "src/core/world/rule-context.ts": "25460e517176d792",
-        "src/core/world/scene-types.ts": "b4a914d26fc8a9df",
-        "src/core/world/scene.ts": "94ca0688cb423b08",
-        "src/core/world/serialize.ts": "ba7d98192ec572b7",
-        "src/core/world/state.ts": "115e2149558561da",
+        "src/core/world/scene-types.ts": "f5a33426eb91bd27",
+        "src/core/world/scene.ts": "7c41dd04e7bc5d2a",
+        "src/core/world/serialize.ts": "aee8ea3fcf25e1ad",
+        "src/core/world/state.ts": "7622b0d6222a473e",
         "src/core/world/tuning.ts": "ee8fe4949b0f8bc5",
-        "src/core/world/validate.ts": "2c469376290fec15",
-        "src/core/world/world.ts": "55e297f98d37ab50",
-        "test/core/world/bus.test.ts": "13c7c38b9f6202cb",
-        "test/core/world/events.test.ts": "72bff3d9e32afdc1",
+        "src/core/world/validate.ts": "18ac679f89b133f0",
+        "src/core/world/world.ts": "4f3e621f77ea67ae",
+        "test/core/world/bus.test.ts": "772fad50ee710888",
+        "test/core/world/contacts.test.ts": "28fb258c5bb8bbde",
+        "test/core/world/events.test.ts": "a730bf39fbf9277f",
         "test/core/world/handles.test.ts": "274bdf08619afe28",
         "test/core/world/harness.ts": "a582fc7ded7a250f",
-        "test/core/world/pipeline.test.ts": "cc55094faab9cce8",
+        "test/core/world/pipeline.test.ts": "958202d89cefcb06",
+        "test/core/world/scene-ids.test.ts": "b60f44884d45b83f",
         "test/core/world/sensors.test.ts": "abbb7cea96619194",
-        "test/core/world/serialize.test.ts": "4a51ac193c7afdd5",
+        "test/core/world/serialize.test.ts": "b471ea68b0f0d4f6",
         "test/core/world/sleep.test.ts": "8abce2a43621269a",
-        "test/core/world/step.test.ts": "9d412a4b289447dc",
+        "test/core/world/step.test.ts": "5f31bdd0182da497",
         "test/core/world/validate.test.ts": "6582c320e7d694c7"
       }
     },
     "T013": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "scenes/**",
         "tools/scenes/**",
@@ -282,7 +286,7 @@
         "test/scenes/02-stack.test.ts": "e16738538ac8a717",
         "test/scenes/03-ramp-friction.test.ts": "35046000d0dbd65a",
         "test/scenes/04-pendulum.test.ts": "5105a400195143a0",
-        "test/scenes/05-newtons-cradle.test.ts": "281c8269f44a8af4",
+        "test/scenes/05-newtons-cradle.test.ts": "3fd23eeeec452a38",
         "test/scenes/06-attractor.test.ts": "153db068454beaad",
         "test/scenes/07-domino-rules.test.ts": "70dadb03557928e8",
         "test/scenes/08-stress-300.test.ts": "e9b0575582866332",
@@ -299,9 +303,82 @@
         "tools/scenes/lib.ts": "5b9131e61f2bc8d8"
       }
     },
+    "T014": {
+      "attempt": "1",
+      "note": "pre-gate-wave",
+      "globs": [
+        "test/oracle/**",
+        "test/core/solver/**",
+        "test/core/islands/sleep.test.ts"
+      ],
+      "files": {
+        "test/core/islands/sleep.test.ts": "fbce1aeb6f00985d",
+        "test/core/solver/chain.test.ts": "4733b15ee5fd830a",
+        "test/core/solver/contacts.test.ts": "52e97290caab85cc",
+        "test/core/solver/friction.test.ts": "bdbad1b47f9bf309",
+        "test/core/solver/harness.ts": "25cad9bb07539fec",
+        "test/core/solver/restitution.test.ts": "1e58c2035eaf828f",
+        "test/core/solver/stack.test.ts": "6cfd7760c1b5d35f",
+        "test/core/solver/tuning.test.ts": "ffaae035e1c6710f",
+        "test/core/solver/warmstart.test.ts": "973b28d5cf29d5ae",
+        "test/oracle/api-conformance.test.ts": "879150143124a18b",
+        "test/oracle/conservation.test.ts": "ba15d4801683f4f2",
+        "test/oracle/determinism.test.ts": "e4f6282384627a2f",
+        "test/oracle/events.test.ts": "8723b0061fcb0f22",
+        "test/oracle/harness.ts": "391fe86b0bb44d7c",
+        "test/oracle/joints.test.ts": "cb6203018a087002",
+        "test/oracle/resting.test.ts": "4ed96eff7d027c1c",
+        "test/oracle/restitution-energy.test.ts": "d80f1bb2c4edb2a8",
+        "test/oracle/rolling.test.ts": "d1119154ef44eae7",
+        "test/oracle/roundtrip.test.ts": "59b02c15d55df2e7",
+        "test/oracle/rules.test.ts": "1de1c6d99463afe2",
+        "test/oracle/sleep-integrity.test.ts": "a624888d755ac7ef",
+        "test/oracle/stack-settle.test.ts": "595756c72c72a900",
+        "test/oracle/tunnelling.test.ts": "f3acb6e7895f1581",
+        "test/oracle/warm-start-removal.test.ts": "0ac4b12fb63f7fd9"
+      }
+    },
+    "T015": {
+      "attempt": "1",
+      "note": "pre-gate-wave",
+      "globs": [
+        "src/app/**",
+        "test/app/**"
+      ],
+      "files": {
+        "src/app/app.ts": "d868f4ce4ac73af8",
+        "src/app/camera.ts": "35e217045ececb09",
+        "src/app/dom.ts": "6d345d7876b70061",
+        "src/app/geom.ts": "850c40ff43158c95",
+        "src/app/history.ts": "4014b8fa8866361c",
+        "src/app/hook.ts": "99b370ae2c30c92c",
+        "src/app/inspector.ts": "7a2783f673657c38",
+        "src/app/items-ui.ts": "b2603eed9302c4a1",
+        "src/app/main.ts": "1c298207336bb675",
+        "src/app/materials.ts": "673d4bfe5acd9751",
+        "src/app/render.ts": "a01cb7b875564ebe",
+        "src/app/rules-ui.ts": "f27fd5db1347ce0c",
+        "src/app/scene-files.ts": "e4330dfe33aaadb1",
+        "src/app/scene-io.ts": "dfe15b311c0cddd7",
+        "src/app/shortcuts.ts": "87be31b323f5dce7",
+        "src/app/sim.ts": "6d1c43779d94e2ec",
+        "src/app/style.css": "221fa5d45087c270",
+        "src/app/tools.ts": "4f2299ca131a090d",
+        "src/app/ui.ts": "c7294dbc9d437465",
+        "src/app/vec.ts": "36431c6f3cdde217",
+        "test/app/camera.test.ts": "6d6245ef38b134b2",
+        "test/app/drag.test.ts": "d4c3acc9556d1d25",
+        "test/app/geom.test.ts": "6b55fdbe13e3e575",
+        "test/app/history.test.ts": "7c78858ce4266868",
+        "test/app/inspector.test.ts": "1b61f50523f9fe63",
+        "test/app/scene-io.test.ts": "011f169ebc09d445",
+        "test/app/shortcuts.test.ts": "0fc11fb9a0402743",
+        "test/app/tools.test.ts": "74dbf8fd7237273a"
+      }
+    },
     "T016": {
       "attempt": "1",
-      "note": "post-T012/T013 PASS; types.ts ownership with T012",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/solver/**",
         "src/core/islands/tuning.ts",
@@ -313,23 +390,24 @@
       "files": {
         "src/core/islands/tuning.ts": "2f087d512eddcded",
         "src/core/joints/solve.ts": "b68f3c1b09812ea2",
-        "src/core/solver/contacts.ts": "b08378e7b2d3fdb3",
-        "src/core/solver/tuning.ts": "fb9c856af2d55609",
+        "src/core/solver/contacts.ts": "428d3a0e6d4e853a",
+        "src/core/solver/tuning.ts": "ccae3318a97e49ec",
         "src/core/solver/warmstart.ts": "b4c599ff79f9d067",
-        "test/core/islands/sleep.test.ts": "8acde3b342f1b177",
+        "test/core/islands/sleep.test.ts": "fbce1aeb6f00985d",
         "test/core/joints/harness.ts": "c2bbf8b6ea8a3aa2",
+        "test/core/solver/chain.test.ts": "4733b15ee5fd830a",
         "test/core/solver/contacts.test.ts": "52e97290caab85cc",
-        "test/core/solver/friction.test.ts": "c599368133aa013f",
+        "test/core/solver/friction.test.ts": "bdbad1b47f9bf309",
         "test/core/solver/harness.ts": "25cad9bb07539fec",
         "test/core/solver/restitution.test.ts": "1e58c2035eaf828f",
         "test/core/solver/stack.test.ts": "6cfd7760c1b5d35f",
-        "test/core/solver/tuning.test.ts": "4e66590f7fa153e8",
-        "test/core/solver/warmstart.test.ts": "329b468e502fbaf9"
+        "test/core/solver/tuning.test.ts": "ffaae035e1c6710f",
+        "test/core/solver/warmstart.test.ts": "973b28d5cf29d5ae"
       }
     },
     "T017": {
       "attempt": "1",
-      "note": "orchestrator-verified api PASS; gatekeeper pending",
+      "note": "pre-gate-wave",
       "globs": [
         "src/core/world/**",
         "test/core/world/**"
@@ -346,17 +424,61 @@
         "src/core/world/tuning.ts": "ee8fe4949b0f8bc5",
         "src/core/world/validate.ts": "18ac679f89b133f0",
         "src/core/world/world.ts": "4f3e621f77ea67ae",
-        "test/core/world/bus.test.ts": "13c7c38b9f6202cb",
+        "test/core/world/bus.test.ts": "772fad50ee710888",
         "test/core/world/contacts.test.ts": "28fb258c5bb8bbde",
-        "test/core/world/events.test.ts": "72bff3d9e32afdc1",
+        "test/core/world/events.test.ts": "a730bf39fbf9277f",
         "test/core/world/handles.test.ts": "274bdf08619afe28",
         "test/core/world/harness.ts": "a582fc7ded7a250f",
-        "test/core/world/pipeline.test.ts": "cc55094faab9cce8",
+        "test/core/world/pipeline.test.ts": "958202d89cefcb06",
         "test/core/world/scene-ids.test.ts": "b60f44884d45b83f",
         "test/core/world/sensors.test.ts": "abbb7cea96619194",
-        "test/core/world/serialize.test.ts": "4a51ac193c7afdd5",
+        "test/core/world/serialize.test.ts": "b471ea68b0f0d4f6",
         "test/core/world/sleep.test.ts": "8abce2a43621269a",
-        "test/core/world/step.test.ts": "9d412a4b289447dc",
+        "test/core/world/step.test.ts": "5f31bdd0182da497",
+        "test/core/world/validate.test.ts": "6582c320e7d694c7"
+      }
+    },
+    "T018": {
+      "attempt": "1",
+      "note": "pre-gate-wave",
+      "globs": [
+        "src/core/solver/**",
+        "test/core/solver/**",
+        "test/scenes/05-newtons-cradle.test.ts"
+      ],
+      "files": {
+        "src/core/solver/contacts.ts": "428d3a0e6d4e853a",
+        "src/core/solver/tuning.ts": "ccae3318a97e49ec",
+        "src/core/solver/warmstart.ts": "b4c599ff79f9d067",
+        "test/core/solver/chain.test.ts": "4733b15ee5fd830a",
+        "test/core/solver/contacts.test.ts": "52e97290caab85cc",
+        "test/core/solver/friction.test.ts": "bdbad1b47f9bf309",
+        "test/core/solver/harness.ts": "25cad9bb07539fec",
+        "test/core/solver/restitution.test.ts": "1e58c2035eaf828f",
+        "test/core/solver/stack.test.ts": "6cfd7760c1b5d35f",
+        "test/core/solver/tuning.test.ts": "ffaae035e1c6710f",
+        "test/core/solver/warmstart.test.ts": "973b28d5cf29d5ae",
+        "test/scenes/05-newtons-cradle.test.ts": "3fd23eeeec452a38"
+      }
+    },
+    "T019": {
+      "attempt": "1",
+      "note": "pre-gate-wave",
+      "globs": [
+        "test/core/world/**"
+      ],
+      "files": {
+        "test/core/world/bus.test.ts": "772fad50ee710888",
+        "test/core/world/contacts.test.ts": "28fb258c5bb8bbde",
+        "test/core/world/events.test.ts": "a730bf39fbf9277f",
+        "test/core/world/handles.test.ts": "274bdf08619afe28",
+        "test/core/world/harness.ts": "a582fc7ded7a250f",
+        "test/core/world/pipeline.test.ts": "958202d89cefcb06",
+        "test/core/world/scene-ids.test.ts": "b60f44884d45b83f",
+        "test/core/world/sensors.test.ts": "abbb7cea96619194",
+        "test/core/world/serialize.test.ts": "b471ea68b0f0d4f6",
+        "test/core/world/sleep.test.ts": "8abce2a43621269a",
+        "test/core/world/step.test.ts": "5f31bdd0182da497",
         "test/core/world/validate.test.ts": "6582c320e7d694c7"
       }
     }

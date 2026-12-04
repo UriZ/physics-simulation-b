@@ -3,7 +3,7 @@ id: T018
 title: Fix D028 simultaneous elastic chain restitution; investigate D029
 stage: stability
 owner: solver-surgeon
-status: ready
+status: done
 attempt: 1
 base: 7d07f0b466b931adc5dbed60da15a79fcbe56889
 budget: 3

@@ -3,7 +3,7 @@
 Derived from `factory/state/tasks/`. Regenerate with `node factory/bin/board.mjs` — never
 hand-edit, because the task files are the source of truth and this would drift.
 
-**21 tasks** — 8 ready, 13 done
+**21 tasks** — 3 ready, 18 done
 
 | id | title | stage | owner | status | att | gates |
 |---|---|---|---|---|---|---|
@@ -20,12 +20,12 @@ hand-edit, because the task files are the source of truth and this would drift.
 | T011 | Close coverage gaps D008-D012 in collide and broadphase tests | core-unit | invariant-engineer | done | 1/2 | P |
 | T012 | World pipeline: public surface, event bus, sensors, serialize and loadScene | core-impl | physics-dev | done | 1/3 | P |
 | T013 | Eight benchmark scenes with behavioural assertions | scenes | scene-author | done | 1/3 | - |
-| T014 | Physics oracle suite: determinism, conservation, round-trip, settle, roll | oracle | invariant-engineer | ready | 1/3 | - |
-| T015 | Application: viewport, tools, inspector, debug overlay, scene IO, test hooks | app-impl | ui-dev | ready | 1/3 | - |
+| T014 | Physics oracle suite: determinism, conservation, round-trip, settle, roll | oracle | invariant-engineer | done | 1/3 | - |
+| T015 | Application: viewport, tools, inspector, debug overlay, scene IO, test hooks | app-impl | ui-dev | done | 1/3 | - |
 | T016 | Stability pass: normal-then-friction, relax pass, iteration counts, stack settle | stability | solver-surgeon | done | 1/3 | P |
-| T017 | WorldInternal contacts() accessor and field ids in serialize | core-impl | physics-dev | ready | 1/2 | - |
-| T018 | Fix D028 simultaneous elastic chain restitution; investigate D029 | stability | solver-surgeon | ready | 1/3 | - |
-| T019 | Close D031 world-pipeline coverage gaps | core-impl | invariant-engineer | ready | 1/2 | - |
+| T017 | WorldInternal contacts() accessor and field ids in serialize | core-impl | physics-dev | done | 1/2 | - |
+| T018 | Fix D028 simultaneous elastic chain restitution; investigate D029 | stability | solver-surgeon | done | 1/3 | - |
+| T019 | Close D031 world-pipeline coverage gaps | core-impl | invariant-engineer | done | 1/2 | - |
 | T020 | Verify the SPEC §7 automation contract in a real browser | browser-qa | browser-qa | ready | 1/3 | - |
 | T021 | Fix D032 anti-tunnelling at the speeds §4 is about | stability | solver-surgeon | ready | 1/3 | - |
 

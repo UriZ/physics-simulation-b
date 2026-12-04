@@ -25,7 +25,15 @@ const ALWAYS = [
 ]
 
 /**
- * Orchestrator-only infrastructure. Excluded from the diff rather than added to every task's
+ * Orchestrator-only infrastructure.
+ *
+ * `README.md` was deliberately NOT here at first, on the reasoning that `ui-dev` and
+ * `spec-auditor` would legitimately own it and should have to declare it. That turned out to be
+ * wrong in both directions: no specialist's boundary ever covered it (which `ui-dev` reported as a
+ * brief-authoring defect — a brief citing §5 while excluding a §5 MUST), and the status table that
+ * would have given `spec-auditor` a claim on it now lives only in `STATUS.md`, precisely so two
+ * tables cannot drift. So `README.md` is mine, and T019's boundary gate correctly flagged it as
+ * owned by nobody. `STATUS.md` stays out: `spec-auditor` owns it and must declare it. Excluded from the diff rather than added to every task's
  * boundary, because these paths are never in any specialist's `allowed:` list — so a change here
  * is the orchestrator's by construction (gates, protocol, briefs, build config all change while
  * specialists are mid-flight). Without this the gate reported MY gate fixes as T002's violation,
@@ -45,6 +53,7 @@ const ORCHESTRATOR_ONLY = [
   '.claude/agents/**', '.claude/**',
   'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts',
   'playwright.config.ts', '.gitignore',
+  'README.md',   // orchestrator-written; see the note above. NOT STATUS.md.
 ]
 
 export async function run(ctx) {

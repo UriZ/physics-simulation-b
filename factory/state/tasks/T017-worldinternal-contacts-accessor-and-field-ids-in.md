@@ -3,7 +3,7 @@ id: T017
 title: WorldInternal contacts() accessor and field ids in serialize
 stage: core-impl
 owner: physics-dev
-status: ready
+status: done
 attempt: 1
 base: d41d99a219805ebcd7a9d3e0940881b627f66588
 budget: 2

@@ -3,7 +3,7 @@ id: T015
 title: Application: viewport, tools, inspector, debug overlay, scene IO, test hooks
 stage: app-impl
 owner: ui-dev
-status: ready
+status: done
 attempt: 1
 base: 6705f1e24c8cd5897d40cfd15a0fb841faf20317
 budget: 3

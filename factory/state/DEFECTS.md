@@ -522,7 +522,12 @@ probe the gate wrote. These are missing tests, not missing code.
 | unsubscribe compacts mid-dispatch | a **self**-unsubscribing listener makes the loop skip its peer: `A,C,B,C` instead of `A,B,C,B,C` |
 | `flush()` before the rules | a `contactBegin` callback observes score 0 instead of 1 — it runs before pipeline step 15, which the contract forbids |
 
-**Status**: assigned T019
+**Status**: tests written by T019 — eight tests across `test/core/world/{bus,events,pipeline,serialize,step}.test.ts`,
+all seven mutants re-applied in a scratch copy and confirmed to die (the mutants as applied, and
+the output each produced, are tabulated in T019's handoff). Closure is the gatekeeper's call.
+All five joint impulse fields are pinned individually, `jUpper` included: one revolute loads only
+its lower limit, so the test carries **two** arms with opposite `motorSpeed`, and a `jUpper: 0`
+mutant on its own was confirmed to die.
 
 ### D032 — anti-tunnelling does not work at the speeds §4 and ADR-010 are about — severity: major
 **Found by**: `invariant-engineer` on T014, by writing the §4 SHOULD as an oracle and watching it
