@@ -41,7 +41,8 @@ itself and runs under bare Node; a gate greps for every browser global and for `
 `Date.now` and `performance.now` on every change. The public surface is `src/core/index.ts` and is
 exactly `SPEC.md` §2.
 
-Ten modules, in dependency order:
+Twelve directories, in dependency order (`events/` is the §2 event bus and `rules/` the §4 rule
+evaluator; `world/` drives both):
 
 | | |
 |---|---|
@@ -65,9 +66,10 @@ by an oracle that compares raw doubles with `Object.is`, not `toBeCloseTo`.
 
 Vanilla TypeScript and Canvas2D, no framework. Nineteen modules, and the split is by what each one
 is allowed to touch: `sim.ts` owns the world and the injected clock, `render.ts` is the only file
-that touches a canvas, `ui.ts` is the only file that builds DOM, and `hook.ts` is `SPEC.md` §7.1
-verbatim. The eight DOM-free modules — `camera`, `geom`, `tools`, `scene-io`, `shortcuts`,
-`materials`, `history`, `vec` — are unit-tested in bare Node.
+that touches a canvas, `ui.ts` and `dom.ts` build the panel markup, and `hook.ts` is `SPEC.md`
+§7.1 verbatim. Six of the eight DOM-free modules — `camera`, `geom`, `tools`, `scene-io`,
+`shortcuts`, `history` — have their own bare-Node unit tests; `materials` is covered through
+`tools.test.ts` and `vec` only indirectly.
 
 The +Y-up world to +Y-down screen flip lives in exactly one place, the camera transform, so
 `worldToScreen` and the renderer cannot disagree.
@@ -90,7 +92,7 @@ app, so the in-app panel is authoritative rather than this table.
 ## How this was built
 
 This repository contains an **agent factory** under [`factory/`](factory/README.md): nine
-specialist roles, file-based state, and nine executable quality gates. The simulator was built
+specialist roles, file-based state, and eleven executable quality gates. The simulator was built
 through it rather than by hand.
 
 - [`factory/DESIGN.md`](factory/DESIGN.md) — why it is shaped this way, what was taken from the
@@ -104,5 +106,61 @@ through it rather than by hand.
 
 ## Requirement status
 
-See [`STATUS.md`](STATUS.md), which is the authoritative report. It is not summarised here,
-because two status tables that can drift apart are worse than one.
+**[`STATUS.md`](STATUS.md) is the authoritative report** and the only place the evidence lives: a
+command, test name or measured number per item, and a precise statement of what is missing for
+every `partial` and `not done`. §5 requires this file to carry the status of every MUST/SHOULD
+item, so the verdicts are repeated below — **verdicts only, deliberately**. If this table and
+`STATUS.md` ever disagree, `STATUS.md` is right.
+
+| §4 MUST | |
+|---|---|
+| Fixed-timestep integration, gravity, mass/inertia properties | done |
+| Static and dynamic bodies | done |
+| Shapes: circle, box, convex polygon | done |
+| Broadphase + narrowphase (cc / cp / pp) with manifolds | done |
+| Impulse contacts: restitution, Coulomb friction, penetration correction | done |
+| Full rotational dynamics; rolling driven by friction | done |
+| Resting bodies come to rest and stay (real sleeping) | done |
+| Materials with per-body overrides | done |
+| Fields: uniform, radial, drag, each region-restrictable | done |
+| Sensors: events, never impulses | done |
+| Interaction rules — all six `RuleAction`s | done |
+| Distance joint, rigid and soft | done |
+| `serialize` / `loadScene` exact round-trip | done |
+| Event bus covering all eight `EventName`s | done |
+
+| §4 SHOULD | |
+|---|---|
+| Revolute joint with motor and limits | done |
+| Anti-tunnelling for small fast bodies | **partial** — linear only; no angular sweeping |
+| Ten-box stack standing and still | done |
+| Warm starting and island-based solving | done |
+| Composite bodies | **not done** |
+| One-way platforms and conveyor surfaces | **not done** |
+| Buoyancy / fluid region | **not done** |
+
+| §5 MUST | |
+|---|---|
+| Canvas viewport: pan, zoom, world grid, scale indicator | done |
+| Run, pause, single-step, reset | done |
+| Create circle / box / polygon by dragging, with a material | done |
+| Inspector: position, velocity, angle, mass/density, restitution, friction, static, sensor, tags | done |
+| Delete the selected body | done |
+| Grab and drag while running, as a physical constraint | done |
+| Save to `.json`; load by drop, picker and `?scene=` | **partial** — the file-picker path is untested |
+| Scene menu loading all eight benchmark scenes | done |
+| Debug overlay with individually toggleable layers | done |
+| 60 fps with 200 interacting dynamic bodies | done |
+| Keyboard shortcuts, discoverable in-app | done |
+| This `README.md` | done |
+
+| §5 SHOULD | |
+|---|---|
+| Rule editor | **partial** — implemented and wired, untested; no edit-existing path |
+| Placement tools for fields and joints | **partial** — builders tested, DOM side untested |
+| Undo / redo | done |
+| Rewind / scrub | **not done** |
+| Trajectory trails | **not done** |
+| Usable with touch | **not done** — no pinch or on-screen zoom |
+
+The MAY tiers of §4 and §5 are `not done`; see `STATUS.md` for the enumeration.

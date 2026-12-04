@@ -49,7 +49,12 @@ gatekeeper judged this `world.md`'s scene-validation responsibility rather than 
 which is why it did not count it against T002 — but it had no owner, which is the actual defect.
 **Fix**: owned by the `world.md` implementation. `loadScene` and `addBody` must validate pose and
 id before reaching `pushBody`. Id uniqueness is already assigned to the world by contract.
-**Status**: assigned T008 (world) — carried into that brief
+**Status**: **fixed (T012)** — verified by `spec-auditor` (T023). `test/core/world/validate.test.ts`
+`describe('addBody pose validation (D002)')` rejects a non-finite position and creates nothing,
+sanitises a non-finite angle/velocity/angularVelocity to the §2 defaults, asserts a sanitised
+world never serialises a JSON `null`, and keeps a duplicate id addressable instead of leaving
+`count` and `byId` disagreeing. A further `describe('loadScene of hostile input')` covers the
+scene path: it loads what it can, reports the rest, throws nothing and logs nothing.
 
 ### D003 — two weak assertions in T002's suite — severity: minor
 **Found by**: `gatekeeper` on T002.
@@ -144,7 +149,11 @@ it, since it would change the contract's division of duty. Instead this is carri
 `world.md` brief as a named failure mode, and the `invariant-engineer` gets an oracle for it:
 *no body is ever asleep with non-zero velocity*. That catches it wherever it originates, which is
 better than a local guard that hides a pipeline bug.
-**Status**: carried into T0xx (world) brief + oracle requirement
+**Status**: **closed (T014)** — verified by `spec-auditor` (T023). The oracle exists and is green:
+`test/oracle/sleep-integrity.test.ts` `describe('ORACLE D007: no body is ever asleep with
+non-zero velocity')` holds over 900 sub-steps of a 20-body mixed pile, across wake transitions,
+for sleepers inside a field (ADR-006), and across a serialise/load round-trip of a sleeping pile.
+No in-module guard was added, as decided.
 
 ### D008 — narrowphase: `fid`'s incident half can be built from array order and no test notices — severity: major
 **Found by**: `gatekeeper` on T003, mutant M09 (survivor).
@@ -272,7 +281,13 @@ error — error grows with chain length because Gauss-Seidel propagates one link
 stated unconditionally. Either the invariant needs a stated link-count bound or the iteration
 count does. Belongs to `solver-surgeon` alongside the real tuning pass, since iteration counts are
 its file.
-**Status**: open — assigned to the stability pass
+**Status**: **still open** — re-checked by `spec-auditor` (T023). The stability pass (T016) has
+since run and did not address it; `SOLVER.velocityIterations`/`positionIterations` are unchanged
+in that respect and no test pins a chain beyond two links
+(`test/core/joints/distance.test.ts:33` is the longest). `test/oracle/joints.test.ts:14-15`
+records the bound *around* the defect rather than closing it. Neither resolution the entry asked
+for was taken: `joints.md`'s invariant still has no stated link-count bound. Consequence is
+limited to §4 MAY "rope as a joint chain", which is `not done` anyway.
 
 ### D015 — pendulum period tolerance is 10x looser than the measured error — severity: minor
 **Found by**: `gatekeeper` on T005, finding 6.
@@ -389,7 +404,8 @@ the `default` arm fails this test and nothing else.
 **Found by**: `gatekeeper` on T007, finding 4. The handoff states the per-field guards make
 "`applyFields` never produces a non-finite velocity" true for an arbitrary desc; the gate found the
 claim holds only for the descs the store can produce. Recorded so `spec-auditor` does not inherit
-the stronger claim. **Status**: open — documentation only
+the stronger claim. **Status**: **closed (T023)** — documentation only, and the thing it existed to prevent did not
+happen: `STATUS.md` claims no finiteness property beyond what a test asserts.
 
 ### D023 — a defect entry lost information by referring to another document — severity: process
 **Found by**: `invariant-engineer` on T011.
@@ -415,7 +431,11 @@ from then on.
 **Why it is live**: body indices shift on `removeBodyAt` (TRAPS), and bodies are removed by the
 `destroy` rule action, by the UI delete, and in `07-domino-rules`.
 **Fix**: after the removal in that test, assert a *loaded accumulator*, not only its key.
-**Status**: assigned T014
+**Status**: **fixed (T014)** — verified by `spec-auditor` (T023). `test/oracle/warm-start-removal.test.ts`
+(4 tests) keeps a still-settling ten-box stack under 0.4 slop after an unrelated removal, survives
+three successive removals, survives a removal by the `destroy` rule action, and survives one
+across a serialise round-trip; `test/core/solver/warmstart.test.ts:189` asserts the loaded
+accumulator directly.
 
 ### D025 — `warmStartKey` injectivity is sample-tested and the packing is exactly saturated — severity: major
 **Found by**: `gatekeeper` on T009, mutants M31 and N16 (both survivors).
@@ -427,7 +447,9 @@ Worse, the packing is **exactly saturated**: `MAX_UID * UID_B_SCALE = 2**19 * 2*
 UID_A_SCALE`. Raising `MAX_UID` by one bit silently aliases two contacts onto one warm-start
 accumulator — precisely the failure the `RangeError` exists to prevent, arriving without it.
 **Fix**: a structural assertion on the scale relationship, two lines, not dependent on sampling.
-**Status**: assigned T014
+**Status**: **fixed (T014)** — verified by `spec-auditor` (T023). `test/core/solver/warmstart.test.ts:31`
+"D025: the field scales are wide enough for the declared ranges, structurally" derives the
+per-field limits rather than sampling them, and asserts both uid fields share a bound.
 
 ### D026 — `importWarmStart` may alias the caller's entries, untested — severity: major, latent
 **Found by**: `gatekeeper` on T009, mutant M32 (survivor).
@@ -435,8 +457,11 @@ The round-trip test pins the **export** copy (`out[0].jn = 99`) but not the impo
 `cache.map.set(key, e)` — storing the caller's object rather than a copy — survives.
 **Why it matters at `loadScene`**: a world importing straight from parsed scene JSON would have the
 solver mutating the scene's own objects every sub-step. The implementation is currently right.
-**Fix**: the mirror assertion, once `serialize()`/`loadScene` exist. **Status**: assigned T014;
-also carried into the T012 world brief as a hazard
+**Fix**: the mirror assertion, once `serialize()`/`loadScene` exist.
+**Status**: **fixed (T014)** — verified by `spec-auditor` (T023). `test/core/solver/warmstart.test.ts:131`
+"D026: import copies too, so the caller keeps no handle into the cache", and
+`test/oracle/roundtrip.test.ts:227` "D026: loadScene does not alias the scene object it was
+given" closes the `loadScene` half the entry was actually worried about.
 
 ### D027 — a TRAPS claim whose mechanism measured an order of magnitude smaller than stated — severity: process
 **Found by**: `gatekeeper` on T009, finding 2 — the third time a gate has corrected a trap's stated
@@ -492,7 +517,19 @@ pass's `maxLinearCorrection` or something else.
 **Consequence for T014**: a penetration-bound oracle written against `linearSlop` alone will fail
 on `01-projectile`. It needs a separate, justified bound for a fast rolling body — or the
 underlying cause found first.
-**Status**: open — carried into T014's brief and T018's brief as a secondary question
+**Status**: **fixed (T017, commit `0aa86bc`), with the cause found** — verified by `spec-auditor`
+(T023); the entry said "unexplained" and it no longer is. **Cause**: the position pass carried a
+contact point forward as a material point of its body, which is correct for a polygon and wrong
+for a circle — a disc's contact point stays at `centre + r*n` however fast it spins, so the pass
+read `r * (1 - cos(w*h))` per sub-step as separation already recovered and recovery stalled
+exactly there. **Fix**: `src/core/solver/contacts.ts:179` (and the derivation at `:450`).
+**Oracle**: `test/core/solver/chain.test.ts:223` `describe("a rolling circle's resting overlap
+(D029)")` — "settles within one slop however fast it is rolling", asserting
+`overlap <= SOLVER.linearSlop + 1e-9` across a scan of launch speeds and drop heights, and
+"holds whichever side of the constraint the circle is on". The predicted consequence for T014 —
+that a penetration oracle would need a special bound for a rolling body — therefore did **not**
+materialise. **Stale text to be aware of**: the comment at `test/scenes/01-projectile.test.ts:92-93`
+still quotes the pre-fix 0.01698 m measurement.
 
 ### D030 — `loadScene` leaves `bodyAdded` queued for every loaded body — severity: low
 **Found by**: `gatekeeper` on T012. No effect on state, score or serialized bytes.
@@ -522,9 +559,10 @@ probe the gate wrote. These are missing tests, not missing code.
 | unsubscribe compacts mid-dispatch | a **self**-unsubscribing listener makes the loop skip its peer: `A,C,B,C` instead of `A,B,C,B,C` |
 | `flush()` before the rules | a `contactBegin` callback observes score 0 instead of 1 — it runs before pipeline step 15, which the contract forbids |
 
-**Status**: tests written by T019 — eight tests across `test/core/world/{bus,events,pipeline,serialize,step}.test.ts`,
-all seven mutants re-applied in a scratch copy and confirmed to die (the mutants as applied, and
-the output each produced, are tabulated in T019's handoff). Closure is the gatekeeper's call.
+**Status**: **closed** — T019 passed its gate, so the gatekeeper's call was made. Eight tests
+across `test/core/world/{bus,events,pipeline,serialize,step}.test.ts`, all seven mutants
+re-applied in a scratch copy and confirmed to die (tabulated in T019's handoff). Re-run green by
+`spec-auditor` (T023): `npm test` 910/910.
 All five joint impulse fields are pinned individually, `jUpper` included: one revolute loads only
 its lower limit, so the test carries **two** arms with opposite `motorSpeed`, and a `jUpper: 0`
 mutant on its own was confirmed to die.
@@ -574,7 +612,13 @@ Alternatives ADR-010 already rejected (TOI, global sub-stepping) remain rejected
 well under 8 m/s), so no benchmark scene is currently broken by this. What is wrong is the claim:
 **`STATUS.md` must report the anti-tunnelling SHOULD as *partial*, with the measured envelope**,
 not as done. ADR-010's Consequences section also needs the correction appended.
-**Status**: open — assigned to `solver-surgeon`; `spec-auditor` must not let the SHOULD be claimed
+**Status**: **fixed (T021)** for the linear case, **open for the angular case** — verified by
+`spec-auditor` (T023), which reports the §4 SHOULD as `partial` for exactly that reason. The two
+`it.fails` in `test/oracle/tunnelling.test.ts` are now plain `it` with byte-identical assertions
+(read, not taken on trust): 0/60 phases through at 12 and 18 m/s, 0/24 at 30 and 180 m/s. The
+mechanism is adaptive sub-stepping (`src/core/world/substep.ts`), not the speculative contacts
+ADR-010 chose; see that ADR's amendment. **Angular sweeping does not exist** and the file's last
+test asserts the limitation rather than the requirement.
 
 ### D033 — the documented restitution settle crossover is 0.78; measured it is 0.760-0.765 — severity: minor, documentation
 **Found by**: `invariant-engineer` on T014, while deriving the bound for the "`e <= X` settles to
@@ -611,7 +655,13 @@ exists; only the endpoint is misquoted.
 crossover is **shape-dependent** (0.76 for a 1x1 box, 0.71 for a 0.5 m disc) and friction-dependent
 (0.760 at ground friction 0.3, 0.765 at 0.5), so a bare number with no configuration attached will
 be re-measured as wrong again. The oracle uses 0.70 on a disc, one step inside a monotone boundary.
-**Status**: open — assigned to `solver-surgeon`; filed as documentation, not behaviour
+**Status**: **fixed (T021)** — verified by `spec-auditor` (T023). `src/core/solver/tuning.ts:39-56`
+now reads 0.76, names the shape and friction it is measured on, and records that 0.78 is a
+non-monotone island at friction 0.5 rather than a boundary;
+`test/core/solver/restitution.test.ts:19,116-122` likewise. The `it.fails` at
+`test/oracle/restitution-energy.test.ts:203` is retained deliberately — it executes the false
+claim so that anyone who makes 0.78 settle sees it turn red — and is the only `it.fails` left in
+the suite.
 
 ### D034 — the pseudo-position pass is bit-identically inert for every resting and stacked configuration — severity: minor, tuning information
 **Found by**: `invariant-engineer` on T014, as two mutation *survivors* against the first version
@@ -653,7 +703,10 @@ is not dead code.
    own tolerance genuinely is the specification.
 **Fix**: none in `src/`. `solver-surgeon` should fold fact 1 into the `positionIterations` comment
 in `src/core/solver/tuning.ts`; the orchestrator should append fact 2 to `TRAPS.md`.
-**Status**: open — documentation and a trap, no code change
+**Status**: **fixed (T021)** — verified by `spec-auditor` (T023). Fact 1 is folded into
+`src/core/solver/tuning.ts:80-81` ("**For resting and stacked bodies the pass is inert
+*bit-identically*, not approximately**"); fact 2 is in `TRAPS.md`. No `src/` behaviour change, as
+the entry required.
 
 ### D035 — the §7.2 `play`, `pause`, `step` and `delete` controls go `disabled`, so a driving script that clicks them hangs — severity: major
 **Found by**: `browser-qa` on T020, in a real browser. Invisible to the static `testids` gate and
@@ -859,3 +912,26 @@ because three attempts to reproduce it failed and filing an unreproducible obser
 defect would be exactly the kind of unverified claim this factory's trust rule exists to prevent.
 Worth one targeted `browser-qa` test if anyone sees it again: assert `bodies().length` equals the
 scene's body count after a pointer-driven play.
+
+**Narrowing, added by `spec-auditor` (T023)** — the disposition is right, the hypothesis as
+written is not sufficient, and the entry should not be left implying that a stray click alone
+explains it:
+
+- Exactly **three** code paths create a body with a world-assigned id (and `runtime-probe`
+  `assigned-ids-and-order` confirms those ids are `b0`, `b1`, which is what was observed): a drag
+  with the circle / box / polygon tool, the `duplicate` action, and a rule `spawn`. `02-stack` has
+  **no rules**, so that path is excluded outright.
+- The default tool is `select` (`src/app/app.ts:69`, re-asserted at `:140`), and a pointer gesture
+  with `select` creates nothing — it picks, drags or pans. So a stray pointer event **cannot on its
+  own** have produced those bodies.
+- What makes it reachable anyway: `c`, `b`, `p` and `d` are **unmodified single-key** shortcuts for
+  the circle tool, the box tool, the polygon tool and `duplicate` (`src/app/shortcuts.ts:42-49`),
+  bound on `window`. A stray keystroke followed by a stray drag is a complete explanation; a stray
+  click is not.
+- The create-by-drag path is known to work in a real browser from `test/browser/07-session.spec.ts:105-125`,
+  which drags each of the three tools and asserts fresh auto-id bodies appear — i.e. the mechanism
+  the narrowed hypothesis needs is demonstrated, just not the trigger.
+
+So: **unconfirmed stands**, and the suggested test should drive a scene through a pointer-driven
+play *and* assert `bodies().length` is unchanged after stray keystrokes, since that is the half
+the three clean reproductions did not cover.

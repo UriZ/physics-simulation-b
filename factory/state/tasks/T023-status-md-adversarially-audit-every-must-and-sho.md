@@ -3,7 +3,7 @@ id: T023
 title: STATUS.md: adversarially audit every MUST and SHOULD claim
 stage: report
 owner: spec-auditor
-status: ready
+status: done
 attempt: 1
 base: e1674527501aeaf9326700a9b8bd58d174587f83
 budget: 2

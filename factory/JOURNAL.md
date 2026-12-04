@@ -142,3 +142,31 @@ than saying "§7 works", so there was something specific to notice a gap against
 of gates re-deriving measurements instead of reading them had made "did I actually measure this?"
 a normal question to ask. The second is a culture effect of a mechanism, which is not a thing I
 can put in a gate.
+
+## 2026-12-04 — T023: the audit, and what it changed
+
+`spec-auditor` wrote `STATUS.md` (29 KB) from the repo as committed, by running commands. It
+overruled one of my design decisions correctly: I had removed the status table from `README.md`
+so two tables could not drift, and §5 MUST requires the README to carry "the status of every
+MUST/SHOULD item" — so it added a verdicts-only table "under protest" and kept the evidence in one
+place. The spec wins over my preference, and it was right to say so.
+
+It also corrected my architecture section (twelve core directories, not ten; six of eight DOM-free
+app modules with their own tests, not eight — I wrote both from memory), and it verified the thing
+I most needed checked by someone other than me: that the two tunnelling tests `solver-surgeon`
+promoted from `it.fails` to `it` carry **byte-identical assertions**, "which I verified by reading
+them rather than by trusting the handoff". A surgeon promoting its own failing test is the
+highest-risk edit in the project and it is now independently confirmed.
+
+The downgrade I would have got wrong: **touch support**. The standing claim was "probably works
+for single-finger drag". It found that zoom is reachable only by `wheel` or the `+`/`-` keys — no
+pinch, no on-screen control — so on a touch device with no keyboard the viewport cannot be zoomed
+at all, which fails "usable" outright rather than partially. That is reasoning from the
+requirement instead of from the implementation.
+
+Honest shape of the result: the core is strong and evidenced; the application's *logic* is well
+tested and several of its **DOM panels are not tested at all** — the rule editor and the
+field/joint list are `partial` for exactly that reason, implemented and wired but with no command
+that proves a rule built through the UI reaches the world.
+
+Terminal gate at the end: `GATE_RESULT PASS :: seals constraints api build invariants scenes`.
