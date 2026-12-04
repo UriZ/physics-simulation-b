@@ -83,7 +83,7 @@ export function updateSleep(s: BodyStore, islands: IslandSet, h: number): void {
     let sleepable = true
     for (let k = start; k < end && sleepable; k++) {
       const i = islands.bodies[k]
-      sleepable = sleepCandidate(s, i) && s.sleepTimer[i] > SLEEP.timeToSleep
+      sleepable = sleepCandidate(s, i) && s.sleepTimer[i] >= SLEEP.timeToSleep
     }
     if (!sleepable) continue
 
