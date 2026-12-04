@@ -234,6 +234,64 @@
   </figure></div>
 
   <section><div class="wrap">
+    <h2>How you push something</h2>
+    <p>There is no <code>applyForce(body, direction)</code> in the public interface, and that is
+    deliberate. There are five ways to make something move, and <strong>all five end up in the
+    same six lines of code.</strong></p>
+    <dl class="rows">
+      <div><dt>starting velocity</dt><dd>set it when the body is created &mdash; a cannonball
+        leaves the barrel already moving</dd></div>
+      <div><dt>a field</dt><dd>a force over an area: gravity wells, wind, drag. Applies every
+        slice to everything inside its region</dd></div>
+      <div><dt>a rule</dt><dd><code>when ball hits target &rarr; applyImpulse</code>. A single
+        kick, at the moment something happens</dd></div>
+      <div><dt>a joint</dt><dd>a spring or rod pulling two bodies toward an arrangement</dd></div>
+      <div><dt>the mouse</dt><dd>a spring between the cursor and the body &mdash; which is just a
+        joint</dd></div>
+    </dl>
+
+    <h3>Force, impulse, and velocity are three different things</h3>
+    <p>They are easy to confuse and the engine keeps them strictly apart.</p>
+    <p><strong>Velocity</strong> is how fast something is going. Setting it directly is teleporting
+    the motion &mdash; useful at the start, a cheat in the middle.</p>
+    <p><strong>An impulse</strong> is an instant change in velocity. A kick. It happens once and is
+    over.</p>
+    <p><strong>A force</strong> is a push that accumulates over time. Gravity is a force. Over one
+    slice, a force simply becomes an impulse &mdash; multiply by the length of the slice.</p>
+    <p>So internally there is only one operation, and everything else is converted into it before
+    it reaches the physics.</p>
+
+    <h3>The six lines everything funnels into</h3>
+    <p>Give it a body, a push, and <em>the point you are pushing at</em>:</p>
+    <dl class="rows">
+      <div><dt>1</dt><dd>if the body is immovable, stop</dd></div>
+      <div><dt>2&ndash;3</dt><dd>add the push to its velocity, divided by its mass &mdash; heavy
+        things move less</dd></div>
+      <div><dt>4</dt><dd>work out how far the push point is from the body&rsquo;s centre</dd></div>
+      <div><dt>5</dt><dd>add the resulting <b>spin</b>, divided by its resistance to
+        spinning</dd></div>
+    </dl>
+    <p>That fifth line is the whole reason things tumble. <strong>Push a box dead in the centre and
+    it slides. Push the same box at a corner and it rotates</strong> &mdash; and the engine does
+    not need a separate concept for that, because the distance from the centre is already in the
+    arithmetic. Hitting a domino near the top is what topples it; hitting it at the base shoves
+    it.</p>
+
+    <h3>Why immovable objects are free</h3>
+    <p>A wall does not have infinite mass in the code. It has <strong>zero <em>inverse</em>
+    mass</strong>.</p>
+    <p>Every calculation divides by mass, so the engine stores one-over-mass instead and multiplies.
+    An immovable body stores zero there, so every push multiplied by zero changes nothing &mdash;
+    automatically, with no special case, in the same arithmetic as everything else. A ball hitting
+    a wall computes a real push; the wall just absorbs all of it.</p>
+    <p class="note">This is also the engine&rsquo;s most dangerous trap. If anything divides by
+    mass directly instead of multiplying by its inverse, an immovable body produces
+    <code>infinity &times; 0</code>, which is <code>NaN</code> &mdash; and one of those spreads
+    through every body it touches within a single slice. The symptom is that everything silently
+    vanishes. There is a rule banning the division outright, and a check that enforces it.</p>
+  </div></section>
+
+  <section><div class="wrap">
     <h2>The hard part: contacts</h2>
     <p>Phases 2 and 4 are where almost all the difficulty lives.</p>
     <p><strong>Finding contacts</strong> is done in two passes, because checking every shape
