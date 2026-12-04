@@ -42,6 +42,15 @@ describe('broadphase AABBs', () => {
         angle: rng.nextFloat() * 8 - 4,
       })
     }
+    // Boxes alone cannot catch a swapped or wrongly signed rotation row: a box's vertex set is
+    // symmetric under both coordinate sign flips, so its extents are identical whichever row is
+    // negated, and the mutant `wy = c*vy - sn*vx` is bit-identical for every box above while
+    // producing wrong — too small — bounds for an asymmetric polygon, i.e. missed pairs (D011).
+    // This triangle is symmetric under neither flip, and six rotations cover all four quadrants.
+    const tri = [{ x: -0.5, y: -0.2 }, { x: 0.9, y: -0.2 }, { x: 0.1, y: 1.3 }]
+    for (const angle of [0.3, 1.1, 2.0, 2.9, 4.2, 5.6]) {
+      descs.push({ shape: { kind: 'polygon', points: tri }, position: { x: 0.4, y: -0.7 }, angle })
+    }
     const s = store(descs)
     const ab = createAabbArrays(8)
     computeAabbs(s, 0, ab)                                            // h = 0: no sweep term

@@ -201,6 +201,21 @@ describe('drag', () => {
     expect(r.s.vx[i]).toBeLessThan(1)
   })
 
+  /**
+   * The mirror of the test above, and the case nothing covered (D019): the early return is
+   * `lf === 1 && af === 1`, so weakening it to `lf === 1` leaves an angular-only drag doing
+   * nothing at all. A scene that damps spin and not travel is entirely plausible.
+   */
+  it('damps angular velocity alone when `linear` is zero', () => {
+    const r = rig()
+    const i = disc(r, 0, 0, { velocity: V(1, -2), angularVelocity: 3 })
+    field(r, { kind: 'drag', linear: 0, angular: 2 })
+    apply(r)
+    expect(r.s.w[i]).toBeCloseTo(3 * (1 - 2 * H), 15)
+    expect(r.s.vx[i]).toBe(1)
+    expect(r.s.vy[i]).toBe(-2)
+  })
+
   it('never reverses a velocity, at any rate, including absurd ones', () => {
     // A drag that overshoots zero is an energy *source* and shows up in an energy oracle as
     // injection. `maxDragFactor` is what forbids it.
@@ -382,13 +397,36 @@ describe('composition, order and finiteness', () => {
     }
   })
 
-  it('is a no-op for an empty store or a non-finite h', () => {
+  it('is a no-op for an empty store', () => {
     const r = rig()
     const i = disc(r, 0, 0, { velocity: V(1, 2), angularVelocity: 3 })
     apply(r)
     expect(vel(r, i)).toEqual({ vx: 1, vy: 2, w: 3 })
-    field(r, { kind: 'uniform', force: V(1, 1) })
-    apply(r, NaN)
-    expect(vel(r, i)).toEqual({ vx: 1, vy: 2, w: 3 })
+  })
+
+  /**
+   * One desc of every kind, because `uniform` alone cannot see this guard at all (D020): its own
+   * `Number.isFinite(dvx)` check catches `1 * NaN` downstream, so the test this replaces passed
+   * with `applyFields`'s `h` guard deleted. The `h` guard is the *only* protection for the other
+   * two: `drag` computes `lf = 1 - Math.min(linear * h, maxDragFactor)`, and `Math.min(NaN, x)`
+   * is `NaN`, so `lf === 1 && af === 1` is false and NaN velocities get written; `radial`
+   * computes `a = mag * h / r`, which is non-finite for either an `h` of `NaN` or one of
+   * `Infinity` without the strength being anything but finite.
+   */
+  it('is a no-op for a non-finite h, for every field kind', () => {
+    const descs: FieldDesc[] = [
+      { kind: 'uniform', force: V(1, 1) },
+      { kind: 'drag', linear: 1, angular: 1 },
+      { kind: 'radial', center: V(0, 10), strength: 4, falloff: 'inverseSquare' },
+    ]
+    for (const desc of descs) {
+      for (const h of [NaN, Infinity, -Infinity]) {
+        const r = rig()
+        const i = disc(r, 0, 0, { velocity: V(1, 2), angularVelocity: 3 })
+        field(r, desc)
+        apply(r, h)
+        expect(vel(r, i), `${JSON.stringify(desc)} at h=${h}`).toEqual({ vx: 1, vy: 2, w: 3 })
+      }
+    }
   })
 })

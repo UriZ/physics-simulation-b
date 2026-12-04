@@ -82,6 +82,19 @@ Do not duplicate `Scene`. `api.conformance.ts` imports both `Scene` and `World` 
   `setMaterial`; an inspector edit; the mouse drag joint. The `invariant-engineer` will have an
   oracle asserting the invariant globally.
 
+### Added after T011: D012's unfinished half is yours
+
+T011 closed the "wrong body count" half of the stale-AABB guard (`aabbs.rows !== n` now throws).
+The **moved-body** half is undetectable from inside `src/core/broadphase/`: a body whose
+`cx/cy/angle` changes between `computeAabbs` and `findPairs`, with no add and no remove, leaves
+`AabbArrays` stale and silently wrong, because `AabbArrays` records no transform. The fix is a
+generation counter on the body store, bumped on any pose write, compared in `findPairs` — and
+`src/core/bodies/` plus the pipeline are both yours.
+
+Implement it if it is cheap. If it is not, **the operational rule still protects you** and it is
+already in your brief: call `computeAabbs` every sub-step, after any add or remove. Either way say
+which you did, because `spec-auditor` will read D012 and ask.
+
 ### The parts that will be hardest, named
 
 - **The exact round-trip (§3) is the single hardest requirement in the core.** `SceneState` exists

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { computeAabbs, createAabbArrays } from '../../../src/core/broadphase/aabbs'
 import { createPairList, findPairs } from '../../../src/core/broadphase/sap'
 import { BROAD } from '../../../src/core/broadphase/tuning'
-import { BodyFlag } from '../../../src/core/bodies/store'
+import { BodyFlag, pushBody, removeBodyAt } from '../../../src/core/bodies/store'
+import { resolveMaterial } from '../../../src/core/bodies/material'
 import { brutePairs, pairsOf, randomLayout, sleep, store, sweepOrderPairs } from './helpers'
 import type { BodyDesc } from '../../../src/core/types'
 
@@ -183,6 +184,32 @@ describe('buffers', () => {
     const s = store([circle(0, 0), circle(0.2, 0)])
     const ab = createAabbArrays(1)
     expect(() => findPairs(s, ab, createPairList(2))).toThrow(RangeError)
+  })
+
+  /**
+   * The capacity check alone is almost never the one that fires: `createAabbArrays` defaults to
+   * 256 rows and doubles, so the normal case has spare capacity and a stale array is read
+   * silently. Here capacity is 32 and four bodies have real bounds; pushing two more at (50,50)
+   * without recomputing leaves rows 4 and 5 at `[0,0,0,0]` — a point box at the origin, which
+   * pairs with body 0 and misses every real pair the two new bodies have (D012).
+   */
+  it('throws when the AABB arrays were computed for a different body count', () => {
+    const s = store([circle(0, 0), circle(0.2, 0), circle(5, 5), circle(5.2, 5)])
+    const ab = createAabbArrays(32)
+    const pairs = createPairList(8)
+    computeAabbs(s, H, ab)
+    findPairs(s, ab, pairs)
+    expect(pairsOf(pairs)).toEqual([[0, 1], [2, 3]])
+
+    pushBody(s, circle(50, 50), 'late0', 4, resolveMaterial(circle(50, 50), undefined))
+    pushBody(s, circle(50.2, 50), 'late1', 5, resolveMaterial(circle(50.2, 50), undefined))
+    expect(ab.capacity).toBeGreaterThanOrEqual(s.count)      // the capacity check cannot fire
+    expect(() => findPairs(s, ab, pairs)).toThrow(RangeError)
+
+    // and a removal is the same class: rows now exceeds the count.
+    computeAabbs(s, H, ab)
+    removeBodyAt(s, 0)
+    expect(() => findPairs(s, ab, pairs)).toThrow(RangeError)
   })
 
   it('grows the pair list by doubling and keeps the buffers across later calls', () => {

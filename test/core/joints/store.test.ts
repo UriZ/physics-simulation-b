@@ -28,6 +28,40 @@ describe('pushJoint — anchors', () => {
     expect(w.y).toBeCloseTo(1, 12)
   })
 
+  /**
+   * The one configuration where centroid-relative and origin-relative anchors differ (D016).
+   * For a circle or a box `localC` is exactly `(0,0)` and the two conventions coincide, so every
+   * other anchor test here passes under either. This triangle's points are `(1,1) (3,1) (1,2)`,
+   * centroid `(5/3, 4/3)`, so with the origin at `(0,0)` the centre of mass is at `(5/3, 4/3)`
+   * and an anchor on the `(1,1)` vertex is `(-2/3, -1/3)` from it — but `(1,1)` from the origin.
+   */
+  it('stores an off-centre polygon s anchor relative to its centroid, not its origin', () => {
+    const r = rig()
+    body(r, {
+      shape: { kind: 'polygon', points: [{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 1, y: 2 }] },
+      position: { x: 0, y: 0 }, id: 'tri',
+    })
+    expect(r.s.localCx[0]).toBeCloseTo(5 / 3, 12)
+    expect(r.s.localCy[0]).toBeCloseTo(4 / 3, 12)
+
+    const k = joint(r, { kind: 'distance', a: 'tri', b: null, anchorA: { x: 1, y: 1 }, anchorB: { x: 1, y: 5 } })
+    expect(r.js.lax[k]).toBeCloseTo(-2 / 3, 12)
+    expect(r.js.lay[k]).toBeCloseTo(-1 / 3, 12)
+
+    const w0 = worldAnchorA(r.js, r.s, k)
+    expect(w0.x).toBeCloseTo(1, 12)
+    expect(w0.y).toBeCloseTo(1, 12)
+
+    // Rotating the body turns the anchor about the centre of mass, which is what the joint
+    // equations assume: the lever arm `rA` they build is `anchor - com`.
+    const theta = 0.7
+    r.s.angle[0] = theta
+    const c = Math.cos(theta), sn = Math.sin(theta)
+    const w1 = worldAnchorA(r.js, r.s, k)
+    expect(w1.x).toBeCloseTo(r.s.cx[0] + c * (-2 / 3) - sn * (-1 / 3), 12)
+    expect(w1.y).toBeCloseTo(r.s.cy[0] + sn * (-2 / 3) + c * (-1 / 3), 12)
+  })
+
   it('keeps the B end of a `b: null` joint as a fixed world point', () => {
     const r = rig()
     body(r, { shape: { kind: 'circle', radius: 0.2 }, position: { x: 1, y: -1 }, id: 'bob' })

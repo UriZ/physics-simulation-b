@@ -12,6 +12,17 @@ import { BROAD } from './tuning'
 export interface AabbArrays {
   minX: Float64Array; minY: Float64Array; maxX: Float64Array; maxY: Float64Array
   capacity: number
+  /**
+   * How many rows the last `computeAabbs` wrote, i.e. the `s.count` it saw. `findPairs` compares
+   * it against the count it is given and throws when they disagree, which is the only way a
+   * stale AABB array is detectable from inside this module: the capacity check alone fires only
+   * when `capacity < count`, and capacity defaults to 256 and doubles, so in the normal case
+   * bodies added without a recompute leave rows at `[0,0,0,0]` — a degenerate point box at the
+   * origin — and the sweep returns silently with false pairs against body 0 and every real pair
+   * those bodies have missing (D012). A move with no add or remove is *not* caught; that needs a
+   * generation counter on the body store, which is outside this module.
+   */
+  rows: number
 }
 
 /**
@@ -27,6 +38,7 @@ export function createAabbArrays(capacity = 256): AabbArrays {
     minX: new Float64Array(cap), minY: new Float64Array(cap),
     maxX: new Float64Array(cap), maxY: new Float64Array(cap),
     capacity: cap,
+    rows: 0,
   }
 }
 
@@ -49,6 +61,7 @@ function finite(v: number): number {
 
 export function computeAabbs(s: BodyStore, h: number, out: AabbArrays): void {
   ensureCapacity(out, s.count)
+  out.rows = s.count
   const sweep = BROAD.sweepFactor * h
   const margin = BROAD.margin
   for (let i = 0; i < s.count; i++) {

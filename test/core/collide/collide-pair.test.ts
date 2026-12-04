@@ -33,6 +33,40 @@ describe('collidePair — book-keeping', () => {
     expect(m.b).toBe(1)
     expect(m.count).toBe(0)
   })
+
+  /**
+   * The assertion above is vacuous on its own: a fresh manifold already has `count === 0`.
+   * This one reuses a live 2-point manifold, so it actually pins the claim that every `false`
+   * path clears the count and a caller ignoring the return value cannot read a stale manifold
+   * as live (D010).
+   */
+  it('clears a live manifold on the bounding-circle reject', () => {
+    const s = store(box(1, 1, 0, 0), box(1, 1, 0, 0.8), circle(0.5, 40, 0))
+    const m = createManifold()
+    expect(collidePair(s, 0, 1, m)).toBe(true)
+    expect(m.count).toBe(2)
+    expect(collidePair(s, 0, 2, m)).toBe(false)
+    expect(m.count).toBe(0)
+  })
+})
+
+describe('collidePair — the speculative band', () => {
+  /**
+   * `collidePair`'s own bounding-circle reject has to admit the whole speculative band, or the
+   * pair never reaches the SAT that would have produced the speculative manifold — and ADR-010's
+   * anti-tunnelling rests entirely on that manifold existing. Two r = 0.5 circles 1.02 m apart
+   * are 0.02 m beyond touching: inside the 0.04 margin, so `reach` is 1.04 and the pair is
+   * admitted. Without the margin term `reach` would be exactly 1.00 and this pair would be
+   * dropped here, before any shape code runs (D009).
+   */
+  it('admits a pair separated by less than the margin but more than the radii', () => {
+    const s = store(circle(0.5, 0, 0), circle(0.5, 1.02, 0))
+    const m = createManifold()
+    expect(collidePair(s, 0, 1, m)).toBe(true)
+    expect(m.count).toBe(1)
+    expect(m.sep[0]).toBeCloseTo(0.02, 14)
+    expect(m.sep[0]).toBeGreaterThan(0)
+  })
 })
 
 describe('collidePair — dispatch', () => {

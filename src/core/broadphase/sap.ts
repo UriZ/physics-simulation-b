@@ -115,6 +115,15 @@ export function findPairs(s: BodyStore, aabbs: AabbArrays, out: PairList): void 
     // which is a tunnelling bug with no symptom here. Fail loudly instead.
     throw new RangeError(`aabbs capacity ${aabbs.capacity} < body count ${n}: call computeAabbs first`)
   }
+  if (aabbs.rows !== n) {
+    // The capacity check above only fires when the arrays are too *small*, which the doubling
+    // growth makes rare: with spare capacity, bodies added or removed since the last
+    // `computeAabbs` leave rows that are either untouched (`[0,0,0,0]`, a point box at the
+    // origin, pairing with whatever is near the origin) or belong to a body that has since
+    // shifted index. Both silently lose real pairs, which is tunnelling with no symptom here,
+    // so this fails as loudly as the capacity case (D012).
+    throw new RangeError(`aabbs holds ${aabbs.rows} rows for ${n} bodies: call computeAabbs first`)
+  }
   ensureOrder(n)
   const minX = aabbs.minX, maxX = aabbs.maxX, minY = aabbs.minY, maxY = aabbs.maxY
   sortByMinX(minX, n)

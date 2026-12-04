@@ -4,6 +4,7 @@
  * passes a centre of mass, never an AABB.
  */
 import { describe, expect, it } from 'vitest'
+import type { Region } from '../../../src/core/types'
 import { regionContains } from '../../../src/core/fields/region'
 import { V } from './harness'
 
@@ -62,6 +63,19 @@ describe('regionContains', () => {
     const region = { kind: 'circle', center: V(0, 0), radius: 0 } as const
     expect(regionContains(region, 0, 0)).toBe(true)
     expect(regionContains(region, EPS, 0)).toBe(false)
+  })
+
+  /**
+   * The `default` arm is a decision, not dead code (D021): it is `true` — the same answer as an
+   * omitted region — so a scene with a typo in a region kind keeps its field, which fails louder
+   * than a field that silently stops existing. `FieldStore` cannot produce such a region today,
+   * but `regionContains` is exported and a scene-loaded region reaches it, and an unpinned
+   * decision is one a refactor flips for free.
+   */
+  it('treats an unrecognised region kind as no restriction, not as empty', () => {
+    const region = { kind: 'wedge' } as unknown as Region
+    expect(regionContains(region, 0, 0)).toBe(true)
+    expect(regionContains(region, 1e6, -1e6)).toBe(true)
   })
 
   it('takes a point, so membership is by centre of mass and never by shape overlap', () => {

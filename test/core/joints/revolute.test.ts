@@ -174,6 +174,25 @@ describe('revolute limits', () => {
     expect(r.js.jLower[k]).toBe(0)
   })
 
+  /**
+   * The same arm under 10 g. One g is not enough load to separate the two halves of the limit
+   * from each other (D016): with the position pass's angular correction deleted the velocity
+   * limit alone still holds -0.25 to within 2.2e-4 rad, which passes both assertions above.
+   * At 10 g the steady-state error the velocity solve leaves behind is 2.2e-3 rad, an order
+   * above the 2.2e-4 the full solve leaves, so the clamp is tested rather than merely exercised.
+   *
+   * The bounds are the measured numbers plus headroom, not contract limits: worst violation
+   * 2.233e-3 rad transient and a resting angle exact to 1e-6. At 100 g the shipped solve itself
+   * exceeds 1e-2 rad (measured 1.44e-2), which is a fixed-iteration-count limitation and the
+   * same class as D014 — do not raise the load here expecting it to hold.
+   */
+  it('holds the lower limit under ten times gravity', () => {
+    const { r, k, worstViolation, rel } = limited(-98.1)
+    expect(worstViolation).toBeLessThan(3e-3)
+    expect(rel).toBeCloseTo(-0.25, 3)
+    expect(r.js.jLower[k]).toBeGreaterThan(0)
+  })
+
   it('leaves the joint free between the limits', () => {
     const r = rig(GRAVITY)
     body(r, arm())

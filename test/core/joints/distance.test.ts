@@ -48,7 +48,7 @@ describe('rigid distance joint', () => {
     expect(worst).toBeLessThan(LINEAR_SLOP)
   })
 
-  it('matches the analytic pendulum period 2*PI*sqrt(L/g) to within 1%', () => {
+  it('matches the analytic pendulum period 2*PI*sqrt(L/g) to within 0.02%', () => {
     // `04-pendulum`: a 1 m joint from a world anchor, released at a small angle. The anchor is
     // the bob's own centre of mass, so the joint applies no torque and this is a point-mass
     // pendulum — exactly the body the analytic formula describes.
@@ -65,8 +65,13 @@ describe('rigid distance joint', () => {
     }
     const measured = periodFromCrossings(xs)
     const analytic = 2 * Math.PI * Math.sqrt(L / 9.81)
-    // Measured 2.0061531 s against the analytic 2.0060667 s: 0.0043% high.
-    expect(Math.abs(measured - analytic) / analytic).toBeLessThan(0.01)
+    // Measured 2.0061531 s against the analytic 2.0060667 s: 0.0043% high. The bound used to be
+    // 1%, 200x the real error, which cannot detect a regression (D015). 0.02% is 4.6x the
+    // measured error — enough headroom for a retune of the iteration counts — and it is below
+    // every regression measured against this configuration: deleting the rigid position pass
+    // gives 0.032%, integrating positions at 0.999h gives 0.054%, and a rest length 0.1% short
+    // gives -0.046%. All three pass at the 0.1% the defect asked for, so the bound is 0.02%.
+    expect(Math.abs(measured - analytic) / analytic).toBeLessThan(0.0002)
   })
 
   it('neither gains nor loses pendulum amplitude over 10 s', () => {

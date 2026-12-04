@@ -375,6 +375,47 @@ describe('ordering', () => {
     expect(w.events.filter((e) => e.type === 'ruleFired').map((e) => e.b)).toEqual(['p2', 'p1'])
   })
 
+  /**
+   * The third of ADR-004's three ordering levels, and the one that was unpinned (D017). Rule
+   * order and event order were already asserted above; reversing the *within-rule* action loop
+   * passed all 41 tests.
+   */
+  it('applies the actions of one rule in `then` array order', () => {
+    const w = miniWorld()
+    const ball = w.addBody(boxDesc('ball', { x: 0, y: 2 }, ['ball']))
+    const pad = w.addBody(boxDesc('pad', { x: 0, y: 0 }, ['pad']))
+    w.addRule({
+      when: { event: 'contact', a: 'ball', b: 'pad' },
+      then: [{ do: 'emit', name: 'one' }, { do: 'emit', name: 'two' }],
+    })
+
+    evaluateContactRules(w.rs, w.ctx, [pair(ball, pad)], 1)
+    expect(w.events.filter((e) => e.type === 'emit').map((e) => e.name)).toEqual(['one', 'two'])
+  })
+
+  /**
+   * And the same ordering as *physics*, which is why it is not a cosmetic property: `setMaterial`
+   * changes the body's mass before `applyImpulse` divides by it. The unit box has density 1 and
+   * area 1, so `invMass` is 1 and an impulse of 4 would give `vx = 4`; the `heavy` material's
+   * density of 4 makes the mass 4 first, so `vx = 1`. Reversed, this rule gives 4.
+   */
+  it('lets an earlier action change what a later one computes: setMaterial then applyImpulse', () => {
+    const w = miniWorld({ heavy: { density: 4, restitution: 0.1, friction: 0.5 } })
+    const ball = w.addBody(boxDesc('ball', { x: 0, y: 2 }, ['ball']))
+    const pad = w.addBody(boxDesc('pad', { x: 0, y: 0 }, ['pad']))
+    w.addRule({
+      when: { event: 'contact', a: 'ball', b: 'pad' },
+      then: [
+        { do: 'setMaterial', target: 'a', material: 'heavy' },
+        { do: 'applyImpulse', target: 'a', impulse: { x: 4, y: 0 } },
+      ],
+    })
+
+    evaluateContactRules(w.rs, w.ctx, [pair(ball, pad)], 1)
+    expect(w.s.mass[ball]).toBeCloseTo(4, 12)
+    expect(w.s.vx[ball]).toBeCloseTo(1, 12)
+  })
+
   it('fires ruleFired with the assigned id when RuleDesc.id was omitted', () => {
     const w = miniWorld()
     const ball = w.addBody(boxDesc('ball', { x: 0, y: 2 }, ['ball']))
@@ -496,6 +537,23 @@ describe('interval rules', () => {
     evaluateIntervalRules(w.rs, w.ctx, Number.NaN)
     expect(w.rs.timer[0]).toBe(0)
     expect(w.score()).toBe(0)
+  })
+
+  /**
+   * The test above cannot see the `step <= 0` guard at all (D018): its `everySeconds` is 0.5, so
+   * `t = 0 < 0.5` keeps it inert whether the guard is `<= 0` or `< 0`. An `everySeconds <= 0`
+   * rule means "every sub-step", which makes `every` equal to `step`, so at `h = 0` the test
+   * `t >= every` is `0 >= 0` and the rule fires once per call — a rule firing on a sub-step
+   * that did not advance time. The guard is the only thing stopping it.
+   */
+  it('does not fire an every-sub-step rule when h is zero or non-finite', () => {
+    const w = miniWorld()
+    w.addRule({ when: { event: 'interval', everySeconds: 0 }, then: [{ do: 'score', amount: 1 }] })
+    evaluateIntervalRules(w.rs, w.ctx, 0)
+    evaluateIntervalRules(w.rs, w.ctx, Number.NaN)
+    evaluateIntervalRules(w.rs, w.ctx, -H)
+    expect(w.score()).toBe(0)
+    expect(w.events.filter((e) => e.type === 'ruleFired')).toEqual([])
   })
 })
 

@@ -30,6 +30,8 @@ import { collidePolygonPolygon } from '../../../src/core/collide/narrowphase'
 
 const BOX = makeShape({ kind: 'box', width: 1, height: 1 })
 const WIDE = makeShape({ kind: 'box', width: 2, height: 1 })
+/** 2 x 0.5, so rotating it a quarter turn makes a *different* box: 0.5 wide and 2 tall. */
+const TALL = makeShape({ kind: 'box', width: 2, height: 0.5 })
 /** Triangle (-0.5,0) (0.5,0) (0,1); centroid (0, 1/3), so its base sits at local y = -1/3. */
 const TRI = makeShape({ kind: 'polygon', points: [{ x: -0.5, y: 0 }, { x: 0.5, y: 0 }, { x: 0, y: 1 }] })
 
@@ -85,6 +87,28 @@ describe('collidePolygonPolygon — two unit boxes overlapping 0.2 in Y', () => 
     expect(m.fid[1]).toBeLessThan(1 << 13)
   })
 
+  /**
+   * The configuration above has `ie = 0, ie2 = 1`, which is also what the output slot counter
+   * `c` happens to be — so it cannot tell the contract's feature index from array order
+   * (D008). Here the incident face is **edge 3**: `TALL` turned a quarter turn is 0.5 wide and
+   * 2 tall, and the local normal that rotates onto the world `(0,-1)` its contact needs is
+   * `n3 = (-1,0)`, the left face. Its endpoints are vertices 3 and 0, in that order, so the
+   * incident halves are `3` then `0` where array order would give `0` then `1`.
+   *
+   * B spans y in [0.49, 2.49] and x in [-0.25, 0.25]; A's top face is at y = 0.5, so both
+   * separations are -0.01, an exact tie the bias resolves in A's favour, and the incident edge
+   * sits wholly inside A's top face span so neither endpoint is clipped.
+   */
+  it('builds the incident half from the vertex index, at a pose where that is not slot 0', () => {
+    const m = createManifold()
+    expect(collidePolygonPolygon(BOX, 0, 0, 0, TALL, 0, 1.49, Math.PI / 2, m)).toBe(true)
+    expect(m.count).toBe(2)
+    expect(m.sep[0]).toBeCloseTo(-0.01, 14)
+    expect(m.sep[1]).toBeCloseTo(-0.01, 14)
+    expect(m.fid[0]).toBe(fid(false, 2, 3))
+    expect(m.fid[1]).toBe(fid(false, 2, 0))
+  })
+
   it('keeps both feature ids across steps while the pair settles', () => {
     const m = createManifold()
     collidePolygonPolygon(BOX, 0, 0, 0, BOX, 0, 0.8, 0, m)
@@ -130,6 +154,30 @@ describe('collidePolygonPolygon — clipping', () => {
     expect(p[1][1]).toBeCloseTo(0.45, 15)
     expect(m.sep[0]).toBeCloseTo(-0.1, 14)
     expect(m.sep[1]).toBeCloseTo(-0.1, 14)
+  })
+
+  /**
+   * Both side-plane rejections, which until D010 rested on inspection alone: the incident edge
+   * can lie *entirely* past one end of the reference face span while the SAT separations are
+   * still inside the margin, and then there is no contact at all.
+   *
+   * First case, hand-derived: B is the unit box at 45 degrees (half-diagonal 0.70711) centred
+   * at (0.51, 1.23), so its bottom corner is at (0.51, 0.52289) — 0.0229 above A's top face,
+   * inside the 0.04 margin, but 0.01 past the x = 0.5 end of it. A's top face is the reference
+   * (the two separations, 0.022893 and 0.023259, differ by less than the bias), the incident
+   * face is B's edge 0 running from (0.51, 0.52289) up to (1.2171, 1.23), and both endpoints
+   * are on the far side of the first side plane: `d0 = -0.01`, `d1 = -0.717`.
+   *
+   * Second case, 0.01 m lower: the separations now differ by 0.0033, which is past the bias, so
+   * B's edge 3 becomes the reference and A's edge 1 the incident face — and that pair is
+   * rejected by the *second* side plane instead. The two together cover both branches.
+   */
+  it('rejects a pair whose incident face lies wholly outside the reference face span', () => {
+    const m = createManifold()
+    expect(collidePolygonPolygon(BOX, 0, 0, 0, BOX, 0.51, 1.23, Math.PI / 4, m)).toBe(false)
+    expect(m.count).toBe(0)
+    expect(collidePolygonPolygon(BOX, 0, 0, 0, BOX, 0.51, 1.22, Math.PI / 4, m)).toBe(false)
+    expect(m.count).toBe(0)
   })
 
   it('handles a non-box polygon: a triangle resting base-down on a box', () => {

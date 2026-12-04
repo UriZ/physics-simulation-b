@@ -159,7 +159,15 @@ array order, `fid` changes whenever clipping emits points in a different order, 
 resets every step, and a stack jitters — with nothing pointing back here. Same class as D004: the
 property the solver depends on is unpinned, and the mutation is one a future tidier would make.
 **Fix**: an incident-vertex-index assertion at a configuration where `ie != 0`.
-**Status**: assigned T011
+**Fixed by (T011)**: `polygon-polygon.test.ts`, "builds the incident half from the vertex index,
+at a pose where that is not slot 0" — a 1x1 box under a 2x0.5 box turned a quarter turn and
+placed at `(0, 1.49)`. The incident face is the rotated box's **edge 3** (its local `n3 = (-1,0)`
+is the normal that rotates onto the world `(0,-1)` the contact needs), so the two incident halves
+are `3` then `0` where the output-slot counter gives `0` then `1`. Separations are an exact -0.01
+tie, so the bias fixes A as the reference, and the incident edge sits wholly inside A's top face
+span so nothing is clipped — the pose is fully hand-derivable. Mutation-verified: M09
+(`packFid(refIsB, refEdge, c)` at both call sites) fails this test and nothing else.
+**Status**: fixed (T011)
 
 ### D009 — narrowphase: `collidePair`'s speculative band is untested at the pair level — severity: major
 **Found by**: `gatekeeper` on T003, mutant M19 (survivor).
@@ -170,7 +178,12 @@ with the margin dropped, because `reach` falls from 1.04 to 1.00.
 **Why**: every `collidePair` test is either deeply overlapping or 40 m apart, so the speculative
 band is never exercised at this level — and ADR-010's entire anti-tunnelling approach rests on
 that band existing.
-**Fix**: one assertion in the band. **Status**: assigned T011
+**Fix**: one assertion in the band.
+**Fixed by (T011)**: `collide-pair.test.ts`, "admits a pair separated by less than the margin but
+more than the radii" — the defect's own repro, two r=0.5 circles at `(0,0)` and `(1.02,0)`,
+asserting `collidePair === true` and `sep === 0.02`. Mutation-verified: dropping `+ MARGIN` from
+`reach` fails this test and nothing else.
+**Status**: fixed (T011)
 
 ### D010 — narrowphase: two reject-path claims are true of the code but untested — severity: minor
 **Found by**: `gatekeeper` on T003, mutants M24 and M27 (survivors).
@@ -180,7 +193,21 @@ that band existing.
   checks a *fresh* manifold, where the assertion is vacuous.
 - M27: removing the "both endpoints outside the side plane" clip rejection survives.
 **Severity**: low — the contract's callers check the return value — but both are claims currently
-resting on inspection. **Status**: assigned T011
+resting on inspection.
+**Fixed by (T011)**: two tests.
+- M24 — `collide-pair.test.ts` "clears a live manifold on the bounding-circle reject": the same
+  manifold is filled by an overlapping pair (count 2) *first*, then reused for a 40 m pair, so the
+  `count === 0` assertion is no longer vacuous. Removing `m.count = 0` from the reject path fails
+  it and nothing else.
+- M27 — `polygon-polygon.test.ts` "rejects a pair whose incident face lies wholly outside the
+  reference face span". Both side-plane branches are covered, and which one fires was confirmed by
+  instrumenting them in a scratch copy: a unit box at 45 degrees centred at `(0.51, 1.23)` puts
+  its bottom corner 0.0229 above A's top face (inside the margin) and 0.01 past the `x = 0.5` end
+  of it, giving `d0 = -0.01, d1 = -0.717` against the **first** side plane; 0.01 m lower, at
+  `(0.51, 1.22)`, the two separations differ by 0.0033 — past the bias — so B's edge 3 becomes the
+  reference and the **second** side plane rejects instead. Removing either branch alone fails this
+  one test.
+**Status**: fixed (T011)
 
 ### D011 — broadphase: the AABB bit-identity test only catches box-symmetric drift — severity: major
 **Found by**: `gatekeeper` on T004.
@@ -193,7 +220,11 @@ bug. Arbitrary convex polygons up to 64 vertices are fully supported, so this is
 hypothetical.
 **Fix**: add six rotations of one asymmetric triangle (`[(-0.5,-0.2), (0.9,-0.2), (0.1,1.3)]`) to
 the existing loop. The gatekeeper verified this kills the mutant and passes on the real code.
-**Status**: assigned T011
+**Fixed by (T011)**: exactly that — the six descs are appended to the existing 40-box `descs`
+array in "bounds the rotated polygon bit-identically to shapeAabb, plus margin", at angles
+`0.3, 1.1, 2.0, 2.9, 4.2, 5.6` so all four quadrants are covered. Mutation-verified: `wy = c*vy -
+sn*vx` fails this test and nothing else.
+**Status**: fixed (T011)
 
 ### D012 — broadphase: the stale-AABB guard does not fire in the normal case — severity: major
 **Found by**: `gatekeeper` on T004.
@@ -209,7 +240,20 @@ dropping pairs". That advice is wrong and the next consumer would have acted on 
 remove.
 **Fix**: a generation counter on the body store, compared in `findPairs`. Assigned alongside the
 world pipeline, since that is the only caller.
-**Status**: assigned T011 (guard) + carried into the world brief (the operational rule)
+**Fixed by (T011), PARTIAL**: `AabbArrays` gained a `rows` field — the `s.count` the last
+`computeAabbs` saw — and `findPairs` throws `RangeError` when `aabbs.rows !== n`. That closes the
+whole add/remove class, including the defect's own repro, from inside `src/core/broadphase/` with
+no change to `src/core/bodies/`: the add case gives `rows < n` and the remove case `rows > n`,
+both now loud. Test: `sap.test.ts` "throws when the AABB arrays were computed for a different
+body count", which pushes two bodies at `(50,50)` into a capacity-32 array after a successful
+`findPairs` and asserts the capacity check *cannot* be the one firing. Mutation-verified:
+disabling the new check fails that test and nothing else.
+**What is still open**: a body that **moves** between `computeAabbs` and `findPairs` — no add, no
+remove — is still undetectable here, because nothing in `AabbArrays` records the transforms. That
+genuinely needs a generation counter bumped by every write to `cx/cy/angle/vx/vy` in
+`src/core/bodies/store.ts`, which is outside the T011 boundary; see the T011 handoff `## Requests`.
+**Status**: fixed (T011) for the add/remove class; the move class needs a body-store generation
+counter — open, assigned to whoever owns `src/core/bodies/`
 
 ### D013 — broadphase: `maxPairs` clamp drops order-dependent pairs, only `count` asserted — severity: minor, no action
 **Found by**: `gatekeeper` on T004. The `(minX[i], i)` tie-break is unobservable *because* the
@@ -234,14 +278,42 @@ its file.
 **Found by**: `gatekeeper` on T005, finding 6.
 The period test asserts 1% against the analytic `2π√(L/g)`; the measured error is +0.0043%. A
 tolerance 200x the actual error cannot detect a real regression. Tighten to 0.1%.
-**Status**: assigned T011
+**Fixed by (T011)**: tightened to **0.02%**, not 0.1%, with the derivation in the comment. 0.1%
+was measured to be still too loose to do the job: four plausible regressions against this exact
+configuration land between 0.032% and 0.054% and all four pass at 0.1% — deleting the rigid
+position pass (0.032%), a rest length 0.1% short (-0.046%), integrating positions at `0.999h`
+(0.054%), and gravity scaled by 0.999 (0.050%). 0.02% is 4.6x the measured 0.0043% error, which
+leaves room for an iteration-count retune, and below all four. **Honest limit**: all four are also
+caught by at least one other test (the two length tests, `integrate.test.ts`, the warm-start
+test), so the tightened bound makes the period test itself discriminating but no mutant found so
+far is killed *only* by it.
+**Status**: fixed (T011)
 
 ### D016 — three joint mutants survive for want of three tests — severity: minor
 **Found by**: `gatekeeper` on T005, finding 4. Missing: a body with non-zero `localC` (an
 off-centre polygon) anchoring a joint — which is the one configuration where the
 centroid-relative-vs-origin-relative anchor distinction is observable; a revolute limit under a
 load heavy enough to test the clamp hard; and one more named in the gate verdict.
-**Status**: assigned T011
+**Fixed by (T011)**: the two named cases.
+- `joints/store.test.ts` "stores an off-centre polygon s anchor relative to its centroid, not its
+  origin" — a triangle `(1,1) (3,1) (1,2)` with its origin at `(0,0)`, so `localC = (5/3, 4/3)`
+  and an anchor on the `(1,1)` vertex is `(-2/3, -1/3)` from the centre of mass but `(1,1)` from
+  the origin. Asserts the stored local anchor, the world anchor back, and the world anchor after
+  a 0.7 rad rotation about the centre of mass. Mutation-verified: dropping the `- localC` terms
+  from `localAnchor` fails this test and nothing else — every other anchor test passes under
+  either convention, which is the whole defect.
+- `joints/revolute.test.ts` "holds the lower limit under ten times gravity". One g does not
+  separate the position pass from the velocity limit: with the position pass's angular correction
+  deleted the arm still rests within 2.2e-4 rad of the limit, which passes the existing 1 g
+  assertions. At 10 g the same mutant leaves 2.2e-3 rad and a 7.6e-3 rad transient against the
+  shipped 2.2e-3; bounds are `worst < 3e-3` and `rel` exact to 1e-3. Mutation-verified: deleting
+  the position-pass angular limit block fails this test and nothing else.
+**Not done**: the third mutant is not named in this entry and could not be recovered from it. The
+nearest candidate — the `next === 0 ? 0 : next` guards that keep `-0` out of `jMotor`/`jUpper` —
+was probed and found **unreachable** in the configuration the T005 gate used (`motorSpeed: 0,
+maxMotorTorque: 5, w = 3` clamps to a true `+0`, not `-0`, so removing the guard changes nothing),
+so no test was added for it rather than adding one that does not bite. See the T011 handoff.
+**Status**: fixed (T011) for the two named cases; the third is unidentified — see above
 
 ### D017 — rules: within-rule action order is unpinned and physically observable — severity: major
 **Found by**: `gatekeeper` on T008, mutant N7 (survivor).
@@ -253,11 +325,24 @@ and `vx = 4` reversed, because `setMaterial` changes `invMass` before the impuls
 **Fix**: two tests — `then: [emit 'one', emit 'two']` asserting `['one','two']`, and the
 `[setMaterial, applyImpulse]` pair asserting `vx = 1`. The gate wrote both in a scratch copy and
 confirmed they kill the mutant and pass unmutated.
-**Status**: assigned T011
+**Fixed by (T011)**: both, lifted from the gate's scratch probe into the `ordering` block of
+`rules/evaluate.test.ts` beside the other two ADR-004 levels — "applies the actions of one rule in
+`then` array order" and "lets an earlier action change what a later one computes: setMaterial then
+applyImpulse", the latter asserting `mass === 4` as well as `vx === 1` so the mechanism is visible
+and not just the result. Mutation-verified: reversing the `applyActions` loop
+(`for (let n = then.length - 1; n >= 0; n--)`) fails both and nothing else.
+**Status**: fixed (T011)
 
 ### D018 — rules: `if (step <= 0)` guard unpinned — severity: minor
 **Found by**: `gatekeeper` on T008, mutant M25/N9 (survivor). Changing `<= 0` to `< 0` kills no
-test. **Status**: assigned T011
+test.
+**Fixed by (T011)**: `rules/evaluate.test.ts` "does not fire an every-sub-step rule when h is zero
+or non-finite". The existing non-positive-h test cannot see the guard: its `everySeconds` is 0.5,
+so `t = 0 < 0.5` keeps it inert either way. With `everySeconds: 0`, `every` becomes `step`, so
+`t >= every` is `0 >= 0` and the rule fires on a sub-step that did not advance time — the guard is
+the only thing stopping it. Covers `h = 0`, `NaN` and `-h`. Mutation-verified: `step < 0` fails
+this test and nothing else.
+**Status**: fixed (T011)
 
 ### D019 — fields: angular-only drag is unprotected — severity: major
 **Found by**: `gatekeeper` on T007, finding 1 (survivor).
@@ -266,7 +351,11 @@ no test failing. No test exercises an angular-only drag. `{kind:'drag', linear: 
 works in the shipped code (probed: `w` goes `1 → 0.9666666666666667`, `vx` unchanged) but nothing
 pins it — the existing test is the mirror case. A scene that damps spin only is entirely
 plausible, and the line making it work is unprotected.
-**Fix**: one test — `{linear: 0, angular: 2}` must change `w` and not `vx`. **Status**: assigned T011
+**Fix**: one test — `{linear: 0, angular: 2}` must change `w` and not `vx`.
+**Fixed by (T011)**: `fields/apply.test.ts` "damps angular velocity alone when `linear` is zero",
+asserting `w === 3 * (1 - 2h)` and `vx`/`vy` bit-unchanged. Mutation-verified: weakening the
+early-out to `if (lf === 1) return` fails this test and nothing else.
+**Status**: fixed (T011)
 
 ### D020 — fields: the non-finite `h` guard is unpinned, and it is the drag path's only protection — severity: major
 **Found by**: `gatekeeper` on T007, finding 2 (survivor).
@@ -276,7 +365,13 @@ catches `1 * NaN` downstream. The `h` guard is the sole protection for drag: wit
 `{kind:'drag', linear: 1}` at `h = NaN` gives `lf = 1 − min(NaN,1) = NaN` and writes NaN
 velocities. Same weak-assertion class as D003 — a test that passes for a reason unrelated to what
 it claims to check.
-**Fix**: add a `drag` and a `radial` desc to that test's loop. **Status**: assigned T011
+**Fix**: add a `drag` and a `radial` desc to that test's loop.
+**Fixed by (T011)**: the test is split in two — "is a no-op for an empty store" keeps that half,
+and "is a no-op for a non-finite h, for every field kind" loops one desc of each kind against
+`h` of `NaN`, `Infinity` and `-Infinity`. `radial` needs the infinities as well as the NaN: its
+`a = mag * h / r` is non-finite for either, with nothing non-finite in the desc.
+Mutation-verified: deleting `if (!Number.isFinite(h)) return` fails this test and nothing else.
+**Status**: fixed (T011)
 
 ### D021 — fields: `regionContains` fallback for an unrecognised kind is undocumented by test — severity: minor
 **Found by**: `gatekeeper` on T007, finding 3 (survivor).
@@ -284,10 +379,25 @@ Returning `false` instead of `true` for an unrecognised region `kind` kills no t
 a deliberate, documented choice (a typo'd region keeps its field — the louder failure) and
 `store.ts` cannot produce such a region, but `regionContains` is exported and a scene-loaded
 region can reach it. An undocumented-by-test decision is one a later refactor flips for free.
-**Status**: assigned T011
+**Fixed by (T011)**: `fields/region.test.ts` "treats an unrecognised region kind as no
+restriction, not as empty", with the reasoning for the `true` in the comment so the next reader
+does not flip it on the grounds that it looks like a slip. Mutation-verified: `return false` in
+the `default` arm fails this test and nothing else.
+**Status**: fixed (T011)
 
 ### D022 — T007's handoff over-claims its finiteness invariant — severity: minor, documentation
 **Found by**: `gatekeeper` on T007, finding 4. The handoff states the per-field guards make
 "`applyFields` never produces a non-finite velocity" true for an arbitrary desc; the gate found the
 claim holds only for the descs the store can produce. Recorded so `spec-auditor` does not inherit
 the stronger claim. **Status**: open — documentation only
+
+### D023 — a defect entry lost information by referring to another document — severity: process
+**Found by**: `invariant-engineer` on T011.
+D016 read "...and one more named in the gate verdict" instead of transcribing the third mutant.
+The task could not recover it, so one of three sub-items is unfixed and will stay unfixed.
+`PROTOCOL.md` §1 says a fact not written into the shared-state file is a fact the factory does not
+know — and this entry, written by me, broke that rule inside the file designed to enforce it.
+**Fix applied**: none possible retroactively. Going forward, every DEFECTS.md entry must be
+self-contained: transcribe the mutant, the measurement and the repro, never cite another artifact
+as the carrier.
+**Status**: process note — D016's third item remains open and is reported as such
